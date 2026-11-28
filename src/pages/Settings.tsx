@@ -163,7 +163,7 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
       <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1">Settings</h1>
       <p className="text-sm text-muted-foreground mb-6">Manage your business profile and preferences</p>
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
         {/* Business Profile */}
         <Card icon={<Building2 className="w-5 h-5 text-primary" />} title="Business Profile">
           <Input label="Business Name" value={biz.name} onChange={v => setBiz({ ...biz, name: v })} />
@@ -187,64 +187,67 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
             <label className="text-sm font-medium text-foreground mb-1.5 block">Description</label>
             <textarea value={biz.description} onChange={e => setBiz({ ...biz, description: e.target.value })} rows={3} className="input resize-none" />
           </div>
-          <button onClick={saveProfile} disabled={saving} className="bg-primary text-primary-foreground py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2">
+          <button onClick={saveProfile} disabled={saving} className="min-h-[44px] bg-primary text-primary-foreground py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2">
             <Save className="w-4 h-4" /> {saving ? "Saving…" : "Save Changes"}
           </button>
         </Card>
 
-        {/* Opening Hours */}
+        {/* Right column paired with Business Profile so laptop has no empty void */}
+        <div className="flex flex-col gap-5 sm:gap-6 min-w-0">
+          {/* Queue Auto-Pause Inactivity */}
+          <Card icon={<Clock className="w-5 h-5 text-primary" />} title="Queue Auto-Pause Timeout">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-medium text-foreground">
+                Inactivity threshold
+              </span>
+              <span className="rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-primary">
+                {inactivityMinutes} min
+              </span>
+            </div>
+            <WakeSlider
+              value={inactivityMinutes}
+              min={MIN_INACTIVITY_MINUTES}
+              max={MAX_INACTIVITY_MINUTES}
+              step={5}
+              bars={32}
+              height={42}
+              restHeight={10}
+              gap={4}
+              ariaLabel="Queue inactivity auto-pause minutes"
+              onChange={(val) => {
+                setInactivityMinutes(val);
+                writeStoredInactivityMinutes(businessId, val);
+              }}
+            />
+            <div className="flex justify-between text-[11px] text-muted-foreground font-mono">
+              <span>{MIN_INACTIVITY_MINUTES}m</span>
+              <span>{DEFAULT_INACTIVITY_MINUTES}m (default)</span>
+              <span>{MAX_INACTIVITY_MINUTES}m</span>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Automatically pause active queues after {inactivityMinutes} minutes without any joins,
+              calls, or serves, and void stale wait-time data from that idle period.
+            </p>
+            <button
+              type="button"
+              onClick={saveInactivityMinutes}
+              disabled={savingInactivity}
+              className="min-h-[44px] bg-primary text-primary-foreground py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              <Save className="w-4 h-4" /> {savingInactivity ? "Saving…" : "Save Inactivity Limit"}
+            </button>
+          </Card>
+
+          {/* Notifications */}
+          <Card icon={<Bell className="w-5 h-5 text-primary" />} title="Notifications">
+            <Toggle label="Email Alerts" desc="Get notified about queue activity by email" value={notif.email} onChange={v => setNotif({ ...notif, email: v })} />
+            <Toggle label="Push Notifications" desc="Real-time alerts in your browser" value={notif.push} onChange={v => setNotif({ ...notif, push: v })} />
+            <Toggle label="SMS Notifications" desc="Text alerts for critical events" value={notif.sms} onChange={v => setNotif({ ...notif, sms: v })} />
+          </Card>
+        </div>
+
+        {/* Opening Hours (full width lg:col-span-2) */}
         <OperatingHoursCard businessId={businessId} />
-
-        {/* Queue Auto-Pause Inactivity */}
-        <Card icon={<Clock className="w-5 h-5 text-primary" />} title="Queue Auto-Pause Timeout">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-foreground">
-              Inactivity threshold
-            </span>
-            <span className="rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-primary">
-              {inactivityMinutes} min
-            </span>
-          </div>
-          <WakeSlider
-            value={inactivityMinutes}
-            min={MIN_INACTIVITY_MINUTES}
-            max={MAX_INACTIVITY_MINUTES}
-            step={5}
-            bars={32}
-            height={42}
-            restHeight={10}
-            gap={4}
-            ariaLabel="Queue inactivity auto-pause minutes"
-            onChange={(val) => {
-              setInactivityMinutes(val);
-              writeStoredInactivityMinutes(businessId, val);
-            }}
-          />
-          <div className="flex justify-between text-[11px] text-muted-foreground font-mono">
-            <span>{MIN_INACTIVITY_MINUTES}m</span>
-            <span>{DEFAULT_INACTIVITY_MINUTES}m (default)</span>
-            <span>{MAX_INACTIVITY_MINUTES}m</span>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Automatically pause active queues after {inactivityMinutes} minutes without any joins,
-            calls, or serves, and void stale wait-time data from that idle period.
-          </p>
-          <button
-            type="button"
-            onClick={saveInactivityMinutes}
-            disabled={savingInactivity}
-            className="bg-primary text-primary-foreground py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            <Save className="w-4 h-4" /> {savingInactivity ? "Saving…" : "Save Inactivity Limit"}
-          </button>
-        </Card>
-
-        {/* Notifications */}
-        <Card icon={<Bell className="w-5 h-5 text-primary" />} title="Notifications">
-          <Toggle label="Email Alerts" desc="Get notified about queue activity by email" value={notif.email} onChange={v => setNotif({ ...notif, email: v })} />
-          <Toggle label="Push Notifications" desc="Real-time alerts in your browser" value={notif.push} onChange={v => setNotif({ ...notif, push: v })} />
-          <Toggle label="SMS Notifications" desc="Text alerts for critical events" value={notif.sms} onChange={v => setNotif({ ...notif, sms: v })} />
-        </Card>
 
         {/* Industry Alerts */}
         <Card icon={<BellRing className="w-5 h-5 text-primary" />} title="Industry Alerts">
@@ -345,7 +348,7 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
 };
 
 const Card = ({ icon, title, children, danger }: { icon: React.ReactNode; title: string; children: React.ReactNode; danger?: boolean }) => (
-  <div className={`bg-card rounded-2xl p-6 card-shadow ${danger ? "border border-danger/30" : ""}`}>
+  <div className={`bg-card rounded-2xl p-4 sm:p-6 card-shadow min-w-0 ${danger ? "border border-danger/30" : ""}`}>
     <div className="flex items-center gap-2 mb-4">
       {icon}
       <h2 className="font-bold text-foreground">{title}</h2>
