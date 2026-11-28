@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getActiveWaitMinutes } from "@/lib/queueInactivity";
 import { Activity } from "lucide-react";
 
 interface Props { businessId: string; }
@@ -70,7 +71,7 @@ export default function HealthFactorDetail({ businessId }: Props) {
       const total = visitors?.length || 0;
       const served = (visitors || []).filter((v: any) => v.status === "served");
       const abandoned = (visitors || []).filter((v: any) => ["skipped","removed","no_show"].includes(v.status));
-      const waits = served.filter((v: any) => v.served_at).map((v: any) => (new Date(v.served_at).getTime() - new Date(v.joined_at).getTime()) / 60000);
+      const waits = getActiveWaitMinutes(served);
       const avgWait = waits.length ? waits.reduce((a: number, b: number) => a + b, 0) / waits.length : 0;
       const serviceTimes = served.filter((v: any) => v.called_at && v.served_at).map((v: any) => (new Date(v.served_at).getTime() - new Date(v.called_at).getTime()) / 60000);
       const avgService = serviceTimes.length ? serviceTimes.reduce((a: number, b: number) => a + b, 0) / serviceTimes.length : 0;

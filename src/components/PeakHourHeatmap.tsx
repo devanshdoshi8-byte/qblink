@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { DEFAULT_INACTIVITY_MINUTES } from "@/lib/queueInactivity";
 import InfoHint from "@/components/InfoHint";
 
 interface VisitorRow {
@@ -36,7 +37,7 @@ const PeakHourHeatmap = ({ visitors }: Props) => {
       }
       if (v.status === "served" && v.served_at) {
         const w = (new Date(v.served_at).getTime() - d.getTime()) / 60000;
-        if (w > 0 && w < 600) waits.push(w);
+        if (w >= 0 && w <= DEFAULT_INACTIVITY_MINUTES) waits.push(w);
       }
     });
     const max = Math.max(1, ...g.flat());

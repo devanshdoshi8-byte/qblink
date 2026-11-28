@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  DEFAULT_INACTIVITY_MINUTES,
   filterRowsAfterInactivityGap,
   getInactivityThresholdMs,
   readStoredInactivityMinutes,
@@ -79,7 +80,7 @@ const avgWaitFromDetails = (
   const waits = activeRows
     .filter((v) => v.status === "served" && v.served_at)
     .map((v) => (new Date(v.served_at!).getTime() - new Date(v.joined_at).getTime()) / 60000)
-    .filter((n) => Number.isFinite(n) && n >= 0 && n < 600);
+    .filter((n) => Number.isFinite(n) && n >= 0 && n <= DEFAULT_INACTIVITY_MINUTES);
   return waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0;
 };
 

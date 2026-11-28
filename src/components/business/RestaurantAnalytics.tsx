@@ -6,6 +6,7 @@ import {
   Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
+import { DEFAULT_INACTIVITY_MINUTES } from "@/lib/queueInactivity";
 import { SkeletonChartCard, SkeletonStatGrid } from "@/components/skeletons/DashboardSkeletons";
 
 /**
@@ -171,7 +172,7 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
         const served = rows.filter((r) => r.status === "served" && r.served_at);
         const waits = served
           .map((r) => mins(r.served_at!, r.joined_at))
-          .filter((n) => Number.isFinite(n) && n >= 0 && n < 600);
+          .filter((n) => Number.isFinite(n) && n >= 0 && n <= DEFAULT_INACTIVITY_MINUTES);
         const services = served
           .filter((r) => r.called_at)
           .map((r) => mins(r.served_at!, r.called_at!))
