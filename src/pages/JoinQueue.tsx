@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Clock, Users, CheckCircle, Loader2, Activity, RefreshCw, UserCircle2, AlertCircle, ArrowLeft, BellRing, Lightbulb, Zap } from "lucide-react";
+import { Clock, Users, CheckCircle, Loader2, Activity, RefreshCw, UserCircle2, AlertCircle, ArrowLeft, BellRing, Lightbulb, Zap, LogOut } from "lucide-react";
 import logo from "@/assets/qblink-logo.png";
 import AIAssistant from "@/components/AIAssistant";
 import TrustPrivacyCard from "@/components/TrustPrivacyCard";
@@ -120,6 +120,8 @@ const JoinQueue = () => {
   const [prefilled, setPrefilled] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [showBackConfirm, setShowBackConfirm] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const prevStatusRef = useRef<string>("waiting");
   const [partySize, setPartySize] = useState<number>(2);
   // The queue we actively track live state against. For restaurants this
@@ -756,6 +758,44 @@ const JoinQueue = () => {
     }, 100);
   };
 
+  const handleLeaveQueue = async () => {
+    if (!myVisitorId) return;
+    if (isDemo) {
+      setJoined(false);
+      setMyVisitorId(null);
+      setMyToken(null);
+      setShowLeaveConfirm(false);
+      toast.success("You left the sample queue");
+      return;
+    }
+    setLeaving(true);
+    try {
+      const { data: leftOk, error: rpcErr } = await (supabase as any).rpc("leave_queue", {
+        p_visitor_id: myVisitorId,
+      });
+      if (rpcErr) {
+        const { error: updErr } = await (supabase as any)
+          .from("queue_visitors")
+          .update({ status: "removed" })
+          .eq("id", myVisitorId);
+        if (updErr) throw updErr;
+      } else if (leftOk === false) {
+        throw new Error("Could not leave queue. Please ask staff at the counter.");
+      }
+      setJoined(false);
+      setMyVisitorId(null);
+      setMyToken(null);
+      setMyStatus("waiting");
+      setShowLeaveConfirm(false);
+      toast.success("You left the queue");
+      navigate(user ? "/customer-dashboard" : "/join");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to leave queue");
+    } finally {
+      setLeaving(false);
+    }
+  };
+
   // ====== SINGLE SOURCE OF TRUTH — derived state ======
   // All user-facing numbers come from this one function. No other place computes them.
   const derived = () => {
@@ -832,24 +872,60 @@ const JoinQueue = () => {
           </div>
         </div>
       )}
-      <div className="w-full max-w-sm">
-        <div className="mb-4">
+      <div className={`w-full ${joined ? "max-w-5xl" : "max-w-md"} mx-auto`}>
+        <div className="mb-5 flex items-center justify-between gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => {
-              if (requiredFieldsIncomplete()) {
+              if (!joined && requiredFieldsIncomplete()) {
                 setShowBackConfirm(true);
+              } else if (user) {
+                navigate("/customer-dashboard");
               } else {
                 goBack();
               }
             }}
             aria-label="Go back"
-            className="inline-flex items-center gap-1.5 rounded-full bg-card border border-border shadow-sm px-3 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-card border border-border shadow-sm px-3.5 py-2 text-xs font-bold text-foreground hover:bg-muted transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back</span>
+            <span>{user ? "Back to Dashboard" : "Back"}</span>
           </button>
+
+          {joined && myVisitorId && myStatus !== "served" && myStatus !== "skipped" && (
+            <button
+              type="button"
+              onClick={() => setShowLeaveConfirm(true)}
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger-soft text-danger px-3.5 py-2 text-xs font-bold hover:opacity-90 transition-opacity"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Leave Queue</span>
+            </button>
+          )}
         </div>
+
+        <AlertDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Leave this queue?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Your token #{myToken} will be cancelled and you will lose your current spot in {queue.name}.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={leaving} onClick={() => setShowLeaveConfirm(false)}>
+                Stay in queue
+              </AlertDialogCancel>
+              <AlertDialogAction
+                disabled={leaving}
+                onClick={handleLeaveQueue}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {leaving ? "Leaving..." : "Leave Queue"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         <AlertDialog open={showBackConfirm} onOpenChange={setShowBackConfirm}>
           <AlertDialogContent>
@@ -1080,83 +1156,91 @@ const JoinQueue = () => {
         )}
 
         {joined && (
-          <div className="bg-card rounded-2xl p-6 card-shadow text-center">
+          <div className="space-y-5">
             <SuccessCelebration token={myToken} visible={showJoinSuccess} />
-            {myStatus === "called" ? (
-              <>
-                <div className="w-20 h-20 rounded-full bg-success-soft flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle className="w-10 h-10 text-success" />
-                </div>
-                <h2 className="text-2xl font-bold text-success mb-2">It's Your Turn!</h2>
-                <p className="text-5xl font-extrabold text-foreground mb-2">#{myToken}</p>
-                <p className="text-sm text-muted-foreground">Please proceed to the counter.</p>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!myVisitorId) return;
-                    const { error } = await (supabase as any).rpc("check_in_visitor", { p_visitor_id: myVisitorId });
-                    if (error) return toast.error(error.message || "Check-in failed");
-                    toast.success("Checked in — the counter has been notified");
-                  }}
-                  className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
-                  aria-label="Confirm arrival and check in"
-                >
-                  <CheckCircle className="w-4 h-4" /> I've arrived — Check in
-                </button>
-                <p className="text-xs text-muted-foreground mt-2">
-                  Please check in soon to avoid being marked as a no-show.
-                </p>
-              </>
-            ) : myStatus === "served" ? (
-              <>
-                <div className="w-16 h-16 rounded-full bg-success-soft flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle className="w-8 h-8 text-success" />
-                </div>
-                <h2 className="text-xl font-bold text-foreground mb-2">You've Been Served</h2>
-                <p className="text-sm text-muted-foreground">Thank you for visiting!</p>
-              </>
-            ) : myStatus === "skipped" ? (
-              <>
-                <h2 className="text-xl font-bold text-warning mb-2">Skipped</h2>
-                <p className="text-sm text-muted-foreground">You were skipped. Please check with the counter.</p>
-              </>
+            {myStatus === "called" || myStatus === "served" || myStatus === "skipped" ? (
+              <div className="bg-card rounded-2xl p-6 sm:p-8 card-shadow text-center max-w-lg mx-auto">
+                {myStatus === "called" ? (
+                  <>
+                    <div className="w-20 h-20 rounded-full bg-success-soft flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle className="w-10 h-10 text-success" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-success mb-2">It's Your Turn!</h2>
+                    <p className="text-5xl font-extrabold text-foreground mb-2">#{myToken}</p>
+                    <p className="text-sm text-muted-foreground">Please proceed to the counter.</p>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!myVisitorId) return;
+                        const { error } = await (supabase as any).rpc("check_in_visitor", { p_visitor_id: myVisitorId });
+                        if (error) return toast.error(error.message || "Check-in failed");
+                        toast.success("Checked in — the counter has been notified");
+                      }}
+                      className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
+                      aria-label="Confirm arrival and check in"
+                    >
+                      <CheckCircle className="w-4 h-4" /> I've arrived — Check in
+                    </button>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Please check in soon to avoid being marked as a no-show.
+                    </p>
+                  </>
+                ) : myStatus === "served" ? (
+                  <>
+                    <div className="w-16 h-16 rounded-full bg-success-soft flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle className="w-8 h-8 text-success" />
+                    </div>
+                    <h2 className="text-xl font-bold text-foreground mb-2">You've Been Served</h2>
+                    <p className="text-sm text-muted-foreground">Thank you for visiting!</p>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="text-xl font-bold text-warning mb-2">Skipped</h2>
+                    <p className="text-sm text-muted-foreground">You were skipped. Please check with the counter.</p>
+                  </>
+                )}
+              </div>
             ) : (
-              <>
-                {(() => {
-                  const d = derived();
-                  return (
-                    <>
-                      <LiveWaitingExperience
-                        ahead={d.ahead}
-                        waitMinutes={d.waitMinutes}
-                        liveStatus={d.liveStatus}
-                        myToken={myToken}
-                        nowServing={nowServingToken}
-                        serviceTime={queue.estimated_service_time || 5}
-                        onRefresh={refreshNow}
-                        initialAhead={initialAhead ?? undefined}
-                        joinedAt={joinedAt ?? undefined}
-                        graceStatus={graceStatus}
-                        graceExpiresAt={graceExpiresAt}
-                        onRequestGrace={handleRequestGrace}
-                        velocityConfidence={d.confidence}
-                        effectiveVelocity={d.effectiveVelocity}
-                      />
+              (() => {
+                const d = derived();
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="lg:col-span-7 space-y-5 min-w-0">
+                      <div className="bg-card rounded-2xl p-5 sm:p-6 card-shadow text-center">
+                        <LiveWaitingExperience
+                          ahead={d.ahead}
+                          waitMinutes={d.waitMinutes}
+                          liveStatus={d.liveStatus}
+                          myToken={myToken}
+                          nowServing={nowServingToken}
+                          serviceTime={queue.estimated_service_time || 5}
+                          onRefresh={refreshNow}
+                          initialAhead={initialAhead ?? undefined}
+                          joinedAt={joinedAt ?? undefined}
+                          graceStatus={graceStatus}
+                          graceExpiresAt={graceExpiresAt}
+                          onRequestGrace={handleRequestGrace}
+                          velocityConfidence={d.confidence}
+                          effectiveVelocity={d.effectiveVelocity}
+                        />
+                      </div>
                       <WaitAndExplore
                         estimatedWaitMinutes={d.waitMinutes}
                         businessAddress={bizAddress}
                       />
+                    </div>
+
+                    <div className="lg:col-span-5 space-y-5 min-w-0">
                       <QueueTimeline
                         tokens={intel.tokens}
                         myToken={myToken}
                         nowServing={nowServingToken}
                         loading={!intel.ready}
-                        className="mt-4"
                       />
-                      <LiveActivityFeed events={intel.activity} loading={!intel.ready} className="mt-4" />
-                      <div className="mt-4 bg-info-soft border border-info/30 rounded-xl p-3 text-left">
+                      <LiveActivityFeed events={intel.activity} loading={!intel.ready} />
+                      <div className="bg-info-soft border border-info/30 rounded-2xl p-4 text-left">
                         <p className="text-xs text-info flex items-start gap-2">
-                          <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                          <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                           <span>Tip: Please arrive at least <span className="font-semibold">10 minutes before</span> your estimated turn time.</span>
                         </p>
                       </div>
@@ -1166,7 +1250,6 @@ const JoinQueue = () => {
                         waitMinutes={d.waitMinutes}
                         serviceTime={queue.estimated_service_time || 5}
                         callTimes={intel.callTimes}
-                        className="mb-4"
                       />
                       <TrustPrivacyCard />
                       <div className="hidden sm:block">
@@ -1181,13 +1264,11 @@ const JoinQueue = () => {
                           }}
                         />
                       </div>
-                      <div className="mt-6">
-                        <FounderContact />
-                      </div>
-                    </>
-                  );
-                })()}
-              </>
+                      <FounderContact />
+                    </div>
+                  </div>
+                );
+              })()
             )}
           </div>
         )}

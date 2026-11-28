@@ -9,6 +9,7 @@ import {
   Play,
   QrCode,
   Search,
+  Ticket,
   UserPlus,
 } from "lucide-react";
 import SEO from "@/components/SEO";
@@ -38,6 +39,9 @@ const CustomerJoinEntry = () => {
   const [query, setQuery] = useState("");
   const [businesses, setBusinesses] = useState<RegisteredBusiness[]>([]);
   const [queues, setQueues] = useState<BusinessQueue[]>([]);
+  const [activeTickets, setActiveTickets] = useState<
+    Array<{ id: string; queue_id: string; token_number: number; status: string; businessName: string; queueName: string }>
+  >([]);
   const [loadingList, setLoadingList] = useState(false);
   const navigate = useNavigate();
 
@@ -47,7 +51,7 @@ const CustomerJoinEntry = () => {
     setLoadingList(true);
 
     (async () => {
-      const [{ data: bizData }, { data: queueData }] = await Promise.all([
+      const [{ data: bizData }, { data: queueData }, { data: myActive }] = await Promise.all([
         supabase
           .from("businesses")
           .select("id, name, category, address, discovery_enabled")
@@ -57,13 +61,38 @@ const CustomerJoinEntry = () => {
           .select("id, business_id, name, status, estimated_service_time, parent_queue_id")
           .is("parent_queue_id", null)
           .order("created_at", { ascending: true }),
+        supabase
+          .from("queue_visitors")
+          .select("id, queue_id, token_number, status")
+          .eq("customer_user_id" as never, user.id)
+          .in("status", ["waiting", "called"])
+          .order("joined_at", { ascending: false }),
       ]);
 
       if (cancelled) return;
-      setBusinesses(
-        ((bizData || []) as RegisteredBusiness[]).filter((b) => b.discovery_enabled !== false)
+      const bizList = ((bizData || []) as RegisteredBusiness[]).filter(
+        (b) => b.discovery_enabled !== false
       );
-      setQueues((queueData || []) as BusinessQueue[]);
+      const qList = (queueData || []) as BusinessQueue[];
+      setBusinesses(bizList);
+      setQueues(qList);
+
+      const qMap = new Map(qList.map((q) => [q.id, q]));
+      const bMap = new Map(bizList.map((b) => [b.id, b]));
+      setActiveTickets(
+        ((myActive || []) as Array<{ id: string; queue_id: string; token_number: number; status: string }>).map((t) => {
+          const qRow = qMap.get(t.queue_id);
+          const bRow = qRow ? bMap.get(qRow.business_id) : null;
+          return {
+            id: t.id,
+            queue_id: t.queue_id,
+            token_number: t.token_number,
+            status: t.status,
+            businessName: bRow?.name || "Active Queue",
+            queueName: qRow?.name || "Queue",
+          };
+        })
+      );
       setLoadingList(false);
     })();
 
@@ -183,10 +212,51 @@ const CustomerJoinEntry = () => {
               </div>
             </div>
           ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="bg-card border border-border rounded-2xl p-6 space-y-4 shadow-sm"
-            >
+            <div className="space-y-4">
+              {activeTickets.length > 0 && (
+                <div className="bg-card border border-primary/30 rounded-2xl p-5 space-y-3 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                      <Ticket className="w-3.5 h-3.5" /> Your Active Queues
+                    </span>
+                    <Link
+                      to="/customer-dashboard"
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      Dashboard
+                    </Link>
+                  </div>
+                  <div className="space-y-2">
+                    {activeTickets.map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-background border border-border p-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-foreground truncate">
+                            {t.businessName}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            Token #{t.token_number} · {t.status}
+                          </p>
+                        </div>
+                        <Link
+                          to={`/join/${encodeURIComponent(t.queue_id)}`}
+                          className="min-h-[38px] shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90"
+                        >
+                          <span>Open Ticket</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <form
+                onSubmit={handleSubmit}
+                className="bg-card border border-border rounded-2xl p-6 space-y-4 shadow-sm"
+              >
               <div>
                 <label
                   htmlFor="business-search"
@@ -278,6 +348,7 @@ const CustomerJoinEntry = () => {
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
+            </div>
           )}
 
           <div className="rounded-2xl border border-border bg-card/60 p-5 flex items-center justify-between gap-4">
