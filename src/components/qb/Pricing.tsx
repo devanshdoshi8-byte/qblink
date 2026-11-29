@@ -4,8 +4,9 @@ import { useOptionalTheme } from "@/hooks/useTheme";
 import BorderGlow from "@/components/reactbits/BorderGlow";
 
 export interface PlanDef {
-  id: "free" | "starter" | "growth" | "enterprise";
+  id: "free_trial" | "self_sustainable";
   name: string;
+  tag?: string;
   price: string;
   cadence: string;
   line: string;
@@ -17,45 +18,39 @@ export interface PlanDef {
 
 export const PLANS: PlanDef[] = [
   {
-    id: "free",
-    name: "Free",
+    id: "free_trial",
+    name: "1-Month Free Trial",
     price: "₹0",
-    cadence: "forever",
-    line: "For a single counter finding its rhythm.",
-    features: ["1 queue", "Up to 50 customers / day", "QR + link join", "Live position for customers", "Basic daily summary"],
-    cta: "Start free",
+    cadence: "first 30 days",
+    line: "Try Qblink free for 1 full month on your counter — no hardware, no setup fee.",
+    features: [
+      "Full access for 1 month",
+      "QR + link join",
+      "Live position for customers",
+      "Public display screen",
+      "Daily operational summary",
+    ],
+    cta: "Start free trial",
     to: "/auth",
   },
   {
-    id: "starter",
-    name: "Starter",
+    id: "self_sustainable",
+    name: "Full Access",
+    tag: "Self-Sustainable",
     price: "₹799",
     cadence: "per month",
-    line: "For a busy front desk that can't keep answering \"how long?\".",
-    features: ["3 queues / counters", "Unlimited customers", "No-show & arrival window control", "7-day analytics history", "Public display screen"],
-    cta: "Start Starter",
-    to: "/auth",
-  },
-  {
-    id: "growth",
-    name: "Growth",
-    price: "₹1,999",
-    cadence: "per month",
-    line: "For multi-counter operations that run on numbers.",
-    features: ["Unlimited queues & counters", "Staff accounts & permissions", "Full analytics + peak-hour intelligence", "Restaurant seating & party routing", "AI recommendations", "Priority support"],
-    cta: "Start Growth",
+    line: "One simple plan after your 1-month free trial — all features included at a self-sustainable price.",
+    features: [
+      "Unlimited queues & counters",
+      "Unlimited customers",
+      "No-show & arrival window control",
+      "Full analytics + public display screen",
+      "Restaurant seating & party routing",
+      "AI recommendations & priority support",
+    ],
+    cta: "Get started",
     to: "/auth",
     featured: true,
-  },
-  {
-    id: "enterprise",
-    name: "Enterprise",
-    price: "Custom",
-    cadence: "talk to us",
-    line: "For chains, hospital groups and multi-location networks.",
-    features: ["Multi-location rollout", "SSO & advanced roles", "API access & integrations", "Custom SLAs", "Dedicated onboarding"],
-    cta: "Book a demo",
-    to: "/#contact",
   },
 ];
 
@@ -84,10 +79,10 @@ export const Pricing = () => {
 
     return (
       <>
-        {p.featured && (
+        {(p.tag || p.featured) && (
           <div className="mb-3">
             <span className="inline-block rounded-full bg-[#10637f] text-white text-[11px] font-semibold tracking-[0.16em] uppercase px-3 py-1">
-              Most chosen
+              {p.tag || "Self-Sustainable"}
             </span>
           </div>
         )}
@@ -139,7 +134,7 @@ export const Pricing = () => {
         </p>
       </div>
 
-      <div className="mt-8 sm:mt-14 grid gap-5 md:grid-cols-2 xl:grid-cols-4 items-stretch">
+      <div className="mt-8 sm:mt-14 grid gap-5 md:grid-cols-2 max-w-4xl items-stretch">
         {PLANS.map((p) => (
           <div key={p.id} className="relative h-full">
             <BorderGlow
