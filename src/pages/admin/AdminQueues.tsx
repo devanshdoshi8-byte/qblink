@@ -7,7 +7,7 @@ import {
   isQueueInactiveForPause,
 } from "@/lib/queueInactivity";
 import { toast } from "sonner";
-import { Pause, Play, RotateCcw, X as XIcon, RefreshCw, Activity, Clock, Users } from "lucide-react";
+import { Pause, Play, RotateCcw, X as XIcon, RefreshCw, Activity, Clock, Users, Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 interface LiveQueue {
@@ -119,6 +119,16 @@ const AdminQueues = () => {
     fetchQueues();
   };
 
+  const deleteQueue = async (id: string, name: string) => {
+    if (!confirm(`Permanently delete "${name}"? This removes the queue and its visitor history.`)) return;
+    const { error: visitorsError } = await supabase.from("queue_visitors").delete().eq("queue_id", id);
+    if (visitorsError) { toast.error(visitorsError.message); return; }
+    const { error } = await supabase.from("queues").delete().eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`Deleted ${name}`);
+    fetchQueues();
+  };
+
   return (
     <AdminLayout>
       <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
@@ -177,6 +187,7 @@ const AdminQueues = () => {
                         )}
                         <button title="Reset" aria-label="Reset" onClick={() => action(q.id, `Reset ${q.queue}`)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><RotateCcw className="w-3.5 h-3.5" /></button>
                         <button title="Close" aria-label="Close" onClick={() => action(q.id, `Closed ${q.queue}`, "closed")} className="p-1.5 rounded-lg hover:bg-danger-soft text-danger"><XIcon className="w-3.5 h-3.5" /></button>
+                        <button title="Delete" aria-label="Delete" onClick={() => deleteQueue(q.id, q.queue)} className="p-1.5 rounded-lg hover:bg-danger-soft text-danger"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
                     </td>
                   </tr>
