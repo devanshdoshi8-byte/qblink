@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import SEO from "@/components/SEO";
 import { QBlinkWordmark } from "@/components/qb/QBlinkWordmark";
+import QRScannerModal, { parseScannedQueueTarget } from "@/components/QRScannerModal";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -43,6 +45,7 @@ const CustomerJoinEntry = () => {
     Array<{ id: string; queue_id: string; token_number: number; status: string; businessName: string; queueName: string }>
   >([]);
   const [loadingList, setLoadingList] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -351,21 +354,44 @@ const CustomerJoinEntry = () => {
             </div>
           )}
 
-          <div className="rounded-2xl border border-border bg-card/60 p-5 flex items-center justify-between gap-4">
+          <div className="rounded-2xl border border-border bg-card/60 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="text-sm font-semibold text-foreground">Just exploring?</div>
               <div className="text-xs text-muted-foreground mt-0.5">
                 Try the live sample clinic queue without an account.
               </div>
             </div>
-            <Link
-              to="/pitch"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-primary/30 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors shrink-0"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>Live Sample</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setScannerOpen(true)}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-border bg-background text-foreground text-xs font-semibold hover:bg-muted transition-colors"
+              >
+                <QrCode className="w-3.5 h-3.5 text-primary" />
+                <span>Scan QR</span>
+              </button>
+              <Link
+                to="/pitch"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-primary/30 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>Live Sample</span>
+              </Link>
+            </div>
           </div>
+
+          <QRScannerModal
+            open={scannerOpen}
+            onOpenChange={setScannerOpen}
+            onDetected={(raw) => {
+              const target = parseScannedQueueTarget(raw);
+              if (target) {
+                navigate(target);
+              } else {
+                toast.error("This QR code is not a valid Qblink queue link.");
+              }
+            }}
+          />
         </div>
       </main>
     </div>
