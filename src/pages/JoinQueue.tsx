@@ -134,11 +134,6 @@ const JoinQueue = () => {
   const [activeQueueId, setActiveQueueId] = useState<string | undefined>(queueId);
   useEffect(() => { setActiveQueueId(queueId); }, [queueId]);
   const [searchParams] = useSearchParams();
-  // When arriving via QR scan, hold a "restoring" gate so the join form never
-  // flashes before the existing-token restore effects have had a chance to run.
-  const fromQR = searchParams.get("src") === "qr";
-  const hasLocalToken = !isDemo && !!queueId && !!getActiveTokenForQueue(queueId);
-  const [restoring, setRestoring] = useState(() => fromQR && (!!user || hasLocalToken));
   const [bizFlags, setBizFlags] = useState<BusinessFlags>({
     remote_joining_enabled: true,
     show_live_queue_info: true,
@@ -162,6 +157,12 @@ const JoinQueue = () => {
   const isUuid = (v: string | undefined) =>
     !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
   const isDemo = !isUuid(queueId);
+
+  // When arriving via QR scan, hold a "restoring" gate so the join form never
+  // flashes before the existing-token restore effects have had a chance to run.
+  const fromQR = searchParams.get("src") === "qr";
+  const hasLocalToken = !isDemo && !!queueId && !!getActiveTokenForQueue(queueId);
+  const [restoring, setRestoring] = useState(() => fromQR && (!!user || hasLocalToken));
 
   // Shared read-only intel layer (one fetch + one realtime channel for all
   // the presentation enhancements below). Never used for queue calculations.
