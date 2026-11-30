@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import { getActiveWaitMinutes } from "@/lib/queueInactivity";
 import { CHART_COLORS } from "@/lib/chartPalette";
+import { computeActiveAvgWaitMinutes, getActiveWaitMinutes } from "@/lib/queueInactivity";
 import {
   Users, Clock, Timer, Hourglass, CheckCircle2, UserX, SkipForward,
   Flame, HeartPulse, Wrench, Repeat, RefreshCw,
@@ -117,7 +118,7 @@ const InsightsContent = ({
     const skippedToday = today.filter(v => v.status === "skipped").length;
 
     const waits = getActiveWaitMinutes(servedToday);
-    const avgWait = waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0;
+    const avgWait = computeActiveAvgWaitMinutes(servedToday);
     const longestWait = waits.length ? Math.round(Math.max(...waits)) : 0;
 
     const services = servedToday

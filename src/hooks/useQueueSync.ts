@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  computeActiveAvgWaitMinutes,
   DEFAULT_INACTIVITY_MINUTES,
-  filterRowsAfterInactivityGap,
   getInactivityThresholdMs,
   readStoredInactivityMinutes,
   shouldCancelAvgWait,
@@ -75,14 +75,12 @@ const avgWaitFromDetails = (
   rows: DetailQueueVisitor[],
   queue?: SyncedQueue,
   thresholdMs?: number
-) => {
-  const activeRows = filterRowsAfterInactivityGap(rows, queue, Date.now(), thresholdMs);
-  const waits = activeRows
-    .filter((v) => v.status === "served" && v.served_at)
-    .map((v) => (new Date(v.served_at!).getTime() - new Date(v.joined_at).getTime()) / 60000)
-    .filter((n) => Number.isFinite(n) && n >= 0 && n <= DEFAULT_INACTIVITY_MINUTES);
-  return waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0;
-};
+) =>
+  computeActiveAvgWaitMinutes(
+    rows,
+    Math.round((thresholdMs ?? DEFAULT_INACTIVITY_MINUTES * 60000) / 60000),
+    queue
+  );
 
 const buildStats = (
   publicRows: PublicQueueVisitor[],

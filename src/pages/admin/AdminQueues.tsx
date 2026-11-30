@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { getActiveWaitMinutes } from "@/lib/queueInactivity";
+import {
+  computeActiveAvgWaitMinutes,
+  filterRowsAfterInactivityGap,
+  isQueueInactiveForPause,
+} from "@/lib/queueInactivity";
 import { toast } from "sonner";
 import { Pause, Play, RotateCcw, X as XIcon, RefreshCw, Activity, Clock, Users } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
@@ -57,32 +61,37 @@ const AdminQueues = () => {
     const qNameMap = new Map((qs || []).map(q => [q.id, q.name]));
     const qBizMap = new Map((qs || []).map(q => [q.id, bizMap.get(q.business_id) || "—"]));
 
-    const waitsByQueue = new Map<string, number[]>();
-    const allWaits: number[] = [];
-    (servedRows || []).forEach((v: any) => {
-      const [mins] = getActiveWaitMinutes([{ status: "served", joined_at: v.joined_at, served_at: v.served_at }]);
-      if (mins === undefined) return;
-      allWaits.push(mins);
-      const arr = waitsByQueue.get(v.queue_id) || [];
-      arr.push(mins);
-      waitsByQueue.set(v.queue_id, arr);
-    });
-    setOverallAvgWait(allWaits.length ? Math.round(allWaits.reduce((a, b) => a + b, 0) / allWaits.length) : 0);
+    const nowMs = Date.now();
+    const staleIds: string[] = [];
+    const activeServedAll: any[] = [];
 
     const real: LiveQueue[] = (qs || []).map(q => {
-      const qWaits = waitsByQueue.get(q.id) || [];
+      const qRecent = (recent || []).filter(v => v.queue_id === q.id);
+      const inactive = isQueueInactiveForPause(q, qRecent, nowMs);
+      if (inactive) staleIds.push(q.id);
+      const effectiveStatus = inactive ? "paused" : q.status;
+      const effectiveQueue = { ...q, status: effectiveStatus };
+      const qServed = (servedRows || []).filter((v: any) => v.queue_id === q.id);
+      const qActiveServed = filterRowsAfterInactivityGap(qServed, effectiveQueue, nowMs);
+      activeServedAll.push(...qActiveServed);
+
       return {
         id: q.id,
         queue: q.name,
         business: bizMap.get(q.business_id) || "—",
-        status: q.status,
+        status: effectiveStatus,
         current: q.current_token || 0,
         waiting: (visitors || []).filter(v => v.queue_id === q.id).length,
-        avgWait: qWaits.length ? Math.round(qWaits.reduce((a, b) => a + b, 0) / qWaits.length) : 0,
+        avgWait: computeActiveAvgWaitMinutes(qActiveServed, undefined, effectiveQueue, nowMs),
         updated: formatDistanceToNow(new Date(q.updated_at), { addSuffix: true }),
       };
     });
+    setOverallAvgWait(computeActiveAvgWaitMinutes(activeServedAll, undefined, undefined, nowMs));
     setQueues(real);
+
+    if (staleIds.length > 0) {
+      supabase.from("queues").update({ status: "paused" }).in("id", staleIds).then(() => {});
+    }
 
     // Build live event log from recent visitor activity
     const ev: EventRow[] = [];

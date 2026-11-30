@@ -3,7 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
 import MagicBento from "@/components/reactbits/MagicBento";
 import BorderGlow from "@/components/reactbits/BorderGlow";
-import { computeActiveAvgWaitMinutes, getActiveWaitMinutes } from "@/lib/queueInactivity";
+import {
+  computeActiveAvgWaitMinutes,
+  filterRowsAfterInactivityGap,
+  isQueueInactiveForPause,
+} from "@/lib/queueInactivity";
 import { CHART_COLORS, CHART_SERIES } from "@/lib/chartPalette";
 import AdminOnboardingChecklist from "@/components/admin/AdminOnboardingChecklist";
 import {
@@ -72,14 +76,31 @@ const AdminOverview = () => {
     const queueBiz = new Map(qs.map(q => [q.id, q.business_id]));
     const queueName = new Map(qs.map(q => [q.id, q.name]));
 
-    const active = qs.filter(q => q.status === "active").length;
-    const activeVisitorsToday = vToday;
+    const nowMs = Date.now();
+    const staleIds: string[] = [];
+    const normalizedQueues = qs.map((q) => {
+      const qRows = vToday.filter((v) => v.queue_id === q.id);
+      const inactive = isQueueInactiveForPause(q, qRows, nowMs);
+      if (inactive) staleIds.push(q.id);
+      return { ...q, status: inactive ? "paused" : q.status };
+    });
+
+    if (staleIds.length > 0) {
+      supabase.from("queues").update({ status: "paused" }).in("id", staleIds).then(() => {});
+    }
+
+    const active = normalizedQueues.filter(q => q.status === "active").length;
+    const activeVisitorsToday = normalizedQueues.flatMap((q) =>
+      filterRowsAfterInactivityGap(
+        vToday.filter((v) => v.queue_id === q.id),
+        q,
+        nowMs
+      )
+    );
     const served = activeVisitorsToday.filter(v => v.status === "served").length;
     const total = activeVisitorsToday.length;
     const dropped = activeVisitorsToday.filter(v => v.status === "skipped" || v.status === "removed" || v.status === "no_show").length;
-    const todayWaitTimes = getActiveWaitMinutes(activeVisitorsToday);
-    const waitSource = todayWaitTimes.length ? activeVisitorsToday : v90;
-    const avgWait = computeActiveAvgWaitMinutes(waitSource);
+    const avgWait = computeActiveAvgWaitMinutes(activeVisitorsToday);
 
     setTotals({
       businesses: bizCount || 0,

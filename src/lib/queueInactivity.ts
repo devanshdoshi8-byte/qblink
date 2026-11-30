@@ -154,26 +154,52 @@ export function filterRowsAfterInactivityGap<T extends ActivityVisitorLike>(
 }
 
 /**
- * Computes average wait time in minutes for served visitors, excluding stale
- * wait durations that exceed the inactivity threshold (default 60 minutes).
+ * Computes average wait time in minutes for served visitors, automatically
+ * voiding any data prior to a >60-minute inactivity gap (or paused/closed
+ * queue) and excluding durations exceeding maxWaitMinutes.
  */
 export function computeActiveAvgWaitMinutes(
   rows: ActivityVisitorLike[],
-  maxWaitMinutes: number = DEFAULT_INACTIVITY_MINUTES
+  maxWaitMinutes: number = DEFAULT_INACTIVITY_MINUTES,
+  queue?: ActivityQueueLike | null,
+  nowMs: number = Date.now()
 ): number {
-  const waits = getActiveWaitMinutes(rows, maxWaitMinutes);
+  const waits = getActiveWaitMinutes(rows, maxWaitMinutes, queue, nowMs);
   return waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0;
 }
 
 /**
- * Returns individual wait durations (in minutes) for served visitors,
- * excluding negative values and durations exceeding maxWaitMinutes (inactive time).
+ * Returns individual wait durations (in minutes) for served visitors after
+ * automatically voiding pre-inactivity rows (grouped by queue_id when present)
+ * and excluding negative values or durations exceeding maxWaitMinutes.
  */
 export function getActiveWaitMinutes(
   rows: ActivityVisitorLike[],
-  maxWaitMinutes: number = DEFAULT_INACTIVITY_MINUTES
+  maxWaitMinutes: number = DEFAULT_INACTIVITY_MINUTES,
+  queue?: ActivityQueueLike | null,
+  nowMs: number = Date.now()
 ): number[] {
-  return rows
+  if (!rows.length) return [];
+  const thresholdMs = maxWaitMinutes * 60 * 1000;
+
+  const hasQueueIds = rows.some((r: any) => Boolean(r?.queue_id));
+  let activeRows: ActivityVisitorLike[] = [];
+  if (hasQueueIds && !queue) {
+    const byQueue = new Map<string, ActivityVisitorLike[]>();
+    for (const r of rows) {
+      const qid = String((r as any)?.queue_id || "__default__");
+      const list = byQueue.get(qid) || [];
+      list.push(r);
+      byQueue.set(qid, list);
+    }
+    for (const group of byQueue.values()) {
+      activeRows.push(...filterRowsAfterInactivityGap(group, undefined, nowMs, thresholdMs));
+    }
+  } else {
+    activeRows = filterRowsAfterInactivityGap(rows, queue, nowMs, thresholdMs);
+  }
+
+  return activeRows
     .filter((v) => v.status === "served" && v.served_at && v.joined_at)
     .map((v) => {
       const joined = parseTimestampMs(v.joined_at);
