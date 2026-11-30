@@ -27,6 +27,8 @@ import QueueForecast from "@/components/QueueForecast";
 import SaveBusinessButton from "@/components/SaveBusinessButton";
 import SuccessCelebration from "@/components/SuccessCelebration";
 import { hapticJoin, hapticRefresh, hapticSuccess } from "@/lib/haptics";
+import { useTheme } from "@/hooks/useTheme";
+import { SpotlightCard, Counter, SpecularButton } from "@/components/reactbits";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,6 +66,7 @@ interface BusinessFlags {
 }
 
 const JoinQueue = () => {
+  const { theme } = useTheme();
   const { queueId } = useParams<{ queueId: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -866,7 +869,7 @@ const JoinQueue = () => {
           </div>
         </div>
       )}
-      <div className={`w-full ${joined ? "max-w-5xl" : "max-w-md"} mx-auto`}>
+      <div className="w-full max-w-5xl mx-auto">
         <div className="mb-5 flex items-center justify-between gap-3 flex-wrap">
           <button
             type="button"
@@ -886,16 +889,24 @@ const JoinQueue = () => {
             <span>{user ? "Back to Dashboard" : "Back"}</span>
           </button>
 
-          {joined && myVisitorId && myStatus !== "served" && myStatus !== "skipped" && (
-            <button
-              type="button"
-              onClick={() => setShowLeaveConfirm(true)}
-              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger-soft text-danger px-3.5 py-2 text-xs font-bold hover:opacity-90 transition-opacity"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Leave Queue</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2 flex-wrap">
+            {!joined && !isDemo && (queue as any).business_id && (
+              <SaveBusinessButton
+                businessId={(queue as any).business_id}
+                businessName={queue.name}
+              />
+            )}
+            {joined && myVisitorId && myStatus !== "served" && myStatus !== "skipped" && (
+              <button
+                type="button"
+                onClick={() => setShowLeaveConfirm(true)}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger-soft text-danger px-3.5 py-2 text-xs font-bold hover:opacity-90 transition-opacity"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Leave Queue</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <AlertDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm}>
@@ -936,216 +947,282 @@ const JoinQueue = () => {
           </AlertDialogContent>
         </AlertDialog>
 
-        <div className="text-center mb-6">
-          <img src={logo} alt="Qblink" className="h-10 w-10 rounded-lg object-contain mx-auto mb-3" />
-          <DynamicWelcomeHeader
-            name={visitorName}
-            ahead={joined ? derived().ahead : null}
-            joined={joined}
-            visitCount={intel.visitCount}
-            className="mb-3"
-          />
-          <h1 className="text-lg font-bold text-foreground">{queue.name}</h1>
-          {queue.note && <p className="text-xs text-muted-foreground mt-1">{queue.note}</p>}
-          {openState.status !== "unknown" && (
-            <div className="mt-2 flex justify-center">
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                openState.status === "open"
-                  ? "bg-success/10 text-success"
-                  : openState.status === "holiday"
-                    ? "bg-warning/10 text-warning"
-                    : "bg-muted text-muted-foreground"
-              }`}>
-                {openState.status === "open" ? "● " : ""}{openState.label}
-              </span>
-            </div>
-          )}
-          {!isDemo && (queue as any).business_id && (
-            <div className="mt-3 flex justify-center">
-              <SaveBusinessButton
-                businessId={(queue as any).business_id}
-                businessName={queue.name}
+        {joined ? (
+          <div className="text-center mb-6">
+            <img src={logo} alt="Qblink" className="h-10 w-10 rounded-lg object-contain mx-auto mb-3" />
+            <DynamicWelcomeHeader
+              name={visitorName}
+              ahead={derived().ahead}
+              joined={joined}
+              visitCount={intel.visitCount}
+              className="mb-3"
+            />
+            <h1 className="text-lg font-bold text-foreground">{queue.name}</h1>
+            {queue.note && <p className="text-xs text-muted-foreground mt-1">{queue.note}</p>}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+            {/* Left column on desktop (below join card on mobile): Business context, pulse & forecast */}
+            <div className="lg:col-span-5 order-2 lg:order-1 space-y-4 min-w-0">
+              <div className="bg-card rounded-2xl border border-border p-5 card-shadow">
+                <div className="flex items-start gap-3.5">
+                  <img src={logo} alt="Qblink" className="h-11 w-11 rounded-xl object-contain shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h1 className="text-xl font-bold text-foreground leading-tight">{queue.name}</h1>
+                      {openState.status !== "unknown" && (
+                        <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                          openState.status === "open"
+                            ? "bg-success/10 text-success"
+                            : openState.status === "holiday"
+                              ? "bg-warning/10 text-warning"
+                              : "bg-muted text-muted-foreground"
+                        }`}>
+                          {openState.status === "open" ? "● " : ""}{openState.label}
+                        </span>
+                      )}
+                    </div>
+                    {queue.note && <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{queue.note}</p>}
+                    {bizAddress && (
+                      <p className="text-xs text-muted-foreground mt-1.5 truncate">{bizAddress}</p>
+                    )}
+                  </div>
+                </div>
+                <DynamicWelcomeHeader
+                  name={visitorName}
+                  ahead={null}
+                  joined={false}
+                  visitCount={intel.visitCount}
+                  className="mt-4 pt-4 border-t border-border/70"
+                />
+              </div>
+
+              <BusinessStatusBanner
+                queueId={activeQueueId ?? queueId ?? null}
+                queueStatus={queue.status}
+                expectedServiceMinutes={queue.estimated_service_time || 5}
+                callTimes={intel.callTimes}
+                waiting={intel.pulse?.waiting ?? waitingCount}
+                hasData={intel.ready}
               />
+
+              {bizFlags.show_live_queue_info && (
+                <BusinessHighlightsCard
+                  rating={intel.highlights?.rating}
+                  totalReviews={intel.highlights?.total_reviews}
+                  pulse={intel.pulse}
+                  loading={!intel.ready}
+                />
+              )}
+
+              {(activeQueueId || queueId) && bizFlags.show_live_queue_info && (
+                <QueueForecast queueId={(activeQueueId ?? queueId)!} audience="customer" />
+              )}
             </div>
-          )}
-        </div>
 
-        <BusinessStatusBanner
-          queueId={activeQueueId ?? queueId ?? null}
-          queueStatus={queue.status}
-          expectedServiceMinutes={queue.estimated_service_time || 5}
-          callTimes={intel.callTimes}
-          waiting={intel.pulse?.waiting ?? waitingCount}
-          hasData={intel.ready}
-          className="mb-4"
-        />
-
-        {bizFlags.show_live_queue_info && (
-          <BusinessHighlightsCard
-            rating={intel.highlights?.rating}
-            totalReviews={intel.highlights?.total_reviews}
-            pulse={intel.pulse}
-            loading={!intel.ready}
-            className="mb-4"
-          />
-        )}
-
-        {!joined ? (
-          <div className="bg-card rounded-2xl p-6 card-shadow">
-            {bizFlags.show_live_queue_info ? (
-              <div className="flex justify-between mb-6">
-                <div className="text-center flex-1">
-                  <div className="flex items-center justify-center gap-1 text-muted-foreground text-sm mb-1"><Users className="w-3.5 h-3.5" /> In queue</div>
-                  <p className="text-2xl font-bold tabular-nums text-foreground">{waitingCount}</p>
-                </div>
-                <div className="text-center flex-1">
-                  <div className="flex items-center justify-center gap-1 text-muted-foreground text-sm mb-1"><Clock className="w-3.5 h-3.5" /> Est. wait</div>
-                  <p className="text-2xl font-bold tabular-nums text-foreground">{waitingCount * (queue.estimated_service_time || 5)}m</p>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-xl bg-muted/40 p-3 mb-6 text-center text-xs text-muted-foreground">
-                Queue status available upon arrival.
-              </div>
-            )}
-
-            {openState.status === "closed" || openState.status === "holiday" ? (
-              <div className="space-y-3">
-                <div className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-center">
-                  <p className="text-sm font-semibold text-warning">
-                    {openState.status === "holiday" ? "Closed for holiday" : "Currently closed"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{openState.detail}</p>
-                </div>
-                <a
-                  href={bizAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bizAddress)}` : "#"}
-                  target={bizAddress ? "_blank" : undefined}
-                  rel="noreferrer"
-                  onClick={(e) => { if (!bizAddress) e.preventDefault(); }}
-                  className="w-full inline-flex items-center justify-center bg-card border border-primary/40 text-primary py-3.5 rounded-xl text-sm font-semibold hover:bg-primary/5 transition-colors"
-                >
-                  Visit Business
-                </a>
-                <p className="text-xs text-muted-foreground text-center">
-                  You can join the queue once this business reopens.
-                </p>
-              </div>
-            ) : !bizFlags.remote_joining_enabled ? (
-              <div className="space-y-3">
-                <div className="rounded-xl border border-border bg-muted/40 p-3 text-center text-sm text-muted-foreground">
-                  Remote joining is currently unavailable.
-                </div>
-                <a
-                  href={bizAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bizAddress)}` : "#"}
-                  target={bizAddress ? "_blank" : undefined}
-                  rel="noreferrer"
-                  onClick={(e) => { if (!bizAddress) e.preventDefault(); }}
-                  className="w-full inline-flex items-center justify-center bg-card border border-primary/40 text-primary py-3.5 rounded-xl text-sm font-semibold hover:bg-primary/5 transition-colors"
-                >
-                  Visit Business
-                </a>
-                <p className="text-xs text-muted-foreground text-center">
-                  Please visit in person to join the queue.
-                </p>
-              </div>
-            ) : hasCustomerProfile ? (
-              <>
-                <div className="bg-primary/5 border border-primary/15 rounded-xl p-3 mb-5 flex items-center gap-2.5">
-                  <UserCircle2 className="w-5 h-5 text-primary shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">Joining as</p>
-                    <p className="text-sm font-semibold text-foreground truncate">{visitorName}</p>
-                  </div>
-                </div>
-                {joinError && (
-                  <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 mb-4 flex gap-2.5">
-                    <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
-                    <p className="text-sm text-destructive font-medium leading-snug">{joinError}</p>
-                  </div>
-                )}
-                {(queue as any).queue_type === "restaurant" && (
-                  <PartySizeField
-                    value={partySize}
-                    onChange={setPartySize}
-                    options={deriveJoinPartySizes(queue)}
-                    locked={sizeLocked}
-                  />
-                )}
-                <button onClick={handleJoin} disabled={joining || !profileLoaded}
-                  className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.99] transition-all disabled:opacity-50">
-                  {joining ? "Joining..." : "Join Queue"}
-                </button>
-              </>
-            ) : (
-              <>
-                {user && profileLoaded && (
-                  <div className="rounded-xl border border-warning/50 bg-warning-soft p-3 mb-4 flex gap-2.5">
-                    <AlertCircle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs text-warning font-semibold leading-snug">No customer profile found on your account.</p>
-                      <p className="text-xs text-warning/80 leading-snug mt-0.5">Enter your details below — we'll save them for next time.</p>
+            {/* Right column on desktop (first above the fold on mobile): Interactive Spotlight Join Card */}
+            <div className="lg:col-span-7 order-1 lg:order-2 min-w-0">
+              <SpotlightCard
+                theme={theme === "dark" ? "dark" : "light"}
+                spotlightColor={theme === "dark" ? "#51c2c2" : "#10637f"}
+                intensity={0.14}
+                borderGlow={0.35}
+                className="rounded-3xl p-5 sm:p-7"
+              >
+                <div className="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-border/60 lg:hidden">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img src={logo} alt="Qblink" className="h-9 w-9 rounded-xl object-contain shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-base font-bold text-foreground truncate">{queue.name}</p>
+                      {openState.status !== "unknown" && (
+                        <p className="text-[11px] font-medium text-muted-foreground">{openState.label}</p>
+                      )}
                     </div>
                   </div>
-                )}
-                <div className="bg-muted/50 border border-border rounded-xl p-3 mb-5">
-                  <p className="text-xs font-semibold text-foreground tracking-wide mb-1.5">How it works</p>
-                  <ol className="text-xs text-foreground/80 space-y-1 list-decimal list-inside">
-                    <li>Enter your name and phone to get a token.</li>
-                    <li>Track your live position — no need to stay in line.</li>
-                    <li>You'll be alerted when it's your turn.</li>
-                  </ol>
                 </div>
-                <div className="space-y-3 mb-4">
-                  <PrefillNotice
-                    visible={prefilled}
-                    onClear={() => { setVisitorName(""); setPhone(""); setPrefilled(false); }}
-                    onUpdate={(n, p) => { setVisitorName(n); setPhone(p); setPrefilled(true); }}
-                  />
-                  <input type="text" required placeholder="Your name *" value={visitorName} onChange={e => setVisitorName(e.target.value)} className="w-full px-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
-                  <input type="tel" required placeholder="Phone *" value={phone} onChange={e => setPhone(e.target.value)} className="w-full px-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
-                </div>
-                {joinError && (
-                  <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 mb-3 flex gap-2.5">
-                    <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
-                    <p className="text-sm text-destructive font-medium leading-snug">{joinError}</p>
+
+                {bizFlags.show_live_queue_info ? (
+                  <div className="grid grid-cols-2 gap-3 mb-6">
+                    <div className="rounded-2xl border border-border/70 bg-background/70 p-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5 text-muted-foreground text-xs font-medium mb-1.5">
+                        <Users className="w-3.5 h-3.5 text-primary" /> In queue
+                      </div>
+                      <div className="flex justify-center text-foreground">
+                        <Counter value={waitingCount} fontSize={28} fontWeight={700} tabular />
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-border/70 bg-background/70 p-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5 text-muted-foreground text-xs font-medium mb-1.5">
+                        <Clock className="w-3.5 h-3.5 text-primary" /> Est. wait
+                      </div>
+                      <div className="flex justify-center text-foreground">
+                        <Counter
+                          value={waitingCount * (queue.estimated_service_time || 5)}
+                          suffix="m"
+                          fontSize={28}
+                          fontWeight={700}
+                          tabular
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-muted/40 p-3 mb-6 text-center text-xs text-muted-foreground">
+                    Queue status available upon arrival.
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground text-center mb-4">
-                  Have an account?{" "}
-                  <Link to={`/auth/signin?next=/join/${queueId}`} className="text-primary font-semibold hover:underline">Sign in</Link> to skip this.
-                  <br />
-                  New here?{" "}
-                  <Link to={`/auth/customer?next=/join/${queueId}`} className="text-primary font-semibold hover:underline">Create account</Link>
-                </p>
-                {(queue as any).queue_type === "restaurant" && (
-                  <PartySizeField
-                    value={partySize}
-                    onChange={setPartySize}
-                    options={deriveJoinPartySizes(queue)}
-                    locked={sizeLocked}
-                  />
-                )}
-                <button onClick={handleJoin} disabled={joining}
-                  className="w-full py-3.5 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 shadow-md bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.99]">
-                  {joining ? (
-                    "Joining..."
-                  ) : prefilled && visitorName && phone ? (
-                    <span className="inline-flex items-center justify-center gap-1.5">
-                      <Zap className="w-4 h-4 text-primary-foreground" />
-                      <span>One-Tap Quick Join</span>
-                    </span>
-                  ) : (
-                    "Join Queue"
-                  )}
-                </button>
-              </>
-            )}
-          </div>
-        ) : null}
 
-        {!joined && (activeQueueId || queueId) && bizFlags.show_live_queue_info && (
-          <div className="mt-4">
-            <QueueForecast queueId={(activeQueueId ?? queueId)!} audience="customer" />
+                {openState.status === "closed" || openState.status === "holiday" ? (
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-center">
+                      <p className="text-sm font-semibold text-warning">
+                        {openState.status === "holiday" ? "Closed for holiday" : "Currently closed"}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{openState.detail}</p>
+                    </div>
+                    <a
+                      href={bizAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bizAddress)}` : "#"}
+                      target={bizAddress ? "_blank" : undefined}
+                      rel="noreferrer"
+                      onClick={(e) => { if (!bizAddress) e.preventDefault(); }}
+                      className="w-full min-h-[44px] inline-flex items-center justify-center bg-card border border-primary/40 text-primary py-3 rounded-xl text-sm font-semibold hover:bg-primary/5 transition-colors"
+                    >
+                      Visit Business
+                    </a>
+                    <p className="text-xs text-muted-foreground text-center">
+                      You can join the queue once this business reopens.
+                    </p>
+                  </div>
+                ) : !bizFlags.remote_joining_enabled ? (
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-border bg-muted/40 p-3 text-center text-sm text-muted-foreground">
+                      Remote joining is currently unavailable.
+                    </div>
+                    <a
+                      href={bizAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bizAddress)}` : "#"}
+                      target={bizAddress ? "_blank" : undefined}
+                      rel="noreferrer"
+                      onClick={(e) => { if (!bizAddress) e.preventDefault(); }}
+                      className="w-full min-h-[44px] inline-flex items-center justify-center bg-card border border-primary/40 text-primary py-3 rounded-xl text-sm font-semibold hover:bg-primary/5 transition-colors"
+                    >
+                      Visit Business
+                    </a>
+                    <p className="text-xs text-muted-foreground text-center">
+                      Please visit in person to join the queue.
+                    </p>
+                  </div>
+                ) : hasCustomerProfile ? (
+                  <>
+                    <div className="bg-primary/5 border border-primary/15 rounded-xl p-3.5 mb-5 flex items-center gap-2.5">
+                      <UserCircle2 className="w-5 h-5 text-primary shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">Joining as</p>
+                        <p className="text-sm font-semibold text-foreground truncate">{visitorName}</p>
+                      </div>
+                    </div>
+                    {joinError && (
+                      <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 mb-4 flex gap-2.5">
+                        <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                        <p className="text-sm text-destructive font-medium leading-snug">{joinError}</p>
+                      </div>
+                    )}
+                    {(queue as any).queue_type === "restaurant" && (
+                      <PartySizeField
+                        value={partySize}
+                        onChange={setPartySize}
+                        options={deriveJoinPartySizes(queue)}
+                        locked={sizeLocked}
+                      />
+                    )}
+                    <SpecularButton
+                      type="button"
+                      onClick={handleJoin}
+                      disabled={joining || !profileLoaded}
+                      size="md"
+                      tint="#10637f"
+                      tintOpacity={1}
+                      textColor="#ffffff"
+                      lineColor="#51c2c2"
+                      className="w-full min-h-[48px] font-semibold"
+                    >
+                      {joining ? "Joining..." : "Join Queue"}
+                    </SpecularButton>
+                  </>
+                ) : (
+                  <>
+                    {user && profileLoaded && (
+                      <div className="rounded-xl border border-warning/50 bg-warning-soft p-3 mb-4 flex gap-2.5">
+                        <AlertCircle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs text-warning font-semibold leading-snug">No customer profile found on your account.</p>
+                          <p className="text-xs text-warning/80 leading-snug mt-0.5">Enter your details below — we'll save them for next time.</p>
+                        </div>
+                      </div>
+                    )}
+                    <div className="bg-muted/40 border border-border/80 rounded-xl p-3.5 mb-5">
+                      <p className="text-xs font-semibold text-foreground tracking-wide mb-1.5">How it works</p>
+                      <ol className="text-xs text-foreground/80 space-y-1 list-decimal list-inside">
+                        <li>Enter your name and phone to get a token.</li>
+                        <li>Track your live position — no need to stay in line.</li>
+                        <li>You'll be alerted when it's your turn.</li>
+                      </ol>
+                    </div>
+                    <div className="space-y-3 mb-4">
+                      <PrefillNotice
+                        visible={prefilled}
+                        onClear={() => { setVisitorName(""); setPhone(""); setPrefilled(false); }}
+                        onUpdate={(n, p) => { setVisitorName(n); setPhone(p); setPrefilled(true); }}
+                      />
+                      <input type="text" required placeholder="Your name *" value={visitorName} onChange={e => setVisitorName(e.target.value)} className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                      <input type="tel" required placeholder="Phone *" value={phone} onChange={e => setPhone(e.target.value)} className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                    </div>
+                    {joinError && (
+                      <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 mb-3 flex gap-2.5">
+                        <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                        <p className="text-sm text-destructive font-medium leading-snug">{joinError}</p>
+                      </div>
+                    )}
+                    <p className="text-xs text-muted-foreground text-center mb-4">
+                      Have an account?{" "}
+                      <Link to={`/auth/signin?next=/join/${queueId}`} className="text-primary font-semibold hover:underline">Sign in</Link> to skip this.
+                      <br />
+                      New here?{" "}
+                      <Link to={`/auth/customer?next=/join/${queueId}`} className="text-primary font-semibold hover:underline">Create account</Link>
+                    </p>
+                    {(queue as any).queue_type === "restaurant" && (
+                      <PartySizeField
+                        value={partySize}
+                        onChange={setPartySize}
+                        options={deriveJoinPartySizes(queue)}
+                        locked={sizeLocked}
+                      />
+                    )}
+                    <SpecularButton
+                      type="button"
+                      onClick={handleJoin}
+                      disabled={joining}
+                      size="md"
+                      tint="#10637f"
+                      tintOpacity={1}
+                      textColor="#ffffff"
+                      lineColor="#51c2c2"
+                      className="w-full min-h-[48px] font-semibold"
+                    >
+                      {joining ? (
+                        "Joining..."
+                      ) : prefilled && visitorName && phone ? (
+                        <span className="inline-flex items-center justify-center gap-1.5">
+                          <Zap className="w-4 h-4 text-primary-foreground" />
+                          <span>One-Tap Quick Join</span>
+                        </span>
+                      ) : (
+                        "Join Queue"
+                      )}
+                    </SpecularButton>
+                  </>
+                )}
+              </SpotlightCard>
+            </div>
           </div>
         )}
 
