@@ -60,3 +60,20 @@ export type { MagicBentoProps, MagicBentoCard } from "./MagicBento";
 
 export { default as WakeSlider } from "./WakeSlider";
 export type { WakeSliderProps } from "./WakeSlider";
+
+export { default as CodeSlots } from "./CodeSlots";
+export type { CodeSlotsProps, CodeSlotsStatus } from "./CodeSlots";
+
+export { default as AnimatedContent } from "./AnimatedContent";
+export type { AnimatedContentProps } from "./AnimatedContent";
+
+export { default as ProgressMetricCard } from "./ProgressMetricCard";
+export type {
+  ProgressMetricCardProps,
+  SeriesPoint,
+  MetricSeries,
+  MetricAccent,
+  ChartView,
+  PeriodOption,
+  CardSize,
+} from "./ProgressMetricCard";

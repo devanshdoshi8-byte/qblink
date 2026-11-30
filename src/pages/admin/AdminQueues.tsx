@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { MagicBento } from "@/components/reactbits";
 import {
   computeActiveAvgWaitMinutes,
   filterRowsAfterInactivityGap,
@@ -141,11 +142,20 @@ const AdminQueues = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <Mini icon={<Activity className="w-4 h-4 text-success" />} label="Active queues" value={queues.filter(q => q.status === "active").length} />
-        <Mini icon={<Users className="w-4 h-4 text-primary" />} label="Total waiting" value={queues.reduce((a, q) => a + q.waiting, 0)} />
-        <Mini icon={<Clock className="w-4 h-4 text-warning" />} label="Avg wait (all)" value={`${overallAvgWait}m`} />
-        <Mini icon={<Pause className="w-4 h-4 text-warning" />} label="Paused" value={queues.filter(q => q.status === "paused").length} />
+      <div className="mb-6">
+        <MagicBento
+          columns={4}
+          gap={12}
+          enableSpotlight
+          enableBorderGlow
+          clickEffect
+          cards={[
+            { id: "active-q", icon: <Activity className="w-4 h-4 text-success" />, label: "Active queues", value: queues.filter(q => q.status === "active").length, title: "Running", description: "Queues currently accepting joins." },
+            { id: "waiting-all", icon: <Users className="w-4 h-4 text-primary" />, label: "Total waiting", value: queues.reduce((a, q) => a + q.waiting, 0), title: "In line", description: "Total customers waiting across queues." },
+            { id: "avg-wait-all", icon: <Clock className="w-4 h-4 text-warning" />, label: "Avg wait (all)", value: `${overallAvgWait}m`, title: "Active avg", description: "Platform active average wait time." },
+            { id: "paused-q", icon: <Pause className="w-4 h-4 text-warning" />, label: "Paused", value: queues.filter(q => q.status === "paused").length, title: "Idle / paused", description: "Queues paused manually or after inactivity." },
+          ]}
+        />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4">

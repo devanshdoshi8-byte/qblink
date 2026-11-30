@@ -6,6 +6,7 @@ import { Mail, Lock, Phone, AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-
 import logo from "@/assets/qblink-logo.png";
 import SEO from "@/components/SEO";
 import { otpService } from "@/lib/auth/otpService";
+import { CodeSlots } from "@/components/reactbits";
 
 type Step = "email" | "otp" | "done";
 
@@ -210,15 +211,19 @@ const ForgotPassword = () => {
             <>
               <div>
                 <label className="text-sm font-medium text-foreground mb-2 block">6-digit code</label>
-                <div className="flex justify-between gap-2">
-                  {otp.map((d, i) => (
-                    <input key={i} ref={(el) => (inputRefs.current[i] = el)}
-                      type="text" inputMode="numeric" maxLength={1} value={d}
-                      onChange={(e) => handleOtpChange(i, e.target.value)}
-                      onKeyDown={(e) => handleOtpKey(i, e)}
-                      className="w-11 h-12 text-center text-lg font-semibold rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30" />
-                  ))}
-                </div>
+                <CodeSlots
+                  length={6}
+                  value={otp.join("")}
+                  status={errorMsg ? "error" : "idle"}
+                  onChange={(code) => {
+                    if (errorMsg) setErrorMsg(null);
+                    setOtp(Array.from({ length: 6 }, (_, i) => code[i] || ""));
+                  }}
+                  slotSize={44}
+                  gap={8}
+                  radius={12}
+                  autoFocus
+                />
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">New password</label>

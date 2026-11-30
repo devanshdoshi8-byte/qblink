@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { computeActiveAvgWaitMinutes } from "@/lib/queueInactivity";
 import { CHART_COLORS } from "@/lib/chartPalette";
+import { MagicBento } from "@/components/reactbits";
 import { SkeletonStatGrid, SkeletonChartCard } from "@/components/skeletons/DashboardSkeletons";
 import { Clock, CheckCircle2, MapPin, Ticket } from "lucide-react";
 import { format, startOfDay, subDays } from "date-fns";
@@ -167,34 +168,49 @@ const CustomerAnalyticsBento = ({ userId }: CustomerAnalyticsBentoProps) => {
         </div>
       </div>
 
-      {/* 4-tile bold Bento KPI row (matches Admin UI) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <BentoStat
-          icon={<Ticket className="w-4 h-4 text-primary" />}
-          label="Visits"
-          value={stats.total}
-          sub="Joined"
-        />
-        <BentoStat
-          icon={<CheckCircle2 className="w-4 h-4 text-success" />}
-          label="Served"
-          value={stats.served}
-          sub={`${completionPct}% rate`}
-        />
-        <BentoStat
-          icon={<Clock className="w-4 h-4 text-warning" />}
-          label="Avg Wait"
-          value={`${stats.avgWait}m`}
-          sub="Active avg"
-        />
-        <BentoStat
-          icon={<MapPin className="w-4 h-4 text-primary" />}
-          label={stats.activeNow > 0 ? "Active Now" : "Places"}
-          value={stats.activeNow > 0 ? stats.activeNow : stats.uniquePlaces}
-          sub={stats.activeNow > 0 ? `${stats.uniquePlaces} venues` : "Venues"}
-          highlight={stats.activeNow > 0}
-        />
-      </div>
+      {/* 4-tile MagicBento KPI row */}
+      <MagicBento
+        columns={4}
+        gap={14}
+        enableSpotlight
+        enableBorderGlow
+        clickEffect
+        cards={[
+          {
+            id: "visits",
+            label: "Visits",
+            title: "Joined",
+            value: stats.total,
+            description: "Total queue visits in this window.",
+            icon: <Ticket className="w-4 h-4 text-primary" />,
+          },
+          {
+            id: "served",
+            label: "Served",
+            title: `${completionPct}% rate`,
+            value: stats.served,
+            description: "Visits completed at the counter.",
+            icon: <CheckCircle2 className="w-4 h-4 text-success" />,
+          },
+          {
+            id: "avg-wait",
+            label: "Avg Wait",
+            title: "Active avg",
+            value: `${stats.avgWait}m`,
+            description: "Mean wait time across served visits.",
+            icon: <Clock className="w-4 h-4 text-warning" />,
+          },
+          {
+            id: "places",
+            label: stats.activeNow > 0 ? "Active Now" : "Places",
+            title: stats.activeNow > 0 ? `${stats.uniquePlaces} venues` : "Venues",
+            value: stats.activeNow > 0 ? stats.activeNow : stats.uniquePlaces,
+            description: stats.activeNow > 0 ? "Live active tickets right now." : "Unique places visited.",
+            icon: <MapPin className="w-4 h-4 text-primary" />,
+            highlight: stats.activeNow > 0,
+          },
+        ]}
+      />
 
       {stats.total === 0 ? (
         <div className="bg-card border border-border rounded-2xl p-5 text-sm text-muted-foreground">

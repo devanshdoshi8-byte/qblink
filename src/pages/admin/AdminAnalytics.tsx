@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import GlideSelect from "@/components/reactbits/GlideSelect";
+import { MagicBento, ProgressMetricCard } from "@/components/reactbits";
 import { computeActiveAvgWaitMinutes } from "@/lib/queueInactivity";
 import { CHART_COLORS, CHART_SERIES } from "@/lib/chartPalette";
 import { supabase } from "@/integrations/supabase/client";
@@ -201,16 +202,37 @@ const AdminAnalytics = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <Stat label="Platform visitors" value={scoped.length.toLocaleString()} sub={`Last ${range}`} />
-        <Stat label="Total served" value={served.length.toLocaleString()} sub={`${completion}% completion`} />
-        <Stat label="Avg wait time" value={`${avgWait}m`} sub="Across served" />
-        <Stat label="Daily active businesses" value={todayBiz.size.toString()} sub="Today" />
-        <Stat label="Daily active customers" value={phoneSet.size.toString()} sub="Today" />
-        <Stat label="Queue completion rate" value={`${completion}%`} />
-        <Stat label="Drop-off rate" value={`${dropOff}%`} />
-        <Stat label="Repeat usage" value={`${repeatPct}%`} sub={`${repeaters} of ${uniques} unique`} />
+      <div className="mb-6">
+        <MagicBento
+          columns={4}
+          gap={12}
+          enableSpotlight
+          enableBorderGlow
+          clickEffect
+          cards={[
+            { id: "visitors", label: "Platform visitors", title: `Last ${range}`, value: scoped.length.toLocaleString(), description: "Total visitor joins across the network." },
+            { id: "served", label: "Total served", title: `${completion}% completion`, value: served.length.toLocaleString(), description: "Visitors marked served." },
+            { id: "avg-wait", label: "Avg wait time", title: "Across served", value: `${avgWait}m`, description: "Active average wait excluding >60m outliers." },
+            { id: "active-biz", label: "Daily active businesses", title: "Today", value: todayBiz.size.toString(), description: "Businesses serving customers today." },
+            { id: "active-cust", label: "Daily active customers", title: "Today", value: phoneSet.size.toString(), description: "Unique customer phone numbers today." },
+            { id: "completion", label: "Queue completion rate", title: "Served / total", value: `${completion}%`, description: "Percentage of joined visitors served." },
+            { id: "drop-off", label: "Drop-off rate", title: "Skipped / removed", value: `${dropOff}%`, description: "Visitors who left before service." },
+            { id: "repeat", label: "Repeat usage", title: `${repeaters} of ${uniques} unique`, value: `${repeatPct}%`, description: "Returning phone numbers across visits." },
+          ]}
+        />
       </div>
+
+      {growth.length >= 2 && (
+        <div className="mb-6">
+          <ProgressMetricCard
+            title="Weekly Customer Flow"
+            deltaLabel="last week"
+            size="sm"
+            accent="teal"
+            data={growth.map((g) => ({ date: g.week, value: g.customers }))}
+          />
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-3 gap-4 mb-6">
         <Card title="Growth Over Time" subtitle="Customers + businesses joining" wide>

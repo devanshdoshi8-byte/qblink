@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
+import { MagicBento } from "@/components/reactbits";
 import {
   DEFAULT_INACTIVITY_MINUTES,
   clampInactivityMinutes,
@@ -138,11 +139,20 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
         <p className="text-sm text-muted-foreground mt-1">Past business days, archived sessions and trends.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <Card icon={<Calendar className="w-5 h-5 text-primary" />} value={sessions.length} label="Days recorded" />
-        <Card icon={<Users className="w-5 h-5 text-primary" />} value={totals.joined} label="Total visitors" />
-        <Card icon={<Clock className="w-5 h-5 text-warning" />} value={`${avgWait}m`} label="Avg wait (all time)" />
-        <Card icon={<AlertCircle className="w-5 h-5 text-danger" />} value={`${noShowRate}%`} label="No-show rate" />
+      <div className="mb-6">
+        <MagicBento
+          columns={4}
+          gap={14}
+          enableSpotlight
+          enableBorderGlow
+          clickEffect
+          cards={[
+            { id: "days", icon: <Calendar className="w-5 h-5 text-primary" />, label: "Days recorded", value: sessions.length, title: "Sessions", description: "Archived business days." },
+            { id: "visitors", icon: <Users className="w-5 h-5 text-primary" />, label: "Total visitors", value: totals.joined, title: "All time", description: "Total visitors across archived days." },
+            { id: "avg-wait", icon: <Clock className="w-5 h-5 text-warning" />, label: "Avg wait (all time)", value: `${avgWait}m`, title: "Active avg", description: "All-time average wait excluding >60m outliers." },
+            { id: "no-show", icon: <AlertCircle className="w-5 h-5 text-danger" />, label: "No-show rate", value: `${noShowRate}%`, title: "Missed", description: "Share of visitors marked no-show." },
+          ]}
+        />
       </div>
 
       <div className="bg-card rounded-2xl card-shadow overflow-hidden mb-6">

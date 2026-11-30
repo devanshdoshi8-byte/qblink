@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import AIInsights from "@/components/AIInsights";
 import PeakHourHeatmap from "@/components/PeakHourHeatmap";
+import { MagicBento, ProgressMetricCard } from "@/components/reactbits";
 import { Users, TrendingUp, Clock, Star } from "lucide-react";
 import TrendBadge from "@/components/TrendBadge";
 import InfoHint from "@/components/InfoHint";
@@ -142,52 +143,61 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <BigStat
-          icon={<Users className="w-5 h-5 text-primary" />}
-          value={stats.total}
-          label="Total Visitors"
-          sub={`${range === "week" ? "last 7 days" : range === "month" ? "last 30 days" : "last 90 days"}`}
-          tip={{
-            title: "Total Visitors",
-            description: "Everyone who joined any of your queues in the selected period.",
-            example: "Includes served, skipped, and still-waiting customers.",
-          }}
-        />
-        <BigStat
-          icon={<TrendingUp className="w-5 h-5 text-success" />}
-          value={stats.served}
-          label="Customers Served"
-          trend={stats.total ? Math.round((stats.served / stats.total) * 100) : 0}
-          trendLabel="completion"
-          tip={{
-            title: "Customers Served",
-            description: "Visitors successfully attended to. The badge shows your completion rate.",
-            example: "80 served out of 100 joined = 80% completion.",
-          }}
-        />
-        <BigStat
-          icon={<Clock className="w-5 h-5 text-warning" />}
-          value={`${stats.avgWait}m`}
-          label="Avg Wait Time"
-          sub="across all queues"
-          tip={{
-            title: "Average Wait Time",
-            description: "Mean minutes from joining the queue to being served.",
-            example: "Lower is better — aim under 10 minutes for walk-in venues.",
-          }}
-        />
-        <BigStat
-          icon={<Star className="w-5 h-5 text-warning" />}
-          value={rating.count > 0 ? rating.avg : "—"}
-          label="Satisfaction"
-          sub={rating.count > 0 ? `${rating.count} review${rating.count === 1 ? "" : "s"}` : "no reviews yet"}
-          tip={{
-            title: "Satisfaction",
-            description: "Average customer rating out of 5, calculated from real reviews left for your business. Shows a dash until your first review arrives.",
-          }}
+      <div className="mb-6">
+        <MagicBento
+          columns={4}
+          gap={14}
+          enableSpotlight
+          enableBorderGlow
+          clickEffect
+          cards={[
+            {
+              id: "total-visitors",
+              label: "Total Visitors",
+              title: range === "week" ? "last 7 days" : range === "month" ? "last 30 days" : "last 90 days",
+              value: stats.total,
+              description: "Everyone who joined any of your queues in the selected period.",
+              icon: <Users className="w-4 h-4 text-primary" />,
+            },
+            {
+              id: "customers-served",
+              label: "Customers Served",
+              title: `${stats.total ? Math.round((stats.served / stats.total) * 100) : 0}% completion`,
+              value: stats.served,
+              description: "Visitors successfully attended to at the counter.",
+              icon: <TrendingUp className="w-4 h-4 text-success" />,
+            },
+            {
+              id: "avg-wait",
+              label: "Avg Wait Time",
+              title: "across all queues",
+              value: `${stats.avgWait}m`,
+              description: "Mean minutes from joining the queue to being served.",
+              icon: <Clock className="w-4 h-4 text-warning" />,
+            },
+            {
+              id: "satisfaction",
+              label: "Satisfaction",
+              title: rating.count > 0 ? `${rating.count} review${rating.count === 1 ? "" : "s"}` : "no reviews yet",
+              value: rating.count > 0 ? rating.avg : "—",
+              description: "Average customer rating out of 5 from verified reviews.",
+              icon: <Star className="w-4 h-4 text-warning" />,
+            },
+          ]}
         />
       </div>
+
+      {weekly.length >= 2 && (
+        <div className="mb-6">
+          <ProgressMetricCard
+            title="Served Visitors Trend"
+            deltaLabel="last day"
+            size="sm"
+            accent="teal"
+            data={weekly.map((w) => ({ date: w.day, value: w.served }))}
+          />
+        </div>
+      )}
 
       <div className="mb-6">
         {!loading && (

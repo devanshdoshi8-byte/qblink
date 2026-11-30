@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
-import { getActiveWaitMinutes } from "@/lib/queueInactivity";
+import { MagicBento } from "@/components/reactbits";
 import { CHART_COLORS } from "@/lib/chartPalette";
 import { computeActiveAvgWaitMinutes, getActiveWaitMinutes } from "@/lib/queueInactivity";
 import {
@@ -248,23 +248,27 @@ const InsightsContent = ({
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
-            <Stat icon={<Users className="w-4 h-4 text-primary" />} label="Today's Visitors" value={stats.todayTotal} />
-            <Stat icon={<Hourglass className="w-4 h-4 text-info" />} label="Currently Waiting" value={stats.waiting} />
-            <Stat icon={<Clock className="w-4 h-4 text-warning" />} label="Average Wait" value={`${stats.avgWait}m`} />
-            <Stat icon={<Timer className="w-4 h-4 text-danger" />} label="Longest Wait Today" value={`${stats.longestWait}m`} />
-            <Stat icon={<CheckCircle2 className="w-4 h-4 text-success" />} label="Customers Served" value={stats.served} />
-            <Stat icon={<UserX className="w-4 h-4 text-danger" />} label="No Shows" value={stats.noShow} />
-            <Stat icon={<SkipForward className="w-4 h-4 text-warning" />} label="Skipped" value={stats.skipped} />
-            <Stat icon={<Flame className="w-4 h-4 text-warning" />} label="Busy Hour" value={stats.busyHour} />
-            <Stat
-              icon={<HeartPulse className="w-4 h-4 text-danger" />}
-              label="Queue Health"
-              value={health ? `${Math.round(health.score)}` : "—"}
-              sub={health?.band}
+          <div className="mb-6">
+            <MagicBento
+              columns={4}
+              gap={12}
+              enableSpotlight
+              enableBorderGlow
+              clickEffect
+              cards={[
+                { id: "today-total", icon: <Users className="w-4 h-4 text-primary" />, label: "Today's Visitors", value: stats.todayTotal, title: "Today", description: "Total joins recorded today." },
+                { id: "waiting", icon: <Hourglass className="w-4 h-4 text-info" />, label: "Currently Waiting", value: stats.waiting, title: "Live", description: "Visitors currently in line." },
+                { id: "avg-wait", icon: <Clock className="w-4 h-4 text-warning" />, label: "Average Wait", value: `${stats.avgWait}m`, title: "Active avg", description: "Average wait time today." },
+                { id: "longest", icon: <Timer className="w-4 h-4 text-danger" />, label: "Longest Wait Today", value: `${stats.longestWait}m`, title: "Max", description: "Longest active wait today." },
+                { id: "served", icon: <CheckCircle2 className="w-4 h-4 text-success" />, label: "Customers Served", value: stats.served, title: "Completed", description: "Visitors served today." },
+                { id: "no-show", icon: <UserX className="w-4 h-4 text-danger" />, label: "No Shows", value: stats.noShow, title: "Missed", description: "Visitors marked no-show." },
+                { id: "skipped", icon: <SkipForward className="w-4 h-4 text-warning" />, label: "Skipped", value: stats.skipped, title: "Skipped", description: "Visitors skipped today." },
+                { id: "busy-hour", icon: <Flame className="w-4 h-4 text-warning" />, label: "Busy Hour", value: stats.busyHour, title: "Peak", description: "Hour with highest arrivals." },
+                { id: "health", icon: <HeartPulse className="w-4 h-4 text-danger" />, label: "Queue Health", value: health ? `${Math.round(health.score)}` : "—", title: health?.band || "Score", description: "Overall queue health score." },
+                { id: "avg-service", icon: <Wrench className="w-4 h-4 text-info" />, label: "Avg Service Time", value: `${stats.avgService}m`, title: "Pace", description: "Mean minutes at counter." },
+                { id: "returning", icon: <Repeat className="w-4 h-4 text-primary" />, label: "Returning Customers", value: stats.returning, title: "last 30 days", description: "Repeat phone numbers." },
+              ]}
             />
-            <Stat icon={<Wrench className="w-4 h-4 text-info" />} label="Avg Service Time" value={`${stats.avgService}m`} />
-            <Stat icon={<Repeat className="w-4 h-4 text-primary" />} label="Returning Customers" value={stats.returning} sub="last 30 days" />
           </div>
 
           <div className="mb-6">
