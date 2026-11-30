@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Menu, X, Shield } from "lucide-react";
+import { Menu, Ticket, X, Shield } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import logo from "@/assets/qblink-logo.png";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { getLatestActiveToken } from "@/lib/activeTokenStorage";
 
 const navLinks = [
   { label: "How It Works", href: "/#how-it-works" },
@@ -19,6 +20,7 @@ const Navbar = () => {
   const location = useLocation();
   const isHome = location.pathname === "/";
   const { isAdmin } = useIsAdmin();
+  const savedToken = getLatestActiveToken();
 
   const handleNavClick = (href: string) => {
     setOpen(false);
@@ -55,6 +57,15 @@ const Navbar = () => {
           {isAdmin && (
             <Link to="/admin" className="flex items-center gap-1.5 text-sm font-semibold text-primary hover:opacity-80 transition-opacity">
               <Shield size={14} /> Admin
+            </Link>
+          )}
+          {savedToken && (
+            <Link
+              to={`/join/${savedToken.queueId}`}
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
+            >
+              <Ticket className="w-3.5 h-3.5" />
+              <span>Token #{savedToken.tokenNumber}</span>
             </Link>
           )}
           <Link to="/auth" className="bg-primary text-primary-foreground px-5 py-2 rounded-full text-sm font-semibold hover:opacity-90 transition-opacity">
@@ -94,6 +105,16 @@ const Navbar = () => {
               {isAdmin && (
                 <Link to="/admin" onClick={() => setOpen(false)} className="min-h-[44px] flex items-center gap-1.5 text-sm font-semibold text-primary">
                   <Shield size={14} /> Admin
+                </Link>
+              )}
+              {savedToken && (
+                <Link
+                  to={`/join/${savedToken.queueId}`}
+                  onClick={() => setOpen(false)}
+                  className="min-h-[44px] flex items-center gap-2 text-sm font-semibold text-primary"
+                >
+                  <Ticket size={16} />
+                  <span>My Token #{savedToken.tokenNumber}</span>
                 </Link>
               )}
               <Link to="/auth" onClick={() => setOpen(false)} className="mt-2 min-h-[44px] flex items-center justify-center bg-primary text-primary-foreground px-5 py-2.5 rounded-full text-sm font-semibold text-center">
