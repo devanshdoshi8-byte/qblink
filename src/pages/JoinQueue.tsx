@@ -737,6 +737,84 @@ const JoinQueue = () => {
 
     if (error || !data || (Array.isArray(data) && data.length === 0)) {
       const raw = (error?.message || "").toLowerCase();
+      if (raw.includes("already in this queue")) {
+        let existing: {
+          id: string;
+          queue_id: string;
+          token_number: number;
+          status: string;
+          joined_at: string;
+        } | null = null;
+
+        const cleanPhone = phone.trim().slice(0, 20);
+        if (cleanPhone) {
+          const { data: rpcMatch } = await (supabase as any).rpc("find_active_queue_visitor", {
+            p_queue_id: queue.id,
+            p_phone: cleanPhone,
+          });
+          const first = Array.isArray(rpcMatch) ? rpcMatch[0] : rpcMatch;
+          if (first?.id) existing = first;
+        }
+
+        if (!existing && user?.id) {
+          const { data: userRows } = await (supabase as any)
+            .from("queue_visitors")
+            .select("id, queue_id, token_number, status, joined_at")
+            .eq("customer_user_id", user.id)
+            .in("status", ["waiting", "checked_in", "called", "serving"])
+            .order("joined_at", { ascending: false });
+          if (Array.isArray(userRows) && userRows.length > 0) {
+            existing = userRows.find((r: any) => r.queue_id === queue.id) ?? null;
+            if (!existing) {
+              const { data: childQs } = await supabase
+                .from("queues")
+                .select("id")
+                .eq("parent_queue_id", queue.id);
+              const childSet = new Set((childQs || []).map((c: any) => c.id));
+              existing = userRows.find((r: any) => childSet.has(r.queue_id)) ?? null;
+            }
+          }
+        }
+
+        if (!existing) {
+          const saved = getActiveTokenForQueue(queue.id);
+          if (saved) {
+            const { data: pubRow } = await (supabase as any)
+              .from("queue_visitors_public")
+              .select("id, queue_id, token_number, status, joined_at")
+              .eq("id", saved.visitorId)
+              .maybeSingle();
+            if (pubRow && ["waiting", "checked_in", "called", "serving"].includes(pubRow.status)) {
+              existing = pubRow;
+            }
+          }
+        }
+
+        if (existing) {
+          const targetQid = existing.queue_id || queue.id;
+          const ts = existing.joined_at ? new Date(existing.joined_at).getTime() : Date.now();
+          setActiveQueueId(targetQid);
+          setMyToken(existing.token_number);
+          setMyVisitorId(existing.id);
+          setMyStatus(existing.status || "waiting");
+          setJoinedAt(ts);
+          setJoined(true);
+          setJoinError(null);
+          setJoining(false);
+          saveActiveToken({
+            queueId: queue.id,
+            activeQueueId: targetQid,
+            visitorId: existing.id,
+            tokenNumber: existing.token_number,
+            queueName: queue.name,
+            joinedAt: ts,
+          });
+          toast.success(`Welcome back — you're #${existing.token_number} in line`);
+          fetchLiveQueueState(existing.token_number, existing.id, targetQid);
+          return;
+        }
+      }
+
       let msg = "We couldn't add you to this queue. Please try again.";
       if (raw.includes("closed")) msg = "This queue is closed right now. Please check back later.";
       else if (raw.includes("not active") || raw.includes("paused")) msg = "This queue is paused right now. Please try again shortly.";
