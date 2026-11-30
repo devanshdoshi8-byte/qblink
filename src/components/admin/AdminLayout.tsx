@@ -110,7 +110,11 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
             <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain" />
             <span className="font-bold text-foreground text-sm">Qblink Admin</span>
           </Link>
-          <button onClick={() => setMobileOpen(o => !o)} className="p-2 rounded-lg hover:bg-muted">
+          <button
+            onClick={() => setMobileOpen(o => !o)}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-muted"
+          >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>

@@ -80,7 +80,7 @@ const BusinessLayout = ({ children }: Props) => {
   return (
     <div className="min-h-screen soft-bg flex">
       {/* Sidebar */}
-      <aside className="hidden md:flex w-64 flex-col bg-card border-r border-border p-4">
+      <aside className="hidden md:flex w-64 shrink-0 flex-col bg-card border-r border-border p-4 sticky top-0 h-screen">
         <Link to="/" className="flex items-center gap-2 mb-6 px-2">
           <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain" />
           <span className="font-bold text-foreground">Qblink</span>
@@ -127,14 +127,20 @@ const BusinessLayout = ({ children }: Props) => {
             <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain" />
             <span className="font-bold text-foreground text-sm">{business.name}</span>
           </Link>
-          <button onClick={signOut}><LogOut className="w-4 h-4 text-muted-foreground" /></button>
+          <button
+            onClick={signOut}
+            aria-label="Sign out"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-muted transition-colors"
+          >
+            <LogOut className="w-4 h-4 text-muted-foreground" />
+          </button>
         </div>
-        <div className="flex overflow-x-auto px-2 pb-2 gap-1">
+        <div className="flex overflow-x-auto px-2 pb-2 gap-1.5">
           {NAV.map(item => {
             const Icon = item.icon;
             const active = location.pathname === item.to;
             return (
-              <NavLink key={item.to} to={item.to} end className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+              <NavLink key={item.to} to={item.to} end className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
                 active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
               }`}>
                 <Icon className="w-3.5 h-3.5" /> {item.label}

@@ -273,16 +273,16 @@ export const MagicBento: React.FC<MagicBentoProps> = ({
   const isDark = themeCtx?.theme === "dark";
   const glowRgb = glowColor ?? (isDark ? "81, 194, 194" : "16, 99, 127");
 
-  const gridStyle: CSSProperties = {
+  const gridStyle = {
     gap: `${gap}px`,
-    gridTemplateColumns: `repeat(${Math.max(1, columns)}, minmax(0, 1fr))`,
-  };
+    "--mb-cols": Math.max(1, columns),
+  } as CSSProperties;
 
   if (children) {
     return (
       <div
         style={gridStyle}
-        className={`grid grid-cols-1 md:grid-cols-2 lg:[grid-template-columns:repeat(var(--mb-cols),minmax(0,1fr))] ${className}`}
+        className={`grid grid-cols-1 sm:grid-cols-2 lg:[grid-template-columns:repeat(var(--mb-cols),minmax(0,1fr))] ${className}`}
       >
         {children}
       </div>
@@ -297,7 +297,7 @@ export const MagicBento: React.FC<MagicBentoProps> = ({
           "--mb-cols": Math.max(1, columns),
         } as CSSProperties
       }
-      className={`grid grid-cols-1 md:grid-cols-2 lg:[grid-template-columns:repeat(var(--mb-cols),minmax(0,1fr))] ${className}`}
+      className={`grid grid-cols-1 sm:grid-cols-2 lg:[grid-template-columns:repeat(var(--mb-cols),minmax(0,1fr))] ${className}`}
     >
       {cards.map((card, index) => (
         <BentoTile

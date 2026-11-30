@@ -410,7 +410,7 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
                   <p className="text-xs text-muted-foreground mb-4">
                     Measured across {allWaits.length} seated parties {RANGES[range].suffix}
                   </p>
-                  <div className="grid grid-cols-4 gap-2 mb-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
                     {PCTS.map((p) => (
                       <div key={p} className="rounded-xl bg-muted/50 p-3 text-center">
                         <p className="text-[10px] uppercase tracking-wide text-muted-foreground">P{p}</p>
@@ -420,8 +420,8 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
                   </div>
                   <div className="space-y-2">
                     {stats.filter((t) => t.waits.length > 0).map((t) => (
-                      <div key={t.size} className="flex items-center gap-3 text-xs">
-                        <span className="w-20 shrink-0 font-semibold text-foreground">{t.size}-seater</span>
+                      <div key={t.size} className="flex items-center gap-2 sm:gap-3 text-xs">
+                        <span className="w-16 sm:w-20 shrink-0 font-semibold text-foreground">{t.size}-seater</span>
                         <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
                           <div
                             className="h-full rounded-full bg-primary/70"
@@ -430,7 +430,7 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
                             }}
                           />
                         </div>
-                        <span className="w-28 shrink-0 text-right text-muted-foreground tabular-nums">
+                        <span className="shrink-0 text-right text-muted-foreground tabular-nums">
                           P50 {percentile(t.waits, 50)}m · P90 {percentile(t.waits, 90)}m
                         </span>
                       </div>

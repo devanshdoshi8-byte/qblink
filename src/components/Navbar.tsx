@@ -40,7 +40,7 @@ const Navbar = () => {
           <span className="text-xl font-bold text-foreground">Qblink</span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-4 lg:gap-7">
           {navLinks.map((l) =>
             l.href.startsWith("/") && !l.href.startsWith("/#") ? (
               <Link key={l.href} to={l.href} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
@@ -62,7 +62,11 @@ const Navbar = () => {
           </Link>
         </div>
 
-        <button className="md:hidden text-foreground" onClick={() => setOpen(!open)}>
+        <button
+          className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-foreground hover:bg-muted/60"
+          onClick={() => setOpen(!open)}
+          aria-label={open ? "Close menu" : "Open menu"}
+        >
           {open ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
@@ -75,24 +79,24 @@ const Navbar = () => {
             exit={{ opacity: 0, height: 0 }}
             className="md:hidden bg-background border-b border-border"
           >
-            <div className="px-4 py-4 flex flex-col gap-3">
+            <div className="px-4 py-4 flex flex-col gap-1">
               {navLinks.map((l) =>
                 l.href.startsWith("/") && !l.href.startsWith("/#") ? (
-                  <Link key={l.href} to={l.href} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-foreground py-2">
+                  <Link key={l.href} to={l.href} onClick={() => setOpen(false)} className="min-h-[44px] flex items-center text-sm font-medium text-muted-foreground hover:text-foreground">
                     {l.label}
                   </Link>
                 ) : (
-                  <a key={l.href} href={l.href} onClick={(e) => { if (isHome) { e.preventDefault(); handleNavClick(l.href); } else { setOpen(false); } }} className="text-sm font-medium text-muted-foreground hover:text-foreground py-2">
+                  <a key={l.href} href={l.href} onClick={(e) => { if (isHome) { e.preventDefault(); handleNavClick(l.href); } else { setOpen(false); } }} className="min-h-[44px] flex items-center text-sm font-medium text-muted-foreground hover:text-foreground">
                     {l.label}
                   </a>
                 )
               )}
               {isAdmin && (
-                <Link to="/admin" onClick={() => setOpen(false)} className="flex items-center gap-1.5 text-sm font-semibold text-primary py-2">
+                <Link to="/admin" onClick={() => setOpen(false)} className="min-h-[44px] flex items-center gap-1.5 text-sm font-semibold text-primary">
                   <Shield size={14} /> Admin
                 </Link>
               )}
-              <Link to="/auth" onClick={() => setOpen(false)} className="bg-primary text-primary-foreground px-5 py-2.5 rounded-full text-sm font-semibold text-center">
+              <Link to="/auth" onClick={() => setOpen(false)} className="mt-2 min-h-[44px] flex items-center justify-center bg-primary text-primary-foreground px-5 py-2.5 rounded-full text-sm font-semibold text-center">
                 Dashboard
               </Link>
             </div>

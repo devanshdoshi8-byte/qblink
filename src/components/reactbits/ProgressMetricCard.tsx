@@ -47,16 +47,15 @@ const DEFAULT_PERIODS: PeriodOption[] = [
   { label: "Past 30 days" },
 ];
 
-const REGION_W = 62;
 const NEUTRAL_PCT = 0.5;
 
 const SIZES: Record<
   CardSize,
   { minH: string; pad: string; footer: string; title: string; headline: string }
 > = {
-  sm: { minH: "min-h-[240px]", pad: "px-5 pt-5", footer: "px-5 py-3", title: "text-[15px]", headline: "text-[40px]" },
-  md: { minH: "min-h-[300px]", pad: "px-6 pt-6", footer: "px-6 py-3.5", title: "text-[16px]", headline: "text-[52px]" },
-  lg: { minH: "min-h-[380px]", pad: "px-8 pt-7", footer: "px-8 py-4", title: "text-[18px]", headline: "text-[64px]" },
+  sm: { minH: "min-h-[220px] sm:min-h-[240px]", pad: "px-4 pt-4 sm:px-5 sm:pt-5", footer: "px-4 py-3 sm:px-5", title: "text-[14px] sm:text-[15px]", headline: "text-3xl sm:text-[40px]" },
+  md: { minH: "min-h-[260px] sm:min-h-[300px]", pad: "px-5 pt-5 sm:px-6 sm:pt-6", footer: "px-5 py-3.5 sm:px-6", title: "text-[15px] sm:text-[16px]", headline: "text-[38px] sm:text-[52px]" },
+  lg: { minH: "min-h-[310px] sm:min-h-[380px]", pad: "px-5 pt-5 sm:px-8 sm:pt-7", footer: "px-5 py-3.5 sm:px-8 sm:py-4", title: "text-[16px] sm:text-[18px]", headline: "text-[42px] sm:text-[64px]" },
 };
 
 const sliceWindow = (points: SeriesPoint[], n?: number) =>
@@ -199,7 +198,7 @@ export default function ProgressMetricCard({
 
   return (
     <div className={shell}>
-      <div className="absolute inset-y-0 right-0 z-0" style={{ width: `${REGION_W}%` }}>
+      <div className="absolute inset-y-0 right-0 z-0 w-[54%] sm:w-[62%]">
         <div
           className="absolute inset-0"
           style={{ background: `linear-gradient(to left, ${color.stroke}1f, transparent 75%)` }}
@@ -270,7 +269,7 @@ export default function ProgressMetricCard({
       </div>
 
       <div
-        className={`relative z-10 flex items-center justify-between gap-4 border-t border-foreground/[0.06] bg-card ${sz.footer} text-xs`}
+        className={`relative z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-foreground/[0.06] bg-card ${sz.footer} text-xs`}
       >
         <div>
           <span className="font-semibold" style={{ color: color.text }}>
