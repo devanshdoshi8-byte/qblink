@@ -5,7 +5,7 @@ import MagicBento from "@/components/reactbits/MagicBento";
 import BorderGlow from "@/components/reactbits/BorderGlow";
 import {
   computeActiveAvgWaitMinutes,
-  filterRowsAfterInactivityGap,
+  getActiveWaitMinutes,
   isQueueInactiveForPause,
 } from "@/lib/queueInactivity";
 import { CHART_COLORS, CHART_SERIES } from "@/lib/chartPalette";
@@ -18,7 +18,7 @@ import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, AreaChart, Area,
 } from "recharts";
-import { format, startOfDay, subDays } from "date-fns";
+import { endOfDay, format, startOfDay, subDays } from "date-fns";
 
 const COLORS = CHART_SERIES;
 
@@ -108,14 +108,14 @@ const AdminOverview = () => {
 
     // Insights
     const tokensByBiz: Record<string, number> = {};
-    activeVisitorsToday.forEach(v => {
+    vToday.forEach(v => {
       const bId = queueBiz.get(v.queue_id);
       if (bId) tokensByBiz[bId] = (tokensByBiz[bId] || 0) + 1;
     });
     const mostActiveEntry = Object.entries(tokensByBiz).sort((a, b) => b[1] - a[1])[0];
 
     const waitByQueue: Record<string, number[]> = {};
-    waitSource.forEach(v => {
+    vToday.forEach(v => {
       const [mins] = getActiveWaitMinutes([v]);
       if (mins !== undefined) {
         (waitByQueue[v.queue_id] = waitByQueue[v.queue_id] || []).push(mins);
@@ -136,7 +136,7 @@ const AdminOverview = () => {
     const topCat = Object.entries(catCount).sort((a, b) => b[1] - a[1])[0];
 
     const dropByBiz: Record<string, { total: number; dropped: number }> = {};
-    activeVisitorsToday.forEach(v => {
+    vToday.forEach(v => {
       const bId = queueBiz.get(v.queue_id);
       if (!bId) return;
       const e = dropByBiz[bId] = dropByBiz[bId] || { total: 0, dropped: 0 };
@@ -159,10 +159,10 @@ const AdminOverview = () => {
     // Growth — last 7 weeks of cumulative businesses + customers
     const weeks: { week: string; businesses: number; customers: number; weekStart: Date }[] = [];
     for (let i = 6; i >= 0; i--) {
-      const weekStart = startOfDay(subDays(new Date(), i * 7));
-      const bCount = (bizAll || []).filter(b => new Date(b.created_at) <= weekStart).length;
-      const cCount = (custAll || []).filter(c => new Date(c.created_at) <= weekStart).length;
-      weeks.push({ week: `W${7 - i}`, businesses: bCount, customers: cCount, weekStart });
+      const weekEnd = endOfDay(subDays(new Date(), i * 7));
+      const bCount = (bizAll || []).filter(b => new Date(b.created_at) <= weekEnd).length;
+      const cCount = (custAll || []).filter(c => new Date(c.created_at) <= weekEnd).length;
+      weeks.push({ week: `W${7 - i}`, businesses: bCount, customers: cCount, weekStart: weekEnd });
     }
     setGrowth(weeks);
 
@@ -176,7 +176,7 @@ const AdminOverview = () => {
     for (let i = 6; i >= 0; i--) {
       dayBuckets[format(subDays(new Date(), i), "EEE")] = { served: 0, queues: new Set() };
     }
-    const cutoff7 = subDays(new Date(), 7).getTime();
+    const cutoff7 = startOfDay(subDays(new Date(), 6)).getTime();
     v90.filter(v => new Date(v.joined_at).getTime() >= cutoff7).forEach(v => {
       const k = format(new Date(v.joined_at), "EEE");
       if (!dayBuckets[k]) return;
