@@ -69,7 +69,7 @@ const FavoriteBusinesses = () => {
       .in("business_id", bizIds);
 
     const queueIds = (queues || []).map(q => q.id);
-    let waitingByQueue: Record<string, number> = {};
+    const waitingByQueue: Record<string, number> = {};
     if (queueIds.length > 0) {
       const { data: visitors } = await (supabase as any)
         .from("queue_visitors_public")
@@ -106,7 +106,7 @@ const FavoriteBusinesses = () => {
 
     setItems(merged);
     setLoading(false);
-  }, [user?.id]);
+  }, [user]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -120,7 +120,7 @@ const FavoriteBusinesses = () => {
       .on("postgres_changes", { event: "*", schema: "public", table: "customer_favorites", filter: `user_id=eq.${user.id}` }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [user?.id, load]);
+  }, [user, load]);
 
   const remove = async (fav: FavBiz) => {
     if (!user) return;

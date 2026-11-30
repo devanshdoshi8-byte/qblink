@@ -47,7 +47,7 @@ const QueueHealthAlerts = ({ businessId }: { businessId: string }) => {
         rows.filter((a) => !known.has(a.id)).forEach((a) => {
           toast.warning(a.message);
           if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-            try { new Notification("Qblink Queue Health", { body: a.message }); } catch {}
+            try { new Notification("Qblink Queue Health", { body: a.message }); } catch { /* notification blocked */ }
           }
         });
         return rows;

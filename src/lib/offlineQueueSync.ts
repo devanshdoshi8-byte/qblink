@@ -44,7 +44,7 @@ export class OfflineQueueSyncEngine {
     const next = [...current, item];
     try {
       localStorage.setItem(STORAGE_KEY_ACTIONS, JSON.stringify(next));
-    } catch {}
+    } catch { /* storage quota or private mode */ }
     return item;
   }
 
@@ -53,7 +53,7 @@ export class OfflineQueueSyncEngine {
     const next = current.filter((a) => a.id !== id);
     try {
       localStorage.setItem(STORAGE_KEY_ACTIONS, JSON.stringify(next));
-    } catch {}
+    } catch { /* ignore storage error */ }
   }
 
   static cacheQueueState(queueId: string, state: any) {
@@ -63,7 +63,7 @@ export class OfflineQueueSyncEngine {
         state,
         cachedAt: Date.now(),
       }));
-    } catch {}
+    } catch { /* ignore storage error */ }
   }
 
   static getCachedQueueState(queueId: string): any | null {

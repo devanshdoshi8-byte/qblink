@@ -134,7 +134,6 @@ const BusinessSignUp = () => {
   // Finish the Google flow when the browser returns from the provider.
   useEffect(() => {
     if (user) { createPendingBusiness().catch(() => {}); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   return (

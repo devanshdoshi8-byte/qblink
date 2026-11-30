@@ -28,8 +28,9 @@ function useAnimatedNumber(target: number, duration = 300) {
       }
     };
 
-    stateRef.current.raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(stateRef.current.raf);
+    const state = stateRef.current;
+    state.raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(state.raf);
   }, [target, duration]);
 
   return display;

@@ -29,7 +29,7 @@ const ContactSection = () => {
       const p = localStorage.getItem("qb_visitor_phone");
       setForm(f => ({ ...f, name: n || f.name, phone: p || f.phone }));
       if (n || p) setPrefilled(true);
-    } catch {}
+    } catch { /* ignore storage errors */ }
   }, []);
 
   const handleSubmit = async (e: React.FormEvent, type: "demo" | "early_access") => {
@@ -40,10 +40,13 @@ const ContactSection = () => {
         localStorage.setItem("qb_visitor_name", form.name.trim());
         localStorage.setItem("qb_visitor_phone", form.phone.trim());
       }
-    } catch {}
+    } catch { /* ignore storage errors */ }
     setLoading(true);
 
-    const submissionId = crypto.randomUUID();
+    const submissionId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now().toString(16)}-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, "0")}`;
     const { error } = await supabase.from("contact_submissions").insert({
       id: submissionId,
       name: form.name,

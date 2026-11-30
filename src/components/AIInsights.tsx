@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles, RefreshCw, Loader2, AlertTriangle, TrendingUp, Lightbulb } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -82,7 +82,10 @@ export default function AIInsights({ insight, mode, businessId, payload, title, 
     }
   };
 
-  useEffect(() => { run(); /* eslint-disable-next-line */ }, [insight, businessId, JSON.stringify(payload || {})]);
+  const payloadKey = JSON.stringify(payload || {});
+  const runRef = useRef(run);
+  runRef.current = run;
+  useEffect(() => { runRef.current(); }, [insight, businessId, payloadKey]);
 
   const urgencyColor = data?.urgency === "high"
     ? "border-danger/30 bg-danger-soft/40"

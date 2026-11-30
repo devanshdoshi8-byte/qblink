@@ -98,7 +98,10 @@ export function resolveFrustration(data: OnboardingData): FrustrationKey {
  * the id around so future screens can enrich the same lead.
  */
 export async function persistLead(data: OnboardingData): Promise<void> {
-  const leadId = crypto.randomUUID();
+  const leadId =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(16)}-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, "0")}`;
   const payload = {
     id: leadId,
     full_name: data.fullName.trim().slice(0, 100),

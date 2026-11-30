@@ -105,7 +105,7 @@ const PickupOrder = () => {
         localStorage.setItem("qb_visitor_name", name.trim());
         localStorage.setItem("qb_visitor_phone", phone.trim());
       }
-    } catch {}
+    } catch { /* ignore storage errors */ }
     if (!isUuid(businessId)) {
       // Demo mode — simulate without DB write.
       hapticSuccess();
@@ -115,7 +115,10 @@ const PickupOrder = () => {
     }
     setSubmitting(true);
     const token = `P-${Math.floor(Math.random() * 900 + 100)}`;
-    const orderId = crypto.randomUUID();
+    const orderId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now().toString(16)}-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, "0")}`;
     const { data: { user } } = await supabase.auth.getUser();
     const { error } = await supabase
       .from("pickup_orders")

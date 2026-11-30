@@ -361,7 +361,8 @@ const QueueManager = ({
   };
 
   const markServed = async (id: string, t: number) => {
-    await supabase.from("queue_visitors").update({ status: "served", served_at: new Date().toISOString() }).eq("id", id);
+    const { error } = await supabase.from("queue_visitors").update({ status: "served", served_at: new Date().toISOString() }).eq("id", id);
+    if (error) return toast.error(error.message || "Could not mark served");
     hapticSuccess();
     toast.success(`#${t} marked served`);
     refresh();
@@ -382,7 +383,8 @@ const QueueManager = ({
   };
 
   const removeVisitor = async (id: string, t: number) => {
-    await supabase.from("queue_visitors").update({ status: "removed" }).eq("id", id);
+    const { error } = await supabase.from("queue_visitors").update({ status: "removed" }).eq("id", id);
+    if (error) return toast.error(error.message || "Could not remove visitor");
     toast.info(`#${t} removed`);
     refresh();
   };
@@ -390,24 +392,34 @@ const QueueManager = ({
   const toggleQueueStatus = async () => {
     if (!selectedQueue) return;
     const newStatus = selectedQueue.status === "active" ? "paused" : "active";
-    await supabase.from("queues").update({ status: newStatus }).eq("id", selectedQueue.id);
+    const { error } = await supabase.from("queues").update({ status: newStatus }).eq("id", selectedQueue.id);
+    if (error) return toast.error(error.message || "Could not update queue status");
     toast.success(`Queue ${newStatus}`);
     refresh();
   };
 
   const stopQueue = async () => {
     if (!selectedQueue) return;
-    await supabase.from("queues").update({ status: "closed" }).eq("id", selectedQueue.id);
+    const { error } = await supabase.from("queues").update({ status: "closed" }).eq("id", selectedQueue.id);
+    if (error) return toast.error(error.message || "Could not stop queue");
     toast.info("Queue stopped");
     refresh();
   };
 
+  const callNextRef = useRef(callNext);
+  const markServedRef = useRef(markServed);
+  const skipVisitorRef = useRef(skipVisitor);
+  callNextRef.current = callNext;
+  markServedRef.current = markServed;
+  skipVisitorRef.current = skipVisitor;
+
   // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) return;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
 
       if (e.key === "?" || (e.shiftKey && e.key === "/")) {
         e.preventDefault();
@@ -415,16 +427,18 @@ const QueueManager = ({
         return;
       }
 
+      if (showAddWalkin || showHotkeysModal || showQR) return;
+
       if (e.code === "Space" || e.key === "n" || e.key === "N") {
         e.preventDefault();
-        callNext();
+        callNextRef.current();
         return;
       }
 
       if (e.key === "s" || e.key === "S" || e.key === "Enter") {
         if (called.length > 0) {
           e.preventDefault();
-          markServed(called[0].id, called[0].token_number);
+          markServedRef.current(called[0].id, called[0].token_number);
         }
         return;
       }
@@ -432,7 +446,7 @@ const QueueManager = ({
       if (e.key === "k" || e.key === "K") {
         if (called.length > 0) {
           e.preventDefault();
-          skipVisitor(called[0].id, called[0].token_number);
+          skipVisitorRef.current(called[0].id, called[0].token_number);
         }
         return;
       }
@@ -446,7 +460,7 @@ const QueueManager = ({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [called, selectedQueue]);
+  }, [called, showAddWalkin, showHotkeysModal, showQR]);
 
   // Click outside to close quick hub
   useEffect(() => {

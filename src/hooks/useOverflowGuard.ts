@@ -54,7 +54,6 @@ export const useOverflowGuard = (enabled = import.meta.env.DEV) => {
         });
 
         setReport({ scrollWidth, viewportWidth, offenders });
-        // eslint-disable-next-line no-console
         console.warn(
           `[overflow-guard] Horizontal overflow: ${scrollWidth}px content in ${viewportWidth}px viewport`,
           offenders

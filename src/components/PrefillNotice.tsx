@@ -23,7 +23,7 @@ const PrefillNotice = ({ visible, onClear, onUpdate }: Props) => {
     try {
       localStorage.removeItem("qb_visitor_name");
       localStorage.removeItem("qb_visitor_phone");
-    } catch {}
+    } catch { /* ignore storage errors */ }
     onClear();
     toast.success("Saved details cleared from this device");
   };
@@ -33,7 +33,7 @@ const PrefillNotice = ({ visible, onClear, onUpdate }: Props) => {
       localStorage.setItem("qb_prefill_optout", "1");
       localStorage.removeItem("qb_visitor_name");
       localStorage.removeItem("qb_visitor_phone");
-    } catch {}
+    } catch { /* ignore storage errors */ }
     onClear();
     setDismissed(true);
     toast.success("Auto-fill turned off on this device");
@@ -48,7 +48,7 @@ const PrefillNotice = ({ visible, onClear, onUpdate }: Props) => {
       localStorage.setItem("qb_visitor_name", name.trim());
       localStorage.setItem("qb_visitor_phone", phone.trim());
       localStorage.removeItem("qb_prefill_optout");
-    } catch {}
+    } catch { /* ignore storage errors */ }
     onUpdate?.(name.trim(), phone.trim());
     setEditing(false);
     toast.success("Details updated on this device");

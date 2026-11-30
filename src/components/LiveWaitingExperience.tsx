@@ -46,6 +46,13 @@ interface Props {
   effectiveVelocity?: number;
 }
 
+const ROTATING_MICROCOPY = [
+  "You are waiting with live visibility.",
+  "Adaptive service velocity updates automatically in real-time.",
+  "Qblink gives you freedom to wait comfortably anywhere.",
+  "No crowded rooms. 100% time certainty.",
+];
+
 /**
  * Enhanced Tactile Boarding Pass & Live Waiting Experience.
  * Features:
@@ -104,13 +111,20 @@ const LiveWaitingExperience = ({
           url: window.location.href,
         });
         hapticSuccess();
-      } catch {}
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      hapticSuccess();
-      toast.success("Pass link copied!", {
-        description: "Bookmark or save this link to reopen your pass anytime.",
+      } catch {
+        // User cancelled share dialog
+      }
+    } else if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        hapticSuccess();
+        toast.success("Pass link copied!", {
+          description: "Bookmark or save this link to reopen your pass anytime.",
+        });
+      }).catch(() => {
+        toast.info("Copy your link from the browser address bar to save this pass.");
       });
+    } else {
+      toast.info("Copy your link from the browser address bar to save this pass.");
     }
   };
 
@@ -124,6 +138,9 @@ const LiveWaitingExperience = ({
     }
   };
 
+  const handleRefreshRef = useRef(handleRefresh);
+  handleRefreshRef.current = handleRefresh;
+
   // Keyboard shortcut: R to refresh
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -134,12 +151,12 @@ const LiveWaitingExperience = ({
       if (e.key === "r" || e.key === "R") {
         e.preventDefault();
         refreshBtnRef.current?.focus();
-        handleRefresh();
+        handleRefreshRef.current();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isRefreshing]);
+  }, []);
 
   // True position-based progress
   const baseline = Math.max(initialAhead ?? ahead, ahead, 1);
@@ -175,13 +192,13 @@ const LiveWaitingExperience = ({
           o.connect(g).connect(ctx.destination);
           o.start();
           o.stop(ctx.currentTime + 0.2);
-          setTimeout(() => ctx.close(), 400);
+          setTimeout(() => ctx.close?.().catch(() => {}), 400);
         }
-      } catch {}
+      } catch { /* audio unavailable */ }
       if ("vibrate" in navigator) {
         try {
           (navigator as any).vibrate?.(20);
-        } catch {}
+        } catch { /* ignore vibration error */ }
       }
     }
     prevAheadRef.current = ahead;
@@ -191,15 +208,10 @@ const LiveWaitingExperience = ({
   const currentStep = ahead === 0 ? 3 : ahead <= 2 ? 2 : 1;
 
   // Rotating microcopy
-  const lines = [
-    "You are waiting with live visibility.",
-    "Adaptive service velocity updates automatically in real-time.",
-    "Qblink gives you freedom to wait comfortably anywhere.",
-    "No crowded rooms. 100% time certainty.",
-  ];
+  const lines = ROTATING_MICROCOPY;
   const [lineIdx, setLineIdx] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setLineIdx((i) => (i + 1) % lines.length), 4200);
+    const t = setInterval(() => setLineIdx((i) => (i + 1) % ROTATING_MICROCOPY.length), 4200);
     return () => clearInterval(t);
   }, []);
 

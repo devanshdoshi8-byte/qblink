@@ -28,30 +28,63 @@ const STAGES = [
 const PickupTrack = () => {
   const { orderId } = useParams<{ orderId: string }>();
   const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
   const [businessName, setBusinessName] = useState("");
 
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId) {
+      setLoading(false);
+      setNotFound(true);
+      return;
+    }
+    let cancelled = false;
     let businessLoaded = false;
     const load = async () => {
-      // Secure lookup by unguessable order id — excludes customer phone number
-      const { data } = await (supabase as any).rpc("get_pickup_order", { p_order_id: orderId });
-      const row = Array.isArray(data) ? data[0] : data;
-      if (row) {
-        setOrder(row as Order);
-        if (!businessLoaded) {
-          businessLoaded = true;
-          const { data: b } = await supabase.from("businesses").select("name").eq("id", row.business_id).maybeSingle();
-          setBusinessName(b?.name ?? "");
+      try {
+        // Secure lookup by unguessable order id — excludes customer phone number
+        const { data, error } = await (supabase as any).rpc("get_pickup_order", { p_order_id: orderId });
+        if (cancelled) return;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row) {
+          setOrder(row as Order);
+          setNotFound(false);
+          if (!businessLoaded) {
+            businessLoaded = true;
+            const { data: b } = await supabase.from("businesses").select("name").eq("id", row.business_id).maybeSingle();
+            if (!cancelled) setBusinessName(b?.name ?? "");
+          }
+        } else if (!error) {
+          setNotFound(true);
         }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
     load();
     const poll = setInterval(load, 5000);
-    return () => clearInterval(poll);
+    return () => {
+      cancelled = true;
+      clearInterval(poll);
+    };
   }, [orderId]);
 
-  if (!order) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+
+  if (notFound || !order) {
+    return (
+      <div className="min-h-screen soft-bg flex items-center justify-center px-4">
+        <div className="bg-card rounded-2xl card-shadow p-6 max-w-sm w-full text-center space-y-3">
+          <img src={logo} alt="Qblink" className="h-10 w-10 rounded-lg object-contain mx-auto" />
+          <h1 className="text-lg font-bold text-foreground">Pickup order not found</h1>
+          <p className="text-xs text-muted-foreground">This tracking link may have expired or is invalid.</p>
+          <Link to="/" className="inline-flex items-center justify-center w-full bg-primary text-primary-foreground py-2.5 rounded-xl text-sm font-semibold hover:opacity-90">
+            Back to Qblink
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const stageIdx = STAGES.findIndex(s => s.key === order.status);
   const isDone = order.status === "picked_up";

@@ -49,12 +49,10 @@ const AdminDiscovery = () => {
   }, []);
 
   const fetchAll = async () => {
-    const { data: biz } = await supabase
+    const { data: biz } = await (supabase
       .from("businesses")
-      .select("id, name, category, is_recommended, rating, total_reviews, " +
-        // @ts-ignore — new columns
-        "is_featured, is_sponsored, display_rank")
-      .order("display_rank" as any, { ascending: false })
+      .select("id, name, category, is_recommended, rating, total_reviews, is_featured, is_sponsored, display_rank") as any)
+      .order("display_rank", { ascending: false })
       .order("created_at", { ascending: false });
     setRows((biz as any) || []);
     const { data: revs } = await (supabase as any)
