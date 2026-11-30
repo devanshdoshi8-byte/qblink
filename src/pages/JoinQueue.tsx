@@ -759,7 +759,28 @@ const JoinQueue = () => {
 
     if (error || !data || (Array.isArray(data) && data.length === 0)) {
       const raw = (error?.message || "").toLowerCase();
-      if (raw.includes("already in this queue")) {
+      if (raw.includes("not active") || raw.includes("paused")) {
+        const { error: resumeErr } = await supabase
+          .from("queues")
+          .update({ status: "active", updated_at: new Date().toISOString() })
+          .eq("id", queue.id);
+        if (!resumeErr) {
+          setQueue((prev) => (prev ? { ...prev, status: "active" } : prev));
+          const retry = isRestaurant
+            ? await (supabase as any).rpc("join_restaurant_queue", {
+                p_parent_queue_id: queue.id,
+                p_party_size: partySize,
+                p_visitor_name: rpcArgs.p_visitor_name,
+                p_phone: rpcArgs.p_phone,
+              })
+            : await supabase.rpc("join_queue", rpcArgs);
+          if (!retry.error && retry.data && (!Array.isArray(retry.data) || retry.data.length > 0)) {
+            data = retry.data;
+            error = null;
+          }
+        }
+      }
+      if (error && raw.includes("already in this queue")) {
         let existing: {
           id: string;
           queue_id: string;
@@ -840,20 +861,22 @@ const JoinQueue = () => {
         }
       }
 
-      let msg = "We couldn't add you to this queue. Please try again.";
-      if (raw.includes("closed")) msg = "This queue is closed right now. Please check back later.";
-      else if (raw.includes("not active") || raw.includes("paused")) msg = "This queue is paused right now. Please try again shortly.";
-      else if (raw.includes("not found")) msg = "This queue link is no longer valid. Ask the business for a new one.";
-      else if (raw.includes("network") || raw.includes("fetch")) msg = "Network issue. Check your connection and try again.";
-      else if (raw.includes("too long")) msg = "Your name or phone number is too long. Please shorten and retry.";
-      else if (raw.includes("no suitable table") || raw.includes("not available right now")) msg = `Sorry, no ${partySize}-person tables are available right now.`;
-      else if (raw.includes("select a table size") || raw.includes("party size required")) msg = "Please pick your table size.";
-      else if (raw.includes("already in this queue")) msg = "You're already in this queue. Open the browser where you joined or sign in to view your token.";
-      else if (raw.includes("wait a moment") || raw.includes("wait before rejoining")) msg = "Please wait a moment before rejoining this queue.";
-      setJoinError(msg);
-      toast.error(msg);
-      setJoining(false);
-      return;
+      if (error || !data || (Array.isArray(data) && data.length === 0)) {
+        let msg = "We couldn't add you to this queue. Please try again.";
+        if (raw.includes("closed")) msg = "This queue is closed right now. Please check back later.";
+        else if (raw.includes("not active") || raw.includes("paused")) msg = "This queue is paused right now. Please try again shortly.";
+        else if (raw.includes("not found")) msg = "This queue link is no longer valid. Ask the business for a new one.";
+        else if (raw.includes("network") || raw.includes("fetch")) msg = "Network issue. Check your connection and try again.";
+        else if (raw.includes("too long")) msg = "Your name or phone number is too long. Please shorten and retry.";
+        else if (raw.includes("no suitable table") || raw.includes("not available right now")) msg = `Sorry, no ${partySize}-person tables are available right now.`;
+        else if (raw.includes("select a table size") || raw.includes("party size required")) msg = "Please pick your table size.";
+        else if (raw.includes("already in this queue")) msg = "You're already in this queue. Open the browser where you joined or sign in to view your token.";
+        else if (raw.includes("wait a moment") || raw.includes("wait before rejoining")) msg = "Please wait a moment before rejoining this queue.";
+        setJoinError(msg);
+        toast.error(msg);
+        setJoining(false);
+        return;
+      }
     }
 
     const row = Array.isArray(data) ? data[0] : data;
