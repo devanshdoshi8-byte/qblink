@@ -4,7 +4,7 @@ import BusinessLayout from "@/components/business/BusinessLayout";
 import {
   DEFAULT_INACTIVITY_MINUTES,
   clampInactivityMinutes,
-  computeActiveAvgWaitMinutes,
+  getActiveWaitMinutes,
   readStoredInactivityMinutes,
 } from "@/lib/queueInactivity";
 import { Calendar, Users, CheckCircle, Clock, TrendingUp, AlertCircle, History as HistoryIcon } from "lucide-react";
@@ -86,20 +86,24 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
     return acc;
   }, {});
 
-  const getSessionActiveAvgWait = (s: Session): number | null => {
+  const getSessionActiveStats = (s: Session): { avg: number | null; sum: number; count: number } => {
     const rows = visitorsBySession[s.id];
     if (rows && rows.length > 0) {
-      const servedCount = rows.filter((r) => r.status === "served" && r.served_at).length;
-      if (servedCount === 0) return null;
-      const computed = computeActiveAvgWaitMinutes(rows, inactivityMinutes);
-      return computed > 0 ? computed : null;
+      const waits = getActiveWaitMinutes(rows, inactivityMinutes);
+      if (waits.length === 0) return { avg: null, sum: 0, count: 0 };
+      const sum = waits.reduce((a, b) => a + b, 0);
+      return { avg: Math.round(sum / waits.length), sum, count: waits.length };
     }
     const raw = Number(s.avg_wait_minutes);
-    if (!Number.isFinite(raw) || raw <= 0 || raw > DEFAULT_INACTIVITY_MINUTES || raw > inactivityMinutes) {
-      return null;
+    const maxAllowed = Math.min(DEFAULT_INACTIVITY_MINUTES, inactivityMinutes);
+    if (!Number.isFinite(raw) || raw <= 0 || raw > maxAllowed) {
+      return { avg: null, sum: 0, count: 0 };
     }
-    return Math.round(raw);
+    const count = s.total_served || 1;
+    return { avg: Math.round(raw), sum: raw * count, count };
   };
+
+  const getSessionActiveAvgWait = (s: Session): number | null => getSessionActiveStats(s).avg;
 
   const totals = sessions.reduce((a, s) => ({
     joined: a.joined + s.total_joined,
@@ -107,20 +111,14 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
     noShow: a.noShow + s.total_no_show,
   }), { joined: 0, served: 0, noShow: 0 });
 
-  const computedFromVisitors = computeActiveAvgWaitMinutes(
-    sessionVisitors.filter((v) => v.status === "served"),
-    inactivityMinutes
+  const allTimeWaitTotals = sessions.reduce(
+    (acc, s) => {
+      const st = getSessionActiveStats(s);
+      return { sum: acc.sum + st.sum, count: acc.count + st.count };
+    },
+    { sum: 0, count: 0 }
   );
-  const validSessionWaits = sessions
-    .map((s) => ({ wait: getSessionActiveAvgWait(s), served: s.total_served || 0 }))
-    .filter((x): x is { wait: number; served: number } => x.wait !== null && x.served > 0);
-  const fallbackSessionAvg = validSessionWaits.length
-    ? Math.round(
-        validSessionWaits.reduce((sum, x) => sum + x.wait * x.served, 0) /
-          validSessionWaits.reduce((sum, x) => sum + x.served, 0)
-      )
-    : 0;
-  const avgWait = sessionVisitors.length > 0 ? computedFromVisitors : fallbackSessionAvg;
+  const avgWait = allTimeWaitTotals.count > 0 ? Math.round(allTimeWaitTotals.sum / allTimeWaitTotals.count) : 0;
   const noShowRate = totals.joined ? Math.round((totals.noShow / totals.joined) * 100) : 0;
 
   // Busiest day across history
