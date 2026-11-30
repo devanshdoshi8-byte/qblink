@@ -15,6 +15,7 @@ import {
 import SEO from "@/components/SEO";
 import { QBlinkWordmark } from "@/components/qb/QBlinkWordmark";
 import QRScannerModal, { parseScannedQueueTarget } from "@/components/QRScannerModal";
+import { getLatestActiveToken, type StoredActiveToken } from "@/lib/activeTokenStorage";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +47,7 @@ const CustomerJoinEntry = () => {
   >([]);
   const [loadingList, setLoadingList] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [savedToken] = useState<StoredActiveToken | null>(() => getLatestActiveToken());
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -182,6 +184,29 @@ const CustomerJoinEntry = () => {
                 : "Sign in first to search registered businesses and join their live queues."}
             </p>
           </div>
+
+          {savedToken && (
+            <div className="bg-card border border-primary/30 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                  <Ticket className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                    Active Token #{savedToken.tokenNumber}
+                  </p>
+                  <p className="text-sm font-medium text-foreground truncate">{savedToken.queueName}</p>
+                </div>
+              </div>
+              <Link
+                to={`/join/${savedToken.queueId}`}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 shrink-0"
+              >
+                <span>My Token</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          )}
 
           {authLoading ? (
             <div className="bg-card border border-border rounded-2xl p-6 text-center text-sm text-muted-foreground">

@@ -27,6 +27,7 @@ import QueueForecast from "@/components/QueueForecast";
 import SaveBusinessButton from "@/components/SaveBusinessButton";
 import SuccessCelebration from "@/components/SuccessCelebration";
 import { hapticJoin, hapticRefresh, hapticSuccess } from "@/lib/haptics";
+import { clearActiveToken, getActiveTokenForQueue, saveActiveToken } from "@/lib/activeTokenStorage";
 import { useTheme } from "@/hooks/useTheme";
 import { SpotlightCard, Counter, SpecularButton } from "@/components/reactbits";
 import {
@@ -374,6 +375,37 @@ const JoinQueue = () => {
     };
   }, [user?.id, queueId, activeQueueId, isDemo, joined]);
 
+  // Restore guest / locally saved active ticket when returning to /join/:queueId
+  useEffect(() => {
+    if (!queueId || isDemo || joined) return;
+    const saved = getActiveTokenForQueue(queueId);
+    if (!saved) return;
+    let cancelled = false;
+    (async () => {
+      const { data: row } = await (supabase as any)
+        .from("queue_visitors_public")
+        .select("id, queue_id, token_number, status, joined_at")
+        .eq("id", saved.visitorId)
+        .maybeSingle();
+      if (cancelled) return;
+      if (row && (row.status === "waiting" || row.status === "called")) {
+        const targetQid = row.queue_id || saved.activeQueueId || queueId;
+        setActiveQueueId(targetQid);
+        setMyToken(row.token_number ?? saved.tokenNumber);
+        setMyVisitorId(row.id);
+        setMyStatus(row.status);
+        setJoinedAt(row.joined_at ? new Date(row.joined_at).getTime() : saved.joinedAt);
+        setJoined(true);
+        fetchLiveQueueState(row.token_number ?? saved.tokenNumber, row.id, targetQid);
+      } else {
+        clearActiveToken(queueId, saved.visitorId);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [queueId, isDemo, joined]);
+
   const refreshNow = () => {
     hapticRefresh();
     toast.success("Refreshed");
@@ -575,7 +607,12 @@ const JoinQueue = () => {
     setWaitingCount(waitingRows.length);
 
     const mine = visitorIdOverride ? rows.find((v) => v.id === visitorIdOverride) : null;
-    if (mine?.status) setMyStatus(mine.status);
+    if (mine?.status) {
+      setMyStatus(mine.status);
+      if (["served", "skipped", "removed", "no_show"].includes(mine.status) && queueId) {
+        clearActiveToken(queueId, mine.id);
+      }
+    }
     const token = tokenOverride ?? mine?.token_number ?? null;
     if (typeof token === "number") {
       const ahead = mine?.status && mine.status !== "waiting"
@@ -717,6 +754,8 @@ const JoinQueue = () => {
     }
 
     const row = Array.isArray(data) ? data[0] : data;
+    const resolvedActiveQid = isRestaurant && row.child_queue_id ? row.child_queue_id : queue.id;
+    const nowTs = Date.now();
     setMyToken(row.token_number);
     setMyVisitorId(row.id);
     // Restaurant joins land in a child queue — follow it for live updates.
@@ -725,7 +764,15 @@ const JoinQueue = () => {
     }
     setJoined(true);
     setJoining(false);
-    setJoinedAt(Date.now());
+    setJoinedAt(nowTs);
+    saveActiveToken({
+      queueId: queue.id,
+      activeQueueId: resolvedActiveQid,
+      visitorId: row.id,
+      tokenNumber: row.token_number,
+      queueName: queue.name,
+      joinedAt: nowTs,
+    });
     hapticJoin();
     clearRememberedQueue();
     // Persist the real name/phone for logged-in users so we never fall back
@@ -766,6 +813,7 @@ const JoinQueue = () => {
   const handleLeaveQueue = async () => {
     if (!myVisitorId) return;
     if (isDemo) {
+      if (queueId) clearActiveToken(queueId, myVisitorId);
       setJoined(false);
       setMyVisitorId(null);
       setMyToken(null);
@@ -787,6 +835,7 @@ const JoinQueue = () => {
       } else if (leftOk === false) {
         throw new Error("Could not leave queue. Please ask staff at the counter.");
       }
+      if (queueId) clearActiveToken(queueId, myVisitorId);
       setJoined(false);
       setMyVisitorId(null);
       setMyToken(null);

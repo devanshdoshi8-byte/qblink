@@ -8,6 +8,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { ThemeInitModal } from "@/components/ThemeInitModal";
 import BackButton from "./components/BackButton";
+import ActiveTokenBanner from "./components/ActiveTokenBanner";
 import InstallAppPrompt from "./components/InstallAppPrompt";
 import StageDemoSwitcher from "./components/pitch/StageDemoSwitcher";
 import Index from "./pages/Index.tsx";
@@ -110,6 +111,7 @@ const App = () => (
           <Sonner />
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <GlobalBackButton />
+            <ActiveTokenBanner />
             <StageDemoSwitcher />
             <InstallAppPrompt />
           <Suspense fallback={<RouteFallback />}>
