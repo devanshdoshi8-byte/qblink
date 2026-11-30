@@ -90,17 +90,10 @@ const AdminOverview = () => {
     }
 
     const active = normalizedQueues.filter(q => q.status === "active").length;
-    const activeVisitorsToday = normalizedQueues.flatMap((q) =>
-      filterRowsAfterInactivityGap(
-        vToday.filter((v) => v.queue_id === q.id),
-        q,
-        nowMs
-      )
-    );
-    const served = activeVisitorsToday.filter(v => v.status === "served").length;
-    const total = activeVisitorsToday.length;
-    const dropped = activeVisitorsToday.filter(v => v.status === "skipped" || v.status === "removed" || v.status === "no_show").length;
-    const avgWait = computeActiveAvgWaitMinutes(activeVisitorsToday);
+    const served = vToday.filter(v => v.status === "served").length;
+    const total = vToday.length;
+    const dropped = vToday.filter(v => v.status === "skipped" || v.status === "removed" || v.status === "no_show").length;
+    const avgWait = computeActiveAvgWaitMinutes(vToday);
 
     setTotals({
       businesses: bizCount || 0,

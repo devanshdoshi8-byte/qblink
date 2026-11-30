@@ -413,31 +413,8 @@ async function runInsight(args: {
     const { data: visitors } = await supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at")
       .in("queue_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]).gte("joined_at", since);
     const allRows = visitors ?? [];
-    const byQueue = new Map<string, any[]>();
-    for (const r of allRows) {
-      const qid = String(r.queue_id || "__default__");
-      const list = byQueue.get(qid) || [];
-      list.push(r);
-      byQueue.set(qid, list);
-    }
-    const activeRows: any[] = [];
-    const GAP_MS = 60 * 60 * 1000;
-    for (const group of byQueue.values()) {
-      const sorted = [...group].sort((a, b) => new Date(a.joined_at).getTime() - new Date(b.joined_at).getTime());
-      let startIdx = 0;
-      for (let i = 1; i < sorted.length; i++) {
-        const prevAct = Math.max(
-          new Date(sorted[i - 1].joined_at).getTime(),
-          sorted[i - 1].served_at ? new Date(sorted[i - 1].served_at).getTime() : 0
-        );
-        if (new Date(sorted[i].joined_at).getTime() - prevAct > GAP_MS) {
-          startIdx = i;
-        }
-      }
-      activeRows.push(...sorted.slice(startIdx));
-    }
     const total = allRows.length;
-    const served = activeRows.filter((v: any) => v.status === "served");
+    const served = allRows.filter((v: any) => v.status === "served");
     const skipped = allRows.filter((v: any) => v.status === "skipped").length;
     const waits = served
       .filter((v: any) => v.served_at)

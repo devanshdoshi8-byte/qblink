@@ -113,14 +113,14 @@ describe("queueInactivity", () => {
     expect(computeActiveAvgWaitMinutes(rows)).toBe(10);
   });
 
-  it("automatically voids pre-inactivity rows inside computeActiveAvgWaitMinutes", () => {
+  it("counts normal historical data across sessions when queue is omitted, and voids pre-inactivity rows when live queue is passed", () => {
     const now = Date.now();
     const rows = [
       {
         queue_id: "q1",
         status: "served",
         joined_at: new Date(now - 180 * 60 * 1000).toISOString(),
-        served_at: new Date(now - 140 * 60 * 1000).toISOString(), // 40m old session (voided!)
+        served_at: new Date(now - 140 * 60 * 1000).toISOString(), // 40m earlier session
       },
       {
         queue_id: "q1",
@@ -129,6 +129,9 @@ describe("queueInactivity", () => {
         served_at: new Date(now - 2 * 60 * 1000).toISOString(), // 6m current session
       },
     ];
-    expect(computeActiveAvgWaitMinutes(rows, 60, undefined, now)).toBe(6);
+    expect(computeActiveAvgWaitMinutes(rows, 60, undefined, now)).toBe(23);
+    expect(
+      computeActiveAvgWaitMinutes(rows, 60, { status: "active", updated_at: new Date(now - 2 * 60 * 1000).toISOString() }, now)
+    ).toBe(6);
   });
 });
