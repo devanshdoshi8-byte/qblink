@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { getActiveWaitMinutes } from "@/lib/queueInactivity";
 import { HeartPulse, Clock, Users, Building2, Activity, Stethoscope, Landmark } from "lucide-react";
 
 const AdminImpact = () => {
@@ -9,7 +10,7 @@ const AdminImpact = () => {
   useEffect(() => {
     (async () => {
       const [v, b, c, q, hc, gov] = await Promise.all([
-        supabase.from("queue_visitors").select("joined_at, served_at, called_at", { count: "exact" }).eq("status", "served").not("served_at", "is", null),
+        supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, called_at", { count: "exact" }).eq("status", "served").not("served_at", "is", null),
         supabase.from("businesses").select("id", { count: "exact", head: true }),
         supabase.from("customer_profiles").select("id", { count: "exact", head: true }),
         supabase.from("queues").select("id", { count: "exact", head: true }),
@@ -17,10 +18,8 @@ const AdminImpact = () => {
         supabase.from("businesses").select("id", { count: "exact", head: true }).ilike("category", "%government%"),
       ]);
       const visitors = v.data || [];
-      const totalMinutes = visitors.reduce((s, x: any) => {
-        if (!x.joined_at || !x.served_at) return s;
-        return s + (new Date(x.served_at).getTime() - new Date(x.joined_at).getTime()) / 60000;
-      }, 0);
+      const activeWaits = getActiveWaitMinutes(visitors);
+      const totalMinutes = activeWaits.reduce((sum, mins) => sum + mins, 0);
       const physicalEstimate = totalMinutes * 0.6; // assume 60% would have been physical wait
       setM({
         totalHours: Math.round(physicalEstimate / 60),

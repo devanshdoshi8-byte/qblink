@@ -665,12 +665,14 @@ const JoinQueue = () => {
     }
 
     if (!isDemo && queue.status === "paused") {
-      await supabase
+      const { error: resumeErr } = await supabase
         .from("queues")
         .update({ status: "active", updated_at: new Date().toISOString() })
         .eq("id", queue.id)
         .eq("status", "paused");
-      setQueue((prev) => (prev ? { ...prev, status: "active" } : prev));
+      if (!resumeErr) {
+        setQueue((prev) => (prev ? { ...prev, status: "active" } : prev));
+      }
     }
 
     const rpcArgs: any = {
@@ -697,7 +699,7 @@ const JoinQueue = () => {
       const raw = (error?.message || "").toLowerCase();
       let msg = "We couldn't add you to this queue. Please try again.";
       if (raw.includes("closed")) msg = "This queue is closed right now. Please check back later.";
-      else if (raw.includes("not active") || raw.includes("paused")) msg = "Queue is reactivating — please tap Join again.";
+      else if (raw.includes("not active") || raw.includes("paused")) msg = "This queue is paused right now. Please try again shortly.";
       else if (raw.includes("not found")) msg = "This queue link is no longer valid. Ask the business for a new one.";
       else if (raw.includes("network") || raw.includes("fetch")) msg = "Network issue. Check your connection and try again.";
       else if (raw.includes("too long")) msg = "Your name or phone number is too long. Please shorten and retry.";
@@ -811,16 +813,8 @@ const JoinQueue = () => {
     };
   };
 
-  useEffect(() => {
-    if (!queue || queue.status !== "paused" || joined || isDemo) return;
-    setQueue((prev) => (prev && prev.status === "paused" ? { ...prev, status: "active" } : prev));
-    supabase
-      .from("queues")
-      .update({ status: "active", updated_at: new Date().toISOString() })
-      .eq("id", queue.id)
-      .eq("status", "paused")
-      .then(() => {});
-  }, [queue, joined, isDemo]);
+  // Do not silently auto-resume a paused queue merely on page view when RLS denies it;
+  // staff can resume from Dashboard or Admin, and eligible callers resume on join.
 
   if (loading) return (
     <div className="min-h-screen bg-background flex items-center justify-center">
@@ -1359,7 +1353,7 @@ const PartySizeField = ({
       >
         {sizes.map((n) => {
           const active = value === n;
-          const isMax = n === Math.max(...sizes);
+          const isMax = sizes.length > 0 && n === Math.max(...sizes);
           return (
             <button
               key={n}

@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -34,6 +35,7 @@ export interface WakeSliderProps {
 }
 
 function clamp(n: number, min: number, max: number): number {
+  if (!Number.isFinite(n)) return min;
   return Math.min(max, Math.max(min, n));
 }
 
@@ -55,7 +57,7 @@ export const WakeSlider: React.FC<WakeSliderProps> = ({
   restHeight = 12,
   gap = 4,
   fillColor = "hsl(var(--primary))",
-  trackColor = "hsl(var(--muted))",
+  trackColor = "hsl(var(--muted-foreground) / 0.25)",
   sensitivity = 1,
   reach = 6,
   skew = 0.6,
@@ -80,6 +82,7 @@ export const WakeSlider: React.FC<WakeSliderProps> = ({
 
   const [isDragging, setIsDragging] = useState(false);
   const [hoverRatio, setHoverRatio] = useState<number | null>(null);
+  const isDraggingRef = useRef(false);
 
   const ratio = max > min ? (currentValue - min) / (max - min) : 0;
   const clampedRatio = clamp(ratio, 0, 1);
@@ -98,6 +101,7 @@ export const WakeSlider: React.FC<WakeSliderProps> = ({
 
   const updateFromClientX = useCallback(
     (clientX: number) => {
+      if (!Number.isFinite(clientX)) return;
       const el = trackRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
@@ -109,9 +113,34 @@ export const WakeSlider: React.FC<WakeSliderProps> = ({
     [min, max, commitValue]
   );
 
+  useEffect(() => {
+    if (!isDragging) return;
+    const onWinMove = (e: PointerEvent) => {
+      if (!isDraggingRef.current) return;
+      updateFromClientX(e.clientX);
+    };
+    const onWinUp = () => {
+      isDraggingRef.current = false;
+      setIsDragging(false);
+    };
+    window.addEventListener("pointermove", onWinMove);
+    window.addEventListener("pointerup", onWinUp);
+    window.addEventListener("pointercancel", onWinUp);
+    return () => {
+      window.removeEventListener("pointermove", onWinMove);
+      window.removeEventListener("pointerup", onWinUp);
+      window.removeEventListener("pointercancel", onWinUp);
+    };
+  }, [isDragging, updateFromClientX]);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+    isDraggingRef.current = true;
     setIsDragging(true);
     updateFromClientX(e.clientX);
   };
@@ -124,14 +153,21 @@ export const WakeSlider: React.FC<WakeSliderProps> = ({
     if (rect.width > 0) {
       setHoverRatio(clamp((e.clientX - rect.left) / rect.width, 0, 1));
     }
-    if (isDragging) {
+    if (isDraggingRef.current) {
       updateFromClientX(e.clientX);
     }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDragging) {
-      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    if (isDraggingRef.current) {
+      try {
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // ignore
+      }
+      isDraggingRef.current = false;
       setIsDragging(false);
     }
   };
@@ -231,25 +267,29 @@ export const WakeSlider: React.FC<WakeSliderProps> = ({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={() => {
-          setHoverRatio(null);
-          setIsDragging(false);
+          if (!isDraggingRef.current) {
+            setHoverRatio(null);
+          }
         }}
         onKeyDown={handleKeyDown}
         style={containerStyle}
         className="relative flex flex-1 cursor-pointer items-center touch-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       >
-        {barList.map(({ idx, barHeight, isFilled }) => (
-          <span
-            key={idx}
-            aria-hidden="true"
-            style={{
-              height: `${Math.round(barHeight)}px`,
-              backgroundColor: isFilled ? fillColor : trackColor,
-              transition: `height ${transitionMs}ms cubic-bezier(0.22, 1, 0.36, 1), background-color 120ms ease`,
-            }}
-            className="flex-1 rounded-full"
-          />
-        ))}
+        {barList.map(({ idx, barHeight, isFilled }) => {
+          const isThumbBar = idx === Math.min(barCount - 1, Math.round(clampedRatio * (barCount - 1)));
+          return (
+            <span
+              key={idx}
+              aria-hidden="true"
+              style={{
+                height: `${Math.round(isThumbBar ? Math.max(barHeight, height * 0.72) : barHeight)}px`,
+                backgroundColor: isFilled || isThumbBar ? fillColor : trackColor,
+                transition: `height ${transitionMs}ms cubic-bezier(0.22, 1, 0.36, 1), background-color 120ms ease`,
+              }}
+              className="flex-1 min-w-[2px] rounded-full"
+            />
+          );
+        })}
       </div>
 
       {showValue && (

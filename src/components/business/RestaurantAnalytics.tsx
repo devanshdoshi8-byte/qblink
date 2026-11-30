@@ -6,7 +6,7 @@ import {
   Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
-import { DEFAULT_INACTIVITY_MINUTES } from "@/lib/queueInactivity";
+import { computeActiveAvgWaitMinutes, DEFAULT_INACTIVITY_MINUTES, getActiveWaitMinutes } from "@/lib/queueInactivity";
 import { SkeletonChartCard, SkeletonStatGrid } from "@/components/skeletons/DashboardSkeletons";
 
 /**
@@ -170,15 +170,13 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
     return [...buckets.entries()]
       .map(([size, rows]) => {
         const served = rows.filter((r) => r.status === "served" && r.served_at);
-        const waits = served
-          .map((r) => mins(r.served_at!, r.joined_at))
-          .filter((n) => Number.isFinite(n) && n >= 0 && n <= DEFAULT_INACTIVITY_MINUTES);
+        const waits = getActiveWaitMinutes(served, DEFAULT_INACTIVITY_MINUTES);
         const services = served
           .filter((r) => r.called_at)
           .map((r) => mins(r.served_at!, r.called_at!))
           .filter((n) => Number.isFinite(n) && n >= 0 && n < 600);
         const tables = tableCounts.get(size) || 0;
-        const a = avg(waits);
+        const a = waits.length ? computeActiveAvgWaitMinutes(served, DEFAULT_INACTIVITY_MINUTES) : null;
         const s = avg(services);
         return {
           size,
@@ -186,7 +184,7 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
           served: served.length,
           noShow: rows.filter((r) => r.status === "no_show" || r.status === "skipped").length,
           waitingNow: rows.filter((r) => r.status === "waiting" || r.status === "checked_in").length,
-          avgWait: a == null ? null : Math.round(a),
+          avgWait: a,
           avgService: s == null ? null : Math.round(s),
           tables,
           turnsPerTable: tables > 0 ? Math.round((served.length / tables) * 10) / 10 : null,

@@ -35,7 +35,6 @@ import { QRCodeSVG } from "qrcode.react";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import MagicBento from "@/components/reactbits/MagicBento";
 import AIInsights from "@/components/AIInsights";
-import BusinessBenchmark from "@/components/business/BusinessBenchmark";
 import QueueForecast from "@/components/QueueForecast";
 import HealthScoreCard from "@/components/health/HealthScoreCard";
 import QueueHealthAlerts from "@/components/QueueHealthAlerts";
@@ -736,10 +735,6 @@ const QueueManager = ({
 
           <div className="mb-6">
             <AIInsights insight="queue" mode="business" businessId={businessId} />
-          </div>
-
-          <div className="mb-6">
-            <BusinessBenchmark businessId={businessId} />
           </div>
 
           <div className="mb-6">

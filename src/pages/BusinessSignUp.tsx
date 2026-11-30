@@ -108,7 +108,13 @@ const BusinessSignUp = () => {
     if (!raw) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) return;
-    const draft = JSON.parse(raw);
+    let draft: any = null;
+    try {
+      draft = JSON.parse(raw);
+    } catch {
+      sessionStorage.removeItem("qblink.pendingBusiness");
+      return;
+    }
     const { data: existing } = await supabase
       .from("businesses").select("id").eq("owner_id", data.user.id).limit(1);
     if (!existing || existing.length === 0) {

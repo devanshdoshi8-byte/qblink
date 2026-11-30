@@ -348,4 +348,33 @@ describe("React Bits components integration & WebGL/jsdom safety", () => {
     expect(onChange).toHaveBeenCalledWith(55);
     expect(slider).toHaveAttribute("aria-valuenow", "55");
   });
+
+  it("keeps WakeSlider dragging active across pointerLeave until pointerUp", () => {
+    const onChange = vi.fn();
+    render(
+      <WakeSlider
+        defaultValue={60}
+        min={15}
+        max={240}
+        step={5}
+        ariaLabel="Timeout slider"
+        onChange={onChange}
+      />
+    );
+
+    const slider = screen.getByRole("slider", { name: "Timeout slider" });
+    Object.defineProperty(slider, "getBoundingClientRect", {
+      value: () => ({ left: 0, width: 200, top: 0, height: 42, right: 200, bottom: 42 }),
+    });
+
+    fireEvent.pointerDown(slider, { pointerId: 1, clientX: 40 });
+    fireEvent.pointerLeave(slider, { pointerId: 1 });
+    fireEvent(window, Object.assign(new Event("pointermove"), { pointerId: 1, clientX: 160 }));
+    expect(onChange).toHaveBeenLastCalledWith(195);
+
+    fireEvent(window, Object.assign(new Event("pointerup"), { pointerId: 1 }));
+    const countAfterUp = onChange.mock.calls.length;
+    fireEvent(window, Object.assign(new Event("pointermove"), { pointerId: 1, clientX: 100 }));
+    expect(onChange.mock.calls.length).toBe(countAfterUp);
+  });
 });

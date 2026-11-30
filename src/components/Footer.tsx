@@ -1,4 +1,5 @@
 import { Mail, Phone, MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
 import logo from "@/assets/qblink-logo.png";
 
 const Footer = () => (
@@ -29,8 +30,8 @@ const Footer = () => (
         <div>
           <h4 className="font-semibold text-background mb-4 text-sm">Legal</h4>
           <ul className="space-y-2.5 text-sm">
-            <li><a href="#" className="hover:text-background transition-colors">Privacy Policy</a></li>
-            <li><a href="#" className="hover:text-background transition-colors">Terms of Service</a></li>
+            <li><Link to="/privacy" className="hover:text-background transition-colors">Privacy Policy</Link></li>
+            <li><Link to="/terms" className="hover:text-background transition-colors">Terms of Service</Link></li>
           </ul>
         </div>
 

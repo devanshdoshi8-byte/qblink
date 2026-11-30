@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import { Search, Download, Clock, CheckCircle, Phone, SkipForward } from "lucide-react";
 import { format } from "date-fns";
+import { DEFAULT_INACTIVITY_MINUTES } from "@/lib/queueInactivity";
 import { Skeleton } from "@/components/ui/skeleton";
 import EmptyState from "@/components/EmptyState";
 
@@ -93,10 +94,14 @@ const TokensContent = ({ businessId }: { businessId: string }) => {
 
   const getWait = (t: Token) => {
     if (t.served_at) {
-      return `${Math.round((new Date(t.served_at).getTime() - new Date(t.joined_at).getTime()) / 60000)}m`;
+      const mins = Math.round((new Date(t.served_at).getTime() - new Date(t.joined_at).getTime()) / 60000);
+      if (!Number.isFinite(mins) || mins < 0 || mins > DEFAULT_INACTIVITY_MINUTES) return "—";
+      return `${mins}m`;
     }
     if (t.status === "waiting") {
-      return `~${Math.round((Date.now() - new Date(t.joined_at).getTime()) / 60000)}m`;
+      const mins = Math.round((Date.now() - new Date(t.joined_at).getTime()) / 60000);
+      if (!Number.isFinite(mins) || mins < 0 || mins > DEFAULT_INACTIVITY_MINUTES) return "—";
+      return `~${mins}m`;
     }
     return "—";
   };

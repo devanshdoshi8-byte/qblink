@@ -29,7 +29,7 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
   const [weekly, setWeekly] = useState<{ day: string; served: number; skipped: number }[]>([]);
   const [hourly, setHourly] = useState<{ hour: string; visitors: number }[]>([]);
   const [byQueue, setByQueue] = useState<{ name: string; value: number }[]>([]);
-  const [rawVisitors, setRawVisitors] = useState<{ joined_at: string; status: string; served_at: string | null }[]>([]);
+  const [rawVisitors, setRawVisitors] = useState<{ queue_id: string; joined_at: string; status: string; served_at: string | null }[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { fetchAnalytics(); }, [businessId, range]);
@@ -61,7 +61,7 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
       .from("queue_visitors").select("*").in("queue_id", queueIds).gte("joined_at", since);
 
     const all = visitors || [];
-    setRawVisitors(all.map((v: any) => ({ joined_at: v.joined_at, status: v.status, served_at: v.served_at })));
+    setRawVisitors(all.map((v: any) => ({ queue_id: v.queue_id, joined_at: v.joined_at, status: v.status, served_at: v.served_at })));
     const served = all.filter(v => v.status === "served");
     const skipped = all.filter(v => v.status === "skipped");
 

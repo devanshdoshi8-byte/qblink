@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CheckCircle2, ArrowLeft } from "lucide-react";
 import logo from "@/assets/qblink-logo.png";
 import SEO from "@/components/SEO";
@@ -41,6 +41,7 @@ const STEP_DISPLAY: Record<StepId, number> = {
 };
 
 const Onboarding = () => {
+  const navigate = useNavigate();
   const [data, setData] = useState<OnboardingData>(() => ({ ...defaultOnboardingData, ...loadOnboarding() }));
   const [stepIdx, setStepIdx] = useState(0);
   const step = STEP_FLOW[stepIdx];
@@ -118,7 +119,7 @@ const Onboarding = () => {
               <StepConversion
                 data={data}
                 onChange={patch}
-                onNext={() => (window.location.href = "/")}
+                onNext={() => navigate("/")}
               />
             )}
             {step === "outro" && (

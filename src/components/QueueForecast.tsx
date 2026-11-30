@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { DEFAULT_INACTIVITY_MINUTES } from "@/lib/queueInactivity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -86,9 +87,12 @@ const QueueForecast = ({ queueId, audience }: Props) => {
       .sort((a, b) => Number(a.avg_joins) - Number(b.avg_joins))
       .slice(0, 2);
     const predictedVolume = rows.reduce((s, r) => s + (Number(r.avg_joins) || 0), 0);
+    const validWaitRows = rows.filter(
+      (r) => Number(r.avg_wait_minutes) > 0 && Number(r.avg_wait_minutes) <= DEFAULT_INACTIVITY_MINUTES
+    );
     const avgWait =
-      rows.filter((r) => Number(r.avg_wait_minutes) > 0).reduce((s, r) => s + Number(r.avg_wait_minutes), 0) /
-      Math.max(1, rows.filter((r) => Number(r.avg_wait_minutes) > 0).length);
+      validWaitRows.reduce((s, r) => s + Number(r.avg_wait_minutes), 0) /
+      Math.max(1, validWaitRows.length);
     const avgNoShow =
       rows.reduce((s, r) => s + Number(r.no_show_rate || 0), 0) / Math.max(1, rows.length);
     return { totalSample, days, confidence, dow, peak, peakHours, quiet, predictedVolume, avgWait, avgNoShow };

@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
+import {
+  DEFAULT_INACTIVITY_MINUTES,
+  clampInactivityMinutes,
+  computeActiveAvgWaitMinutes,
+  readStoredInactivityMinutes,
+} from "@/lib/queueInactivity";
 import { Calendar, Users, CheckCircle, Clock, TrendingUp, AlertCircle, History as HistoryIcon } from "lucide-react";
 import { format } from "date-fns";
 import EmptyState from "@/components/EmptyState";
@@ -20,36 +26,101 @@ interface Session {
   peak_hour: number | null;
 }
 
+interface SessionVisitor {
+  queue_id: string;
+  session_id: string | null;
+  status: string;
+  joined_at: string;
+  served_at: string | null;
+}
+
 const QueueHistory = () => (
   <BusinessLayout>{(b) => <HistoryContent businessId={b.id} />}</BusinessLayout>
 );
 
 const HistoryContent = ({ businessId }: { businessId: string }) => {
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessionVisitors, setSessionVisitors] = useState<SessionVisitor[]>([]);
+  const [inactivityMinutes, setInactivityMinutes] = useState<number>(() =>
+    readStoredInactivityMinutes(businessId)
+  );
   const [queues, setQueues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      const [{ data: qs }, { data: ss }] = await Promise.all([
+      const [{ data: biz }, { data: qs }, { data: ss }] = await Promise.all([
+        supabase.from("businesses").select("default_settings").eq("id", businessId).maybeSingle(),
         supabase.from("queues").select("id, name").eq("business_id", businessId),
         supabase.from("queue_sessions").select("*").eq("business_id", businessId).order("ended_at", { ascending: false }).limit(180),
       ]);
+      const ds = (biz as any)?.default_settings;
+      const limitMins = clampInactivityMinutes(
+        ds?.inactivity_pause_minutes != null && Number.isFinite(Number(ds.inactivity_pause_minutes))
+          ? Number(ds.inactivity_pause_minutes)
+          : readStoredInactivityMinutes(businessId)
+      );
+      setInactivityMinutes(limitMins);
+
+      const qIds = (qs || []).map((q) => q.id);
+      if (qIds.length > 0) {
+        const { data: vs } = await supabase
+          .from("queue_visitors")
+          .select("queue_id, session_id, status, joined_at, served_at")
+          .in("queue_id", qIds);
+        setSessionVisitors((vs as SessionVisitor[]) || []);
+      } else {
+        setSessionVisitors([]);
+      }
+
       setQueues(Object.fromEntries((qs || []).map(q => [q.id, q.name])));
       setSessions((ss as Session[]) || []);
       setLoading(false);
     })();
   }, [businessId]);
 
+  const visitorsBySession = sessionVisitors.reduce<Record<string, SessionVisitor[]>>((acc, v) => {
+    if (!v.session_id) return acc;
+    if (!acc[v.session_id]) acc[v.session_id] = [];
+    acc[v.session_id].push(v);
+    return acc;
+  }, {});
+
+  const getSessionActiveAvgWait = (s: Session): number | null => {
+    const rows = visitorsBySession[s.id];
+    if (rows && rows.length > 0) {
+      const servedCount = rows.filter((r) => r.status === "served" && r.served_at).length;
+      if (servedCount === 0) return null;
+      const computed = computeActiveAvgWaitMinutes(rows, inactivityMinutes);
+      return computed > 0 ? computed : null;
+    }
+    const raw = Number(s.avg_wait_minutes);
+    if (!Number.isFinite(raw) || raw <= 0 || raw > DEFAULT_INACTIVITY_MINUTES || raw > inactivityMinutes) {
+      return null;
+    }
+    return Math.round(raw);
+  };
+
   const totals = sessions.reduce((a, s) => ({
     joined: a.joined + s.total_joined,
     served: a.served + s.total_served,
     noShow: a.noShow + s.total_no_show,
-    waitSum: a.waitSum + s.avg_wait_minutes * (s.total_served || 0),
-    waitN: a.waitN + (s.total_served || 0),
-  }), { joined: 0, served: 0, noShow: 0, waitSum: 0, waitN: 0 });
+  }), { joined: 0, served: 0, noShow: 0 });
 
-  const avgWait = totals.waitN ? Math.round(totals.waitSum / totals.waitN) : 0;
+  const computedFromVisitors = computeActiveAvgWaitMinutes(
+    sessionVisitors.filter((v) => v.status === "served"),
+    inactivityMinutes
+  );
+  const validSessionWaits = sessions
+    .map((s) => ({ wait: getSessionActiveAvgWait(s), served: s.total_served || 0 }))
+    .filter((x): x is { wait: number; served: number } => x.wait !== null && x.served > 0);
+  const fallbackSessionAvg = validSessionWaits.length
+    ? Math.round(
+        validSessionWaits.reduce((sum, x) => sum + x.wait * x.served, 0) /
+          validSessionWaits.reduce((sum, x) => sum + x.served, 0)
+      )
+    : 0;
+  const avgWait = sessionVisitors.length > 0 ? computedFromVisitors : fallbackSessionAvg;
   const noShowRate = totals.joined ? Math.round((totals.noShow / totals.joined) * 100) : 0;
 
   // Busiest day across history
@@ -111,7 +182,9 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {sessions.map(s => (
+                {sessions.map(s => {
+                  const sessionAvgWait = getSessionActiveAvgWait(s);
+                  return (
                   <tr key={s.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3 font-medium text-foreground">{format(new Date(s.session_date), "MMM d, yyyy")}</td>
                     <td className="px-4 py-3 text-muted-foreground">{queues[s.queue_id] || "—"}</td>
@@ -121,10 +194,11 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
                     </td>
                     <td className="px-4 py-3 text-right hidden sm:table-cell text-warning">{s.total_skipped}</td>
                     <td className="px-4 py-3 text-right text-danger">{s.total_no_show}</td>
-                    <td className="px-4 py-3 text-right hidden md:table-cell">{Math.round(Number(s.avg_wait_minutes))}m</td>
+                    <td className="px-4 py-3 text-right hidden md:table-cell">{sessionAvgWait != null ? `${sessionAvgWait}m` : "—"}</td>
                     <td className="px-4 py-3 text-right hidden md:table-cell">{s.peak_hour != null ? `${s.peak_hour}:00` : "—"}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

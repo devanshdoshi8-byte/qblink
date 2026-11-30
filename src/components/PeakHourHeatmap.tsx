@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { DEFAULT_INACTIVITY_MINUTES } from "@/lib/queueInactivity";
+import { computeActiveAvgWaitMinutes } from "@/lib/queueInactivity";
 import InfoHint from "@/components/InfoHint";
 
 interface VisitorRow {
+  queue_id?: string;
   joined_at: string;
   status: string;
   served_at?: string | null;
@@ -24,7 +25,6 @@ const PeakHourHeatmap = ({ visitors }: Props) => {
     const g: number[][] = DAYS.map(() => HOURS.map(() => 0));
     const dayTotals = DAYS.map(() => 0);
     const hourTotals = HOURS.map(() => 0);
-    const waits: number[] = [];
     visitors.forEach((v) => {
       const d = new Date(v.joined_at);
       const dow = d.getDay();
@@ -35,17 +35,11 @@ const PeakHourHeatmap = ({ visitors }: Props) => {
         dayTotals[dow]++;
         hourTotals[hi]++;
       }
-      if (v.status === "served" && v.served_at) {
-        const w = (new Date(v.served_at).getTime() - d.getTime()) / 60000;
-        if (w >= 0 && w <= DEFAULT_INACTIVITY_MINUTES) waits.push(w);
-      }
     });
     const max = Math.max(1, ...g.flat());
     const bdIdx = dayTotals.indexOf(Math.max(...dayTotals));
     const bhIdx = hourTotals.indexOf(Math.max(...hourTotals));
-    const avg = waits.length
-      ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length)
-      : 0;
+    const avg = computeActiveAvgWaitMinutes(visitors);
     return {
       grid: g,
       max,
