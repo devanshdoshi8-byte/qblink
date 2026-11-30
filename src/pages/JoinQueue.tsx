@@ -134,6 +134,11 @@ const JoinQueue = () => {
   const [activeQueueId, setActiveQueueId] = useState<string | undefined>(queueId);
   useEffect(() => { setActiveQueueId(queueId); }, [queueId]);
   const [searchParams] = useSearchParams();
+  // When arriving via QR scan, hold a "restoring" gate so the join form never
+  // flashes before the existing-token restore effects have had a chance to run.
+  const fromQR = searchParams.get("src") === "qr";
+  const hasLocalToken = !isDemo && !!queueId && !!getActiveTokenForQueue(queueId);
+  const [restoring, setRestoring] = useState(() => fromQR && (!!user || hasLocalToken));
   const [bizFlags, setBizFlags] = useState<BusinessFlags>({
     remote_joining_enabled: true,
     show_live_queue_info: true,
@@ -332,7 +337,10 @@ const JoinQueue = () => {
 
   // Restore active ticket if the signed-in customer is already in this queue
   useEffect(() => {
-    if (!user?.id || !queueId || isDemo || joined) return;
+    if (!user?.id || !queueId || isDemo || joined) {
+      if (restoring && (!user?.id || joined)) setRestoring(false);
+      return;
+    }
     let cancelled = false;
     (async () => {
       const { data: activeRows } = await (supabase as any)
@@ -342,7 +350,10 @@ const JoinQueue = () => {
         .in("status", ["waiting", "called"])
         .order("joined_at", { ascending: false });
 
-      if (cancelled || !activeRows || activeRows.length === 0) return;
+      if (cancelled || !activeRows || activeRows.length === 0) {
+        setRestoring(false);
+        return;
+      }
 
       let match = activeRows.find(
         (r) => r.queue_id === activeQueueId || r.queue_id === queueId
@@ -361,13 +372,15 @@ const JoinQueue = () => {
         }
       }
 
-      if (cancelled || !match) return;
+      if (cancelled) return;
+      if (!match) { setRestoring(false); return; }
       setActiveQueueId(match.queue_id);
       setMyToken(match.token_number);
       setMyVisitorId(match.id);
       setMyStatus(match.status);
       setJoinedAt(new Date(match.joined_at).getTime());
       setJoined(true);
+      setRestoring(false);
       fetchLiveQueueState(match.token_number, match.id);
     })();
     return () => {
@@ -377,9 +390,15 @@ const JoinQueue = () => {
 
   // Restore guest / locally saved active ticket when returning to /join/:queueId
   useEffect(() => {
-    if (!queueId || isDemo || joined) return;
+    if (!queueId || isDemo || joined) {
+      if (restoring && joined) setRestoring(false);
+      return;
+    }
     const saved = getActiveTokenForQueue(queueId);
-    if (!saved) return;
+    if (!saved) {
+      setRestoring(false);
+      return;
+    }
     let cancelled = false;
     (async () => {
       const { data: row } = await (supabase as any)
@@ -396,9 +415,11 @@ const JoinQueue = () => {
         setMyStatus(row.status);
         setJoinedAt(row.joined_at ? new Date(row.joined_at).getTime() : saved.joinedAt);
         setJoined(true);
+        setRestoring(false);
         fetchLiveQueueState(row.token_number ?? saved.tokenNumber, row.id, targetQid);
       } else {
         clearActiveToken(queueId, saved.visitorId);
+        setRestoring(false);
       }
     })();
     return () => {
@@ -953,6 +974,15 @@ const JoinQueue = () => {
   if (loading) return (
     <div className="min-h-screen bg-background flex items-center justify-center">
       <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    </div>
+  );
+
+  // While a QR-scan arrival is checking for an existing active token, hold the
+  // spinner so the join form never flashes before the restore effect resolves.
+  if (restoring) return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3">
+      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      <p className="text-sm text-muted-foreground">Resuming your queue…</p>
     </div>
   );
 

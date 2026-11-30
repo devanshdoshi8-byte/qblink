@@ -411,7 +411,10 @@ const CustomerJoinEntry = () => {
             onDetected={(raw) => {
               const target = parseScannedQueueTarget(raw);
               if (target) {
-                navigate(target);
+                // Append ?src=qr so JoinQueue can skip the join form flash
+                // while it checks for an existing active token for this queue.
+                const sep = target.includes("?") ? "&" : "?";
+                navigate(`${target}${sep}src=qr`);
               } else {
                 toast.error("This QR code is not a valid Qblink queue link.");
               }
