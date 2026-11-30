@@ -412,16 +412,44 @@ async function runInsight(args: {
     const since = new Date(Date.now() - 7 * 86400_000).toISOString();
     const { data: visitors } = await supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at")
       .in("queue_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]).gte("joined_at", since);
-    const total = (visitors ?? []).length;
-    const served = (visitors ?? []).filter((v: any) => v.status === "served");
-    const skipped = (visitors ?? []).filter((v: any) => v.status === "skipped").length;
+    const allRows = visitors ?? [];
+    const byQueue = new Map<string, any[]>();
+    for (const r of allRows) {
+      const qid = String(r.queue_id || "__default__");
+      const list = byQueue.get(qid) || [];
+      list.push(r);
+      byQueue.set(qid, list);
+    }
+    const activeRows: any[] = [];
+    const GAP_MS = 60 * 60 * 1000;
+    for (const group of byQueue.values()) {
+      const sorted = [...group].sort((a, b) => new Date(a.joined_at).getTime() - new Date(b.joined_at).getTime());
+      let startIdx = 0;
+      for (let i = 1; i < sorted.length; i++) {
+        const prevAct = Math.max(
+          new Date(sorted[i - 1].joined_at).getTime(),
+          sorted[i - 1].served_at ? new Date(sorted[i - 1].served_at).getTime() : 0
+        );
+        if (new Date(sorted[i].joined_at).getTime() - prevAct > GAP_MS) {
+          startIdx = i;
+        }
+      }
+      activeRows.push(...sorted.slice(startIdx));
+    }
+    const total = allRows.length;
+    const served = activeRows.filter((v: any) => v.status === "served");
+    const skipped = allRows.filter((v: any) => v.status === "skipped").length;
     const waits = served
       .filter((v: any) => v.served_at)
       .map((v: any) => (new Date(v.served_at).getTime() - new Date(v.joined_at).getTime()) / 60000)
       .filter((m: number) => Number.isFinite(m) && m >= 0 && m <= 60);
-    const avgWait = waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0;
+    const computedAvgWait = waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0;
+    const payloadAvgWait = Number((payload as any)?.avgWait);
+    const avgWait = Number.isFinite(payloadAvgWait) && payloadAvgWait >= 0 && payloadAvgWait <= 60
+      ? Math.round(payloadAvgWait)
+      : computedAvgWait;
     const hourCounts: Record<number, number> = {};
-    (visitors ?? []).forEach((v: any) => { const h = new Date(v.joined_at).getHours(); hourCounts[h] = (hourCounts[h] ?? 0) + 1; });
+    allRows.forEach((v: any) => { const h = new Date(v.joined_at).getHours(); hourCounts[h] = (hourCounts[h] ?? 0) + 1; });
     const top3 = Object.entries(hourCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([h, n]) => `${h}:00(${n})`).join(",");
     dataSnapshot = `7d Total:${total} Served:${served.length} Skipped:${skipped} AvgWait:${avgWait}m TopHours:${top3 || "n/a"}`;
     task = "Summarize last-7-days performance plainly. Highlight rush windows and any drop-off / skip trend. Suggest 2–3 ways to improve.";

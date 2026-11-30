@@ -54,6 +54,26 @@ export default function AIInsights({ insight, mode, businessId, payload, title, 
         throw new Error(j.error || "AI failed");
       }
       const j = await resp.json();
+      const activeAvgWait = Number((payload as any)?.avgWait);
+      const sanitizeWaitText = (text: string): string => {
+        if (!Number.isFinite(activeAvgWait) || activeAvgWait < 0 || activeAvgWait > 60) return text;
+        return text.replace(
+          /(\d+(?:\.\d+)?)\s*(?:-|to\s*)?(minute|min|m)\b(?=\s+(?:average\s+)?wait)/gi,
+          (match, num, unit) => {
+            if (Number(num) <= 60) return match;
+            const sep = match.includes("-") ? "-" : " ";
+            return `${Math.round(activeAvgWait)}${sep}${unit}`;
+          }
+        );
+      };
+      if (j && typeof j.summary === "string") {
+        j.summary = sanitizeWaitText(j.summary);
+        if (Array.isArray(j.suggestions)) {
+          j.suggestions = j.suggestions.map((s: unknown) =>
+            typeof s === "string" ? sanitizeWaitText(s) : s
+          );
+        }
+      }
       setData(j);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed");
