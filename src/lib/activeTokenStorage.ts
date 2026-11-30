@@ -4,6 +4,7 @@ export interface StoredActiveToken {
   visitorId: string;
   tokenNumber: number;
   queueName: string;
+  phone?: string;
   joinedAt: number;
 }
 
@@ -59,6 +60,16 @@ export function saveActiveToken(entry: StoredActiveToken): void {
 
 export function getActiveTokenForQueue(queueId: string): StoredActiveToken | null {
   return readActiveTokens().find((t) => t.queueId === queueId || t.activeQueueId === queueId) ?? null;
+}
+
+export function getActiveTokenByPhone(queueId: string, phone: string): StoredActiveToken | null {
+  const clean = phone.trim();
+  if (!clean) return null;
+  return (
+    readActiveTokens().find(
+      (t) => (t.queueId === queueId || t.activeQueueId === queueId) && t.phone === clean
+    ) ?? null
+  );
 }
 
 export function getLatestActiveToken(): StoredActiveToken | null {

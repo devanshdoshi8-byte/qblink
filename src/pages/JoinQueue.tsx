@@ -27,7 +27,7 @@ import QueueForecast from "@/components/QueueForecast";
 import SaveBusinessButton from "@/components/SaveBusinessButton";
 import SuccessCelebration from "@/components/SuccessCelebration";
 import { hapticJoin, hapticRefresh, hapticSuccess } from "@/lib/haptics";
-import { clearActiveToken, getActiveTokenForQueue, saveActiveToken } from "@/lib/activeTokenStorage";
+import { clearActiveToken, getActiveTokenByPhone, getActiveTokenForQueue, saveActiveToken } from "@/lib/activeTokenStorage";
 import { useTheme } from "@/hooks/useTheme";
 import { SpotlightCard, Counter, SpecularButton } from "@/components/reactbits";
 import {
@@ -777,7 +777,9 @@ const JoinQueue = () => {
         }
 
         if (!existing) {
-          const saved = getActiveTokenForQueue(queue.id);
+          const saved =
+            (cleanPhone ? getActiveTokenByPhone(queue.id, cleanPhone) : null) ??
+            getActiveTokenForQueue(queue.id);
           if (saved) {
             const { data: pubRow } = await (supabase as any)
               .from("queue_visitors_public")
@@ -807,6 +809,7 @@ const JoinQueue = () => {
             visitorId: existing.id,
             tokenNumber: existing.token_number,
             queueName: queue.name,
+            phone: cleanPhone || undefined,
             joinedAt: ts,
           });
           toast.success(`Welcome back — you're #${existing.token_number} in line`);
@@ -823,7 +826,7 @@ const JoinQueue = () => {
       else if (raw.includes("too long")) msg = "Your name or phone number is too long. Please shorten and retry.";
       else if (raw.includes("no suitable table") || raw.includes("not available right now")) msg = `Sorry, no ${partySize}-person tables are available right now.`;
       else if (raw.includes("select a table size") || raw.includes("party size required")) msg = "Please pick your table size.";
-      else if (raw.includes("already in this queue")) msg = "You're already in this queue.";
+      else if (raw.includes("already in this queue")) msg = "You're already in this queue. Open the browser where you joined or sign in to view your token.";
       else if (raw.includes("wait a moment") || raw.includes("wait before rejoining")) msg = "Please wait a moment before rejoining this queue.";
       setJoinError(msg);
       toast.error(msg);
@@ -849,6 +852,7 @@ const JoinQueue = () => {
       visitorId: row.id,
       tokenNumber: row.token_number,
       queueName: queue.name,
+      phone: phone.trim().slice(0, 20) || undefined,
       joinedAt: nowTs,
     });
     hapticJoin();
