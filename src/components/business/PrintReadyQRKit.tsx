@@ -116,16 +116,16 @@ export const PrintReadyQRKit = ({
         </div>
 
         {/* Live Vector Preview */}
-        <div className="p-8 bg-muted/40 flex items-center justify-center overflow-x-auto">
+        <div className="p-4 sm:p-8 bg-muted/40 flex items-center justify-center overflow-x-auto">
           <div
             ref={printAreaRef}
             id="qblink-printable-kit"
-            className={`bg-card border-2 border-primary/20 rounded-3xl p-8 card-shadow text-center flex flex-col items-center justify-between transition-all print:border-none print:shadow-none print:m-0 print:p-6 ${
+            className={`bg-card border-2 border-primary/20 rounded-3xl p-5 sm:p-8 card-shadow text-center flex flex-col items-center justify-between transition-all print:border-none print:shadow-none print:m-0 print:p-6 ${
               template === "a4_poster"
-                ? "w-[440px] min-h-[600px]"
+                ? "w-full max-w-[440px] min-h-[460px] sm:min-h-[600px]"
                 : template === "a5_standee"
-                ? "w-[380px] min-h-[500px]"
-                : "w-[340px] min-h-[380px]"
+                ? "w-full max-w-[380px] min-h-[420px] sm:min-h-[500px]"
+                : "w-full max-w-[340px] min-h-[340px] sm:min-h-[380px]"
             }`}
           >
             {/* Top Brand Header */}

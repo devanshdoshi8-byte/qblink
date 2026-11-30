@@ -218,7 +218,7 @@ export const JellyRadio: React.FC<JellyRadioProps> = ({
               delay: delaySeconds,
             }}
             style={chipStyle}
-            className={`inline-flex items-center justify-center border border-border/60 font-medium shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45 ${SIZE_CLASSES[size]}`}
+            className={`inline-flex min-h-[44px] sm:min-h-0 items-center justify-center border border-border/60 font-medium shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45 ${SIZE_CLASSES[size]}`}
           >
             {item.icon && <span className="shrink-0">{item.icon}</span>}
             <span>{item.label ?? item.value}</span>

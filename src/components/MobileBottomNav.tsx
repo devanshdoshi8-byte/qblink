@@ -20,7 +20,7 @@ interface Props {
 const MobileBottomNav = ({ items }: Props) => {
   return (
     <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-lg border-t border-border"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-label="Primary"
     >
@@ -31,7 +31,7 @@ const MobileBottomNav = ({ items }: Props) => {
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex-1 flex flex-col items-center justify-center gap-0.5 py-2 px-1 text-[11px] font-medium transition-colors ${
+              `flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-2 px-1 text-[11px] font-medium transition-colors ${
                 isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               }`
             }

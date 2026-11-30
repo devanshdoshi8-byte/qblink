@@ -54,20 +54,20 @@ const SIZE_STYLES: Record<
   { trigger: string; item: string; tag: string; icon: number }
 > = {
   sm: {
-    trigger: "h-8 px-2.5 text-xs gap-1.5",
-    item: "px-2.5 py-1.5 text-xs gap-2",
+    trigger: "min-h-[40px] sm:min-h-0 sm:h-8 px-2.5 text-xs gap-1.5",
+    item: "min-h-[44px] sm:min-h-0 px-2.5 py-2 sm:py-1.5 text-xs gap-2",
     tag: "text-[10px] px-1.5 py-0.5",
     icon: 13,
   },
   md: {
-    trigger: "h-10 px-3.5 text-sm gap-2",
-    item: "px-3 py-2 text-sm gap-2.5",
+    trigger: "min-h-[44px] sm:min-h-0 sm:h-10 px-3.5 text-sm gap-2",
+    item: "min-h-[44px] sm:min-h-0 px-3 py-2 text-sm gap-2.5",
     tag: "text-[11px] px-1.5 py-0.5",
     icon: 15,
   },
   lg: {
-    trigger: "h-12 px-4 text-base gap-2.5",
-    item: "px-3.5 py-2.5 text-base gap-3",
+    trigger: "min-h-[48px] px-4 text-base gap-2.5",
+    item: "min-h-[44px] sm:min-h-0 px-3.5 py-2.5 text-base gap-3",
     tag: "text-xs px-2 py-0.5",
     icon: 17,
   },
@@ -321,7 +321,7 @@ export const GlideSelect: React.FC<GlideSelectProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: popSeconds, ease: [0.22, 1, 0.36, 1] }}
           style={menuStyle}
-          className={`absolute z-50 border border-border/70 p-1.5 shadow-xl ${placementClass} ${alignClass}`}
+          className={`absolute z-50 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto border border-border/70 p-1.5 shadow-xl ${placementClass} ${alignClass}`}
         >
           <div className="relative flex flex-col">
             {highlightRect.visible && (
