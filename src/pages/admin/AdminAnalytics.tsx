@@ -192,7 +192,7 @@ const AdminAnalytics = () => {
           />
           <div className="flex gap-1 bg-card rounded-xl p-1 card-shadow">
             {(["7d", "30d", "90d"] as const).map(r => (
-              <button key={r} onClick={() => setRange(r)} className={`px-4 py-1.5 rounded-lg text-xs font-semibold ${
+              <button key={r} onClick={() => setRange(r)} className={`min-h-[40px] px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold ${
                 range === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               }`}>
                 {r === "7d" ? "Week" : r === "30d" ? "Month" : "90 days"}
@@ -243,7 +243,7 @@ const AdminAnalytics = () => {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Area type="monotone" dataKey="customers" stroke={CHART_COLORS.primary} fill="url(#ag1)" strokeWidth={2} />
             </AreaChart>
@@ -276,7 +276,7 @@ const AdminAnalytics = () => {
             <BarChart data={dailyActivity}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Bar dataKey="queues" fill={CHART_COLORS.secondary} radius={[8, 8, 0, 0]} />
             </BarChart>
@@ -287,8 +287,8 @@ const AdminAnalytics = () => {
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={hourly}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} minTickGap={16} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Bar dataKey="visitors" fill={CHART_COLORS.primary} radius={[8, 8, 0, 0]} />
             </BarChart>
@@ -313,7 +313,7 @@ const AdminAnalytics = () => {
             <LineChart data={retention}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Line type="monotone" dataKey="rate" stroke={CHART_COLORS.positive} strokeWidth={2.5} dot={{ r: 4 }} />
             </LineChart>

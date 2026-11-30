@@ -58,7 +58,7 @@ export const StaffConsoleMockup: React.FC<StaffConsoleMockupProps> = ({
           </div>
           <button
             onClick={onTogglePause}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+            className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               state.isPaused
                 ? "bg-success-soft text-success hover:bg-success/20"
                 : "bg-warning-soft text-warning hover:bg-warning/20"

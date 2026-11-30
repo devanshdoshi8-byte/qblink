@@ -78,7 +78,7 @@ export const WhatSpread = () => (
           Just a link — the same way your customers already use the internet.
         </p>
 
-        <div className="mt-10 grid grid-cols-3 gap-6 max-w-lg">
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 max-w-lg">
           <Fact k="< 2 min" v="from signup to first ticket" />
           <Fact k="0" v="hardware required" />
           <Fact k="1 link" v="replaces the whole queue" />

@@ -50,7 +50,7 @@ export const MorphingVisualStage: React.FC<MorphingVisualStageProps> = ({ indust
         <div className="md:hidden flex items-center p-1 rounded-xl bg-muted/60 border border-border self-start">
           <button
             onClick={() => setMobilePerspective("all")}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               mobilePerspective === "all" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
             }`}
           >
@@ -58,7 +58,7 @@ export const MorphingVisualStage: React.FC<MorphingVisualStageProps> = ({ indust
           </button>
           <button
             onClick={() => setMobilePerspective("customer")}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               mobilePerspective === "customer" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
             }`}
           >
@@ -66,7 +66,7 @@ export const MorphingVisualStage: React.FC<MorphingVisualStageProps> = ({ indust
           </button>
           <button
             onClick={() => setMobilePerspective("business")}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               mobilePerspective === "business" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
             }`}
           >

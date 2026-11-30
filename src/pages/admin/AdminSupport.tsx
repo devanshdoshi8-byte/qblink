@@ -54,9 +54,9 @@ const AdminSupport = () => {
           rows.map((r) => (
             <div key={r.id} className="p-4 flex flex-col md:flex-row md:items-start gap-3">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center flex-wrap gap-2 mb-1">
                   <span className="text-sm font-semibold text-foreground">{r.name || "Anonymous"}</span>
-                  <span className="text-xs text-muted-foreground">· {r.email}</span>
+                  <span className="text-xs text-muted-foreground break-all">· {r.email}</span>
                   <span className="ml-auto text-[10px] uppercase font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full">{r.category}</span>
                 </div>
                 {r.subject && <p className="text-sm font-medium text-foreground mb-1">{r.subject}</p>}

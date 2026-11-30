@@ -6,9 +6,9 @@ import { MORPH_INDUSTRIES } from "../data/industryMorphData";
 
 const INDUSTRY_ICONS: Record<MorphIndustryKey, React.ComponentType<{ className?: string }>> = {
   clinic: Stethoscope,
-  cafe: Coffee,
+  dining: Coffee,
   salon: Scissors,
-  gov: Landmark,
+  government: Landmark,
 };
 
 interface IndustrySelectorPillsProps {

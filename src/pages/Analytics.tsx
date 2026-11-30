@@ -72,18 +72,19 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
 
     // Weekly
     const dayBuckets: Record<string, { served: number; skipped: number }> = {};
-    for (let i = days - 1; i >= 0; i--) {
+    for (let i = 6; i >= 0; i--) {
       const d = format(subDays(new Date(), i), "EEE");
       dayBuckets[d] = { served: 0, skipped: 0 };
     }
-    all.forEach(v => {
+    const cutoff7 = startOfDay(subDays(new Date(), 6)).getTime();
+    all.filter(v => new Date(v.joined_at).getTime() >= cutoff7).forEach(v => {
       const d = format(new Date(v.joined_at), "EEE");
       if (dayBuckets[d]) {
         if (v.status === "served") dayBuckets[d].served++;
         if (v.status === "skipped") dayBuckets[d].skipped++;
       }
     });
-    setWeekly(Object.entries(dayBuckets).slice(-7).map(([day, v]) => ({ day, ...v })));
+    setWeekly(Object.entries(dayBuckets).map(([day, v]) => ({ day, ...v })));
 
     // Hourly
     const hourBuckets: Record<string, number> = {};
@@ -230,7 +231,7 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
             <LineChart data={weekly}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Line type="monotone" dataKey="served" stroke={CHART_COLORS.primary} strokeWidth={2.5} dot={false} />
               <Line type="monotone" dataKey="skipped" stroke={CHART_COLORS.secondary} strokeWidth={2.5} dot={false} />
@@ -281,8 +282,8 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={hourly}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-            <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+            <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} minTickGap={16} />
+            <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
             <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
             <Bar dataKey="visitors" fill={CHART_COLORS.primary} radius={[8, 8, 0, 0]} />
           </BarChart>

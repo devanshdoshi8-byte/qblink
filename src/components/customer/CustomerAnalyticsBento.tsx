@@ -207,7 +207,7 @@ const CustomerAnalyticsBento = ({ userId }: CustomerAnalyticsBentoProps) => {
             value: stats.activeNow > 0 ? stats.activeNow : stats.uniquePlaces,
             description: stats.activeNow > 0 ? "Live active tickets right now." : "Unique places visited.",
             icon: <MapPin className="w-4 h-4 text-primary" />,
-            highlight: stats.activeNow > 0,
+            accent: stats.activeNow > 0,
           },
         ]}
       />

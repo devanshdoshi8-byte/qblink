@@ -22,8 +22,8 @@ export interface ChartSeries {
 }
 
 export const ACCENTS: Record<MetricAccent, { stroke: string; text: string }> = {
-  emerald: { stroke: CHART_COLORS.success, text: "hsl(var(--success))" },
-  rose: { stroke: CHART_COLORS.danger, text: "hsl(var(--danger))" },
+  emerald: { stroke: CHART_COLORS.positive, text: "hsl(var(--success))" },
+  rose: { stroke: CHART_COLORS.rose, text: "hsl(var(--danger))" },
   neutral: { stroke: CHART_COLORS.primary, text: "hsl(var(--primary))" },
   teal: { stroke: CHART_COLORS.primary, text: "hsl(var(--primary))" },
 };

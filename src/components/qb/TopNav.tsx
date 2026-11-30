@@ -195,7 +195,7 @@ export const TopNav = () => {
                 theme={pillTheme}
                 size="sm"
                 surface="glass"
-                itemStyle="bare"
+                itemStyle="plain"
                 hoverEffect="fill"
                 indicator="dot"
                 collapse="never"
@@ -239,7 +239,7 @@ export const TopNav = () => {
             </Link>
             <Link
               to="/join"
-              className="sm:hidden inline-flex items-center text-xs font-semibold px-3 py-2 min-h-[40px] rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+              className="sm:hidden inline-flex items-center text-xs font-semibold px-3.5 py-2 min-h-[44px] rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
             >
               Join queue
             </Link>
@@ -272,7 +272,7 @@ export const TopNav = () => {
                     key={d.href}
                     to={d.href}
                     onClick={() => setOpen(false)}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-card border border-border/70 text-xs font-medium text-foreground hover:bg-muted"
+                    className="flex items-center justify-between min-h-[44px] p-2.5 rounded-xl bg-card border border-border/70 text-xs font-medium text-foreground hover:bg-muted"
                   >
                     <span className="font-semibold">{d.title}</span>
                     <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full border ${d.badgeColor}`}>

@@ -140,7 +140,7 @@ const BusinessLayout = ({ children }: Props) => {
             const Icon = item.icon;
             const active = location.pathname === item.to;
             return (
-              <NavLink key={item.to} to={item.to} end className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
+              <NavLink key={item.to} to={item.to} end className={`shrink-0 min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
                 active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
               }`}>
                 <Icon className="w-3.5 h-3.5" /> {item.label}
@@ -150,7 +150,7 @@ const BusinessLayout = ({ children }: Props) => {
         </div>
       </div>
 
-      <main className="flex-1 min-w-0 pt-28 md:pt-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 overflow-x-hidden">
+      <main className="flex-1 min-w-0 pt-[7.25rem] md:pt-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 overflow-x-hidden">
         <BusinessPageContainer>
           <OfflineBanner />
           {children(business)}

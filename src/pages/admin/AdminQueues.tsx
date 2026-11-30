@@ -191,13 +191,13 @@ const AdminQueues = () => {
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         {q.status === "active" ? (
-                          <button title="Pause" aria-label="Pause" onClick={() => action(q.id, `Paused ${q.queue}`, "paused")} className="p-1.5 rounded-lg hover:bg-warning-soft text-warning"><Pause className="w-3.5 h-3.5" /></button>
+                          <button title="Pause" aria-label="Pause" onClick={() => action(q.id, `Paused ${q.queue}`, "paused")} className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-warning-soft text-warning"><Pause className="w-3.5 h-3.5" /></button>
                         ) : (
-                          <button title="Resume" aria-label="Resume" onClick={() => action(q.id, `Resumed ${q.queue}`, "active")} className="p-1.5 rounded-lg hover:bg-success-soft text-success"><Play className="w-3.5 h-3.5" /></button>
+                          <button title="Resume" aria-label="Resume" onClick={() => action(q.id, `Resumed ${q.queue}`, "active")} className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-success-soft text-success"><Play className="w-3.5 h-3.5" /></button>
                         )}
-                        <button title="Reset" aria-label="Reset" onClick={() => action(q.id, `Reset ${q.queue}`)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><RotateCcw className="w-3.5 h-3.5" /></button>
-                        <button title="Close" aria-label="Close" onClick={() => action(q.id, `Closed ${q.queue}`, "closed")} className="p-1.5 rounded-lg hover:bg-danger-soft text-danger"><XIcon className="w-3.5 h-3.5" /></button>
-                        <button title="Delete" aria-label="Delete" onClick={() => deleteQueue(q.id, q.queue)} className="p-1.5 rounded-lg hover:bg-danger-soft text-danger"><Trash2 className="w-3.5 h-3.5" /></button>
+                        <button title="Reset" aria-label="Reset" onClick={() => action(q.id, `Reset ${q.queue}`)} className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><RotateCcw className="w-3.5 h-3.5" /></button>
+                        <button title="Close" aria-label="Close" onClick={() => action(q.id, `Closed ${q.queue}`, "closed")} className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-danger-soft text-danger"><XIcon className="w-3.5 h-3.5" /></button>
+                        <button title="Delete" aria-label="Delete" onClick={() => deleteQueue(q.id, q.queue)} className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-danger-soft text-danger"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
                     </td>
                   </tr>

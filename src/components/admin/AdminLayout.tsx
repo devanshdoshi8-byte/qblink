@@ -119,9 +119,9 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
           </button>
         </div>
         {mobileOpen && (
-          <div className="border-t border-border px-2 py-2 flex flex-col gap-1 max-h-[75vh] overflow-y-auto">
+          <div className="border-t border-border px-3 py-3 flex flex-col gap-1 max-h-[75dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <GroupedNav location={location} onNavigate={() => setMobileOpen(false)} />
-            <button onClick={signOut} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm text-muted-foreground hover:bg-muted">
+            <button onClick={signOut} className="min-h-[44px] flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm text-muted-foreground hover:bg-muted">
               <LogOut className="w-4 h-4" /> Sign Out
             </button>
           </div>
@@ -162,7 +162,7 @@ const GroupedNav = ({ location, onNavigate }: { location: ReturnType<typeof useL
           <div key={group.label} className="mb-1">
             <button
               onClick={() => setOpen((o) => ({ ...o, [group.label]: !o[group.label] }))}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] uppercase tracking-wider font-bold text-muted-foreground hover:text-foreground"
+              className="w-full min-h-[40px] md:min-h-0 flex items-center justify-between px-3 py-2 md:py-1.5 text-[10px] uppercase tracking-wider font-bold text-muted-foreground hover:text-foreground"
             >
               {group.label}
               <ChevronDown className={`w-3 h-3 transition-transform ${isOpen ? "" : "-rotate-90"}`} />
@@ -176,7 +176,7 @@ const GroupedNav = ({ location, onNavigate }: { location: ReturnType<typeof useL
                   to={item.to}
                   end={item.end}
                   onClick={onNavigate}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                  className={`min-h-[44px] md:min-h-0 flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
                     active
                       ? "bg-primary text-primary-foreground"
                       : item.highlight

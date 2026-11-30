@@ -195,8 +195,9 @@ describe("React Bits components integration & WebGL/jsdom safety", () => {
               waitingCount: 3,
               nextTokens: [],
               estimatedWaitMinutes: 9,
-              queueType: "general",
-              lastUpdated: new Date().toISOString(),
+              queueType: "standard",
+              connectionStatus: "live",
+              lastUpdatedAt: new Date().toISOString(),
             }}
           />
         </MemoryRouter>

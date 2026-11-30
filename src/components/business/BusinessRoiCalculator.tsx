@@ -153,7 +153,7 @@ Potential Monthly Retained ${preset.visitorTerm}: ${outputs.monthlyCustomersReta
                 <button
                   key={curr}
                   onClick={() => setCurrency(curr)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                  className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                     currency === curr ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >

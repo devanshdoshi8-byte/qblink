@@ -204,7 +204,7 @@ const BusinessSignUp = () => {
                     key={m}
                     type="button"
                     onClick={() => setOverrides({ ...overrides, arrival_window_minutes: m })}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                    className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                       overrides.arrival_window_minutes === m
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted"

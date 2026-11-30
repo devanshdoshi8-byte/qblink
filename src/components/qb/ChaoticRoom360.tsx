@@ -329,7 +329,8 @@ function HotspotMarker3D({
             e.stopPropagation();
             onClick();
           }}
-          className="cursor-pointer"
+          onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
+          onPointerOut={() => { document.body.style.cursor = "auto"; }}
         >
           <circleGeometry args={[0.38, 32]} />
           <meshBasicMaterial

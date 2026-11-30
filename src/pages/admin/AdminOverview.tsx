@@ -314,7 +314,7 @@ const AdminOverview = () => {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Area type="monotone" dataKey="customers" stroke={CHART_COLORS.primary} fill="url(#g1)" strokeWidth={2} />
               <Area type="monotone" dataKey="businesses" stroke={CHART_COLORS.secondary} fill="url(#g2)" strokeWidth={2} />
@@ -354,7 +354,7 @@ const AdminOverview = () => {
             <BarChart data={daily}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Bar dataKey="served" fill={CHART_COLORS.primary} radius={[8, 8, 0, 0]} />
             </BarChart>
@@ -365,8 +365,8 @@ const AdminOverview = () => {
           <ResponsiveContainer width="100%" height={240}>
             <LineChart data={hourly}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} minTickGap={16} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Line type="monotone" dataKey="visitors" stroke={CHART_COLORS.secondary} strokeWidth={2.5} dot={{ r: 3 }} />
             </LineChart>
@@ -412,7 +412,7 @@ const ChartCard = ({ title, subtitle, children, className = "" }: { title: strin
     colors={["#51c2c2", "#10637f", "#f4f2eb"]}
     className={className}
   >
-    <div className="p-5 h-full">
+    <div className="p-4 sm:p-5 h-full">
       <h3 className="font-semibold text-foreground">{title}</h3>
       <p className="text-xs text-muted-foreground mb-4">{subtitle}</p>
       {children}

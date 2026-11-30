@@ -243,7 +243,7 @@ const AdminBusinesses = () => {
 };
 
 const IconBtn = ({ children, title, onClick, danger }: { children: React.ReactNode; title: string; onClick: () => void; danger?: boolean }) => (
-  <button title={title} onClick={onClick} className={`p-1.5 rounded-lg transition-colors ${danger ? "hover:bg-danger-soft text-danger" : "hover:bg-muted text-muted-foreground hover:text-foreground"}`}>
+  <button title={title} onClick={onClick} className={`min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-1.5 rounded-lg transition-colors ${danger ? "hover:bg-danger-soft text-danger" : "hover:bg-muted text-muted-foreground hover:text-foreground"}`}>
     {children}
   </button>
 );

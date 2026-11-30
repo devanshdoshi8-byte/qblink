@@ -197,8 +197,8 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
                     <td className="px-4 py-3 font-medium text-foreground">{format(new Date(s.session_date), "MMM d, yyyy")}</td>
                     <td className="px-4 py-3 text-muted-foreground">{queues[s.queue_id] || "—"}</td>
                     <td className="px-4 py-3 text-right">{s.total_joined}</td>
-                    <td className="px-4 py-3 text-right text-success font-medium flex items-center justify-end gap-1">
-                      <CheckCircle className="w-3.5 h-3.5" /> {s.total_served}
+                    <td className="px-4 py-3 text-right text-success font-medium">
+                      <span className="inline-flex items-center justify-end gap-1"><CheckCircle className="w-3.5 h-3.5" /> {s.total_served}</span>
                     </td>
                     <td className="px-4 py-3 text-right hidden sm:table-cell text-warning">{s.total_skipped}</td>
                     <td className="px-4 py-3 text-right text-danger">{s.total_no_show}</td>

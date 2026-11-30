@@ -498,7 +498,7 @@ const QueueManager = ({
 
       <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center flex-wrap gap-2 sm:gap-3">
             <h1 className="text-2xl md:text-3xl font-bold text-foreground">Queue Manager</h1>
             {/* Audio chime toggle & hotkeys hint */}
             <div className="flex items-center gap-1.5 bg-muted/60 rounded-full p-1 border border-border/80">
@@ -530,7 +530,7 @@ const QueueManager = ({
         </div>
 
         {selectedQueue && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             <span
               className={`text-xs px-3 py-1.5 rounded-full font-medium ${
                 selectedQueue.status === "active"
@@ -561,7 +561,7 @@ const QueueManager = ({
                     initial={{ opacity: 0, y: 6, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.96 }}
-                    className="absolute right-0 mt-2 w-56 rounded-2xl bg-card border border-border p-2 shadow-2xl z-50 backdrop-blur-xl"
+                    className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl bg-card border border-border p-2 shadow-2xl z-50 backdrop-blur-xl"
                   >
                     <a
                       href={displayUrl}
@@ -867,7 +867,7 @@ const QueueManager = ({
 
             <button
               onClick={stopQueue}
-              className="bg-danger-soft text-danger hover:bg-danger-soft px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 ml-auto"
+              className="bg-danger-soft text-danger hover:bg-danger-soft px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 sm:ml-auto"
             >
               <Trash2 className="w-4 h-4" /> Stop Queue
             </button>
@@ -891,7 +891,7 @@ const QueueManager = ({
                       {v.phone ? ` · ${v.phone}` : ""}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center flex-wrap gap-2">
                     <button
                       onClick={() => skipVisitor(v.id, v.token_number)}
                       className="bg-primary-foreground/15 hover:bg-primary-foreground/25 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
@@ -913,15 +913,15 @@ const QueueManager = ({
 
           {/* Waiting list with Instant Filter Search */}
           <div className="bg-card rounded-2xl card-shadow overflow-hidden mb-8">
-            <div className="px-6 py-4 border-b border-border flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
+            <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center flex-wrap gap-2 sm:gap-3">
                 <h2 className="font-bold text-foreground">Waiting List</h2>
                 <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">
                   {waiting.length} waiting
                 </span>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center flex-wrap gap-2 sm:gap-3">
                 {/* Search / Filter box */}
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
@@ -930,7 +930,7 @@ const QueueManager = ({
                     placeholder="Filter token or name…"
                     value={searchFilter}
                     onChange={(e) => setSearchFilter(e.target.value)}
-                    className="pl-8 pr-3 py-1.5 text-xs rounded-xl bg-muted/60 border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary w-44 sm:w-56"
+                    className="pl-8 pr-3 py-2 text-xs rounded-xl bg-muted/60 border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary w-full sm:w-56 min-h-[40px]"
                   />
                   {searchFilter && (
                     <button
@@ -969,8 +969,8 @@ const QueueManager = ({
             ) : (
               <div className="divide-y divide-border">
                 {filteredWaiting.map((v) => (
-                  <div key={v.id} className="px-6 py-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
-                    <div className="flex items-center gap-3">
+                  <div key={v.id} className="px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-black font-mono text-sm flex items-center justify-center">
                         #{v.token_number}
                       </div>
@@ -983,17 +983,17 @@ const QueueManager = ({
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center flex-wrap gap-2">
                       <button
                         onClick={() => skipVisitor(v.id, v.token_number)}
-                        className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                         title="Skip"
                       >
                         <SkipForward className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => removeVisitor(v.id, v.token_number)}
-                        className="p-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center p-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
                         title="Remove"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1076,7 +1076,7 @@ const QueueManager = ({
             onChange={(e) => setNewQueue({ ...newQueue, name: e.target.value })}
             className="input"
           />
-          <div className="flex items-center gap-3">
+          <div className="flex items-center flex-wrap gap-2 sm:gap-3">
             <label className="text-sm text-muted-foreground whitespace-nowrap">Est. service time (min):</label>
             <input
               type="number"

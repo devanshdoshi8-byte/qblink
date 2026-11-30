@@ -94,9 +94,9 @@ const AdminCustomers = () => {
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or email…"
             className="w-full pl-10 pr-4 py-2 rounded-xl bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {["All", "active", "inactive", "banned"].map(s => (
-            <button key={s} onClick={() => setFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${
+            <button key={s} onClick={() => setFilter(s)} className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${
               filter === s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             }`}>{s}</button>
           ))}

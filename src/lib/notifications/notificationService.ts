@@ -12,7 +12,7 @@
  */
 
 import { WebPushProvider, NotificationPermissionState } from "./providers/webPushProvider";
-import { WhatsAppAdapter, SMSAdapter, ExternalDispatchResult } from "./providers/externalAdapters";
+import { WhatsAppAdapter, ExternalDispatchResult } from "./providers/externalAdapters";
 
 export type NotificationChannel = "push" | "whatsapp" | "sms" | "in_app";
 
@@ -206,19 +206,7 @@ class NotificationService {
       if (res.success) channelsDispatched.push("whatsapp");
     }
 
-    // 3. SMS
-    if (enabledChannels.includes("sms") && (phone || preferences?.phone)) {
-      const targetPhone = (phone || preferences?.phone)!;
-      const res: ExternalDispatchResult = await SMSAdapter.send({
-        toPhone: targetPhone,
-        businessName,
-        queueName,
-        tokenNumber,
-        messageType: eventType as any,
-        bodyText: body,
-      });
-      if (res.success) channelsDispatched.push("sms");
-    }
+    // SMS is strictly restricted to OTP verification only (filtered above).
 
     // Mark as dispatched in session cache
     this.dispatchedCache.add(dedupKey);

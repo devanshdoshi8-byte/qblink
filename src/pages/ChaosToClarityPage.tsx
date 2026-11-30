@@ -20,7 +20,7 @@ export const ChaosToClarityPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-xl border border-border bg-card transition-colors"
+              className="inline-flex items-center gap-2 min-h-[40px] text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-xl border border-border bg-card transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to QBlink</span>

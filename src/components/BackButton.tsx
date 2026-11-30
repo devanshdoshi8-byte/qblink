@@ -33,7 +33,7 @@ export const BackButton = ({ to, className, label = "Back" }: BackButtonProps) =
       className={cn(
         "fixed top-4 left-4 z-50 inline-flex items-center gap-1 rounded-full",
         "bg-background/90 backdrop-blur border border-border shadow-sm",
-        "px-2.5 py-1.5 text-xs font-medium text-foreground",
+        "px-3 py-2 min-h-[44px] min-w-[44px] justify-center text-xs font-medium text-foreground",
         "hover:bg-background hover:shadow transition-all",
         "md:top-6 md:left-8 md:px-3 md:py-2 md:text-sm",
         className,

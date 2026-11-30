@@ -194,7 +194,7 @@ export const Hero = () => {
                     </div>
                     <div className="mt-1 flex items-baseline gap-1 font-display text-4xl font-bold text-[hsl(var(--brand-cream))]">
                       <span>#</span>
-                      <Counter value={liveServing} fontSize={36} places={[10, 1]} />
+                      <Counter value={liveServing} fontSize={36} minDigits={2} />
                     </div>
                   </div>
                   <div className="text-right">
