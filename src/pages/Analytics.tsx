@@ -190,17 +190,19 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
       </div>
 
       <div className="mb-6">
-        <AIInsights
-          insight="analytics"
-          mode="business"
-          businessId={businessId}
-          payload={{
-            avgWait: stats.avgWait,
-            total: stats.total,
-            served: stats.served,
-            range,
-          }}
-        />
+        {!loading && (
+          <AIInsights
+            insight="analytics"
+            mode="business"
+            businessId={businessId}
+            payload={{
+              avgWait: stats.avgWait,
+              total: stats.total,
+              served: stats.served,
+              range,
+            }}
+          />
+        )}
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4 mb-6">

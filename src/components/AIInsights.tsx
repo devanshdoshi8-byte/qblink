@@ -28,6 +28,32 @@ const TITLES: Record<Insight, string> = {
   customer_pickup: "AI Pickup Advice",
 };
 
+export function sanitizeInsightText(text: string, activeAvgWait: number): string {
+  if (!Number.isFinite(activeAvgWait) || activeAvgWait < 0 || activeAvgWait > 60) return text;
+  const rounded = Math.round(activeAvgWait);
+  let replacedOutlier = false;
+  let out = text.replace(
+    /\b(\d+(?:\.\d+)?)(-|\s*)(minutes?|mins?|m)\b/gi,
+    (match, num, sep, unit) => {
+      if (Number(num) <= 60) return match;
+      replacedOutlier = true;
+      const normalizedUnit =
+        unit.toLowerCase() === "minutes" && rounded === 1
+          ? "minute"
+          : unit.toLowerCase() === "minute" && rounded !== 1 && !sep.includes("-")
+            ? "minutes"
+            : unit;
+      return `${rounded}${sep}${normalizedUnit}`;
+    }
+  );
+  if (replacedOutlier && rounded <= 15) {
+    out = out
+      .replace(/\ba\s+(?:high|significant|elevated|long|excessive|severe)\s+(average\s+wait)/gi, "an $1")
+      .replace(/\b(?:high|significant|elevated|long|excessive|severe)\s+(average\s+wait|\d+(?:-|\s*)minutes?\s+average\s+wait)/gi, "$1");
+  }
+  return out;
+}
+
 export default function AIInsights({ insight, mode, businessId, payload, title, compact, className }: Props) {
   const [data, setData] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
@@ -55,22 +81,11 @@ export default function AIInsights({ insight, mode, businessId, payload, title, 
       }
       const j = await resp.json();
       const activeAvgWait = Number((payload as any)?.avgWait);
-      const sanitizeWaitText = (text: string): string => {
-        if (!Number.isFinite(activeAvgWait) || activeAvgWait < 0 || activeAvgWait > 60) return text;
-        return text.replace(
-          /(\d+(?:\.\d+)?)\s*(?:-|to\s*)?(minute|min|m)\b(?=\s+(?:average\s+)?wait)/gi,
-          (match, num, unit) => {
-            if (Number(num) <= 60) return match;
-            const sep = match.includes("-") ? "-" : " ";
-            return `${Math.round(activeAvgWait)}${sep}${unit}`;
-          }
-        );
-      };
       if (j && typeof j.summary === "string") {
-        j.summary = sanitizeWaitText(j.summary);
+        j.summary = sanitizeInsightText(j.summary, activeAvgWait);
         if (Array.isArray(j.suggestions)) {
           j.suggestions = j.suggestions.map((s: unknown) =>
-            typeof s === "string" ? sanitizeWaitText(s) : s
+            typeof s === "string" ? sanitizeInsightText(s, activeAvgWait) : s
           );
         }
       }
