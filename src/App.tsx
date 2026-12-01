@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { ThemeInitModal } from "@/components/ThemeInitModal";
+import ErrorBoundary from "./components/ErrorBoundary";
 import BackButton from "./components/BackButton";
 import ActiveTokenBanner from "./components/ActiveTokenBanner";
 import InstallAppPrompt from "./components/InstallAppPrompt";
@@ -110,6 +111,7 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
+          <ErrorBoundary>
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <GlobalBackButton />
             <ActiveTokenBanner />
@@ -175,6 +177,7 @@ const App = () => (
             </Routes>
             </Suspense>
           </BrowserRouter>
+          </ErrorBoundary>
         </TooltipProvider>
       </AuthProvider>
     </ThemeProvider>
