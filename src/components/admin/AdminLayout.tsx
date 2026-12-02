@@ -9,6 +9,7 @@ import {
 import logo from "@/assets/qblink-logo.png";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import OfflineBanner from "@/components/OfflineBanner";
+import { ResponsiveLayout } from "@/components/layout/ResponsiveShell";
 
 type NavItem = { to: string; label: string; icon: any; end?: boolean; highlight?: boolean };
 type NavGroup = { label: string; items: NavItem[] };
@@ -74,10 +75,51 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  return (
-    <div className="min-h-screen soft-bg flex w-full">
-      {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-64 shrink-0 flex-col bg-card border-r border-border p-4 sticky top-0 h-screen">
+  const mobileLayout = (
+    <div className="min-h-dvh soft-bg flex flex-col w-full" data-layout="mobile">
+      <div className="fixed top-0 inset-x-0 z-40 bg-card border-b border-border">
+        <div className="flex items-center justify-between px-4 h-14">
+          <Link to="/" className="flex items-center gap-2">
+            <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain" />
+            <span className="font-bold text-foreground text-sm">Qblink Admin</span>
+          </Link>
+          <button
+            onClick={() => setMobileOpen(o => !o)}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-muted"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+        {mobileOpen && (
+          <div className="border-t border-border px-3 py-3 flex flex-col gap-1 max-h-[75dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <GroupedNav location={location} onNavigate={() => setMobileOpen(false)} />
+            <button onClick={signOut} className="min-h-[44px] flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm text-muted-foreground hover:bg-muted">
+              <LogOut className="w-4 h-4" /> Sign Out
+            </button>
+          </div>
+        )}
+      </div>
+
+      <main className="flex-1 min-w-0 pt-16 px-3.5 pb-24 overflow-x-hidden">
+        <OfflineBanner />
+        {children}
+      </main>
+      <MobileBottomNav
+        items={[
+          { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
+          { to: "/admin/businesses", label: "Businesses", icon: Building2 },
+          { to: "/admin/content", label: "Content", icon: FileText },
+          { to: "/admin/support", label: "Support", icon: MessageSquare },
+          { to: "/admin/system", label: "System", icon: Settings },
+        ]}
+      />
+    </div>
+  );
+
+  const desktopLayout = (
+    <div className="min-h-screen soft-bg flex w-full" data-layout="desktop">
+      <aside className="flex w-64 shrink-0 flex-col bg-card border-r border-border p-4 sticky top-0 h-screen">
         <Link to="/" className="flex items-center gap-2 mb-6 px-2">
           <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain" />
           <span className="font-bold text-foreground">Qblink</span>
@@ -103,46 +145,14 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
         </button>
       </aside>
 
-      {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 inset-x-0 z-40 bg-card border-b border-border">
-        <div className="flex items-center justify-between px-4 h-14">
-          <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain" />
-            <span className="font-bold text-foreground text-sm">Qblink Admin</span>
-          </Link>
-          <button
-            onClick={() => setMobileOpen(o => !o)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-muted"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-        {mobileOpen && (
-          <div className="border-t border-border px-3 py-3 flex flex-col gap-1 max-h-[75dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <GroupedNav location={location} onNavigate={() => setMobileOpen(false)} />
-            <button onClick={signOut} className="min-h-[44px] flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm text-muted-foreground hover:bg-muted">
-              <LogOut className="w-4 h-4" /> Sign Out
-            </button>
-          </div>
-        )}
-      </div>
-
-      <main className="flex-1 min-w-0 pt-16 md:pt-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 overflow-x-hidden">
+      <main className="flex-1 min-w-0 p-6 lg:p-8 overflow-x-hidden">
         <OfflineBanner />
         {children}
       </main>
-      <MobileBottomNav
-        items={[
-          { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
-          { to: "/admin/businesses", label: "Businesses", icon: Building2 },
-          { to: "/admin/content", label: "Content", icon: FileText },
-          { to: "/admin/support", label: "Support", icon: MessageSquare },
-          { to: "/admin/system", label: "System", icon: Settings },
-        ]}
-      />
     </div>
   );
+
+  return <ResponsiveLayout mobile={mobileLayout} desktop={desktopLayout} />;
 };
 
 const GroupedNav = ({ location, onNavigate }: { location: ReturnType<typeof useLocation>; onNavigate?: () => void }) => {

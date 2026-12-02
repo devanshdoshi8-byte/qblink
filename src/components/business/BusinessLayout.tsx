@@ -13,6 +13,7 @@ import MobileBottomNav from "@/components/MobileBottomNav";
 import OfflineBanner from "@/components/OfflineBanner";
 import BusinessPageContainer from "@/components/business/BusinessPageContainer";
 import OverflowWarning from "@/components/business/OverflowWarning";
+import { ResponsiveLayout } from "@/components/layout/ResponsiveShell";
 
 interface Business {
   id: string;
@@ -80,10 +81,54 @@ const BusinessLayout = ({ children }: Props) => {
     ? [BASE_NAV[0], ...PICKUP_NAV, ...BASE_NAV.slice(1)]
     : BASE_NAV;
 
-  return (
-    <div className="min-h-screen soft-bg flex">
-      {/* Sidebar */}
-      <aside className="hidden md:flex w-64 shrink-0 flex-col bg-card border-r border-border p-4 sticky top-0 h-screen">
+  const mobileLayout = (
+    <div className="min-h-dvh soft-bg flex flex-col" data-layout="mobile">
+      <div className="fixed top-0 inset-x-0 z-40 bg-card border-b border-border">
+        <div className="flex items-center justify-between gap-2 px-4 h-14">
+          <Link to="/" className="flex items-center gap-2 min-w-0">
+            <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain shrink-0" />
+            <span className="font-bold text-foreground text-sm truncate">{business.name}</span>
+          </Link>
+          <button
+            onClick={signOut}
+            aria-label="Sign out"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-muted transition-colors"
+          >
+            <LogOut className="w-4 h-4 text-muted-foreground" />
+          </button>
+        </div>
+        <div className="flex overflow-x-auto px-2 pb-2 gap-1.5">
+          {NAV.map(item => {
+            const Icon = item.icon;
+            const active = location.pathname === item.to;
+            return (
+              <NavLink key={item.to} to={item.to} end className={`shrink-0 min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
+                active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+              }`}>
+                <Icon className="w-3.5 h-3.5" /> {item.label}
+              </NavLink>
+            );
+          })}
+        </div>
+      </div>
+
+      <main className="flex-1 min-w-0 pt-[7.25rem] px-3.5 pb-24 overflow-x-hidden">
+        <BusinessPageContainer>
+          <OfflineBanner />
+          {children(business)}
+        </BusinessPageContainer>
+      </main>
+      <AIAssistant mode="business" businessId={business.id} />
+      <OverflowWarning />
+      <MobileBottomNav
+        items={NAV.slice(0, 5).map(({ to, label, icon }) => ({ to, label, icon, end: true }))}
+      />
+    </div>
+  );
+
+  const desktopLayout = (
+    <div className="min-h-screen soft-bg flex" data-layout="desktop">
+      <aside className="flex w-64 shrink-0 flex-col bg-card border-r border-border p-4 sticky top-0 h-screen">
         <Link to="/" className="flex items-center gap-2 mb-6 px-2">
           <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain" />
           <span className="font-bold text-foreground">Qblink</span>
@@ -123,37 +168,7 @@ const BusinessLayout = ({ children }: Props) => {
         </button>
       </aside>
 
-      {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 inset-x-0 z-40 bg-card border-b border-border">
-        <div className="flex items-center justify-between gap-2 px-4 h-14">
-          <Link to="/" className="flex items-center gap-2 min-w-0">
-            <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain shrink-0" />
-            <span className="font-bold text-foreground text-sm truncate">{business.name}</span>
-          </Link>
-          <button
-            onClick={signOut}
-            aria-label="Sign out"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-muted transition-colors"
-          >
-            <LogOut className="w-4 h-4 text-muted-foreground" />
-          </button>
-        </div>
-        <div className="flex overflow-x-auto px-2 pb-2 gap-1.5">
-          {NAV.map(item => {
-            const Icon = item.icon;
-            const active = location.pathname === item.to;
-            return (
-              <NavLink key={item.to} to={item.to} end className={`shrink-0 min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
-                active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-              }`}>
-                <Icon className="w-3.5 h-3.5" /> {item.label}
-              </NavLink>
-            );
-          })}
-        </div>
-      </div>
-
-      <main className="flex-1 min-w-0 pt-[7.25rem] md:pt-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 overflow-x-hidden">
+      <main className="flex-1 min-w-0 p-6 lg:p-8 overflow-x-hidden">
         <BusinessPageContainer>
           <OfflineBanner />
           {children(business)}
@@ -161,11 +176,10 @@ const BusinessLayout = ({ children }: Props) => {
       </main>
       <AIAssistant mode="business" businessId={business.id} />
       <OverflowWarning />
-      <MobileBottomNav
-        items={NAV.slice(0, 5).map(({ to, label, icon }) => ({ to, label, icon, end: true }))}
-      />
     </div>
   );
+
+  return <ResponsiveLayout mobile={mobileLayout} desktop={desktopLayout} />;
 };
 
 export default BusinessLayout;

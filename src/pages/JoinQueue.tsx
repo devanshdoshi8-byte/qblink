@@ -43,6 +43,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { logEngagement } from "@/lib/receptionImpact";
 import { resumePausedQueue } from "@/lib/resumePausedQueue";
+import { useLayoutMode } from "@/components/layout/ResponsiveShell";
 
 interface QueueInfo {
   id: string;
@@ -69,6 +70,8 @@ interface BusinessFlags {
 
 const JoinQueue = () => {
   const { theme } = useTheme();
+  const layoutMode = useLayoutMode();
+  const isMobileLayout = layoutMode === "mobile";
   const { queueId } = useParams<{ queueId: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -1038,7 +1041,14 @@ const JoinQueue = () => {
   );
 
   return (
-    <div className="min-h-dvh bg-background flex items-center justify-center px-4 pt-6 pb-24 sm:py-8">
+    <div
+      className={
+        isMobileLayout
+          ? "min-h-dvh bg-background flex items-start justify-center px-3.5 pt-5 pb-24"
+          : "min-h-screen bg-background flex items-center justify-center px-6 py-10"
+      }
+      data-layout={layoutMode}
+    >
       <SEO
         title={`Join ${queue.name} — Qblink`}
         description={`Join the live queue for ${queue.name}. Track your spot and wait time from your phone.`}
