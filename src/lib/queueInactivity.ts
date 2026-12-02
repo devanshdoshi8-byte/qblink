@@ -82,68 +82,111 @@ export function getLastQueueActivityMs(
 }
 
 /**
- * Inactivity auto-pause has been disabled; queues stay in their current state
- * until staff changes them.
+ * Returns true if an active queue has had no activity for more than 60 minutes.
  */
 export function isQueueInactiveForPause(
-  _queue: ActivityQueueLike | null | undefined,
-  _visitors: ActivityVisitorLike[] = [],
-  _nowMs: number = Date.now(),
-  _thresholdMs: number = INACTIVITY_PAUSE_MS
+  queue: ActivityQueueLike | null | undefined,
+  visitors: ActivityVisitorLike[] = [],
+  nowMs: number = Date.now(),
+  thresholdMs: number = INACTIVITY_PAUSE_MS
 ): boolean {
-  return false;
+  if (!queue || queue.status !== "active") return false;
+  const lastMs = getLastQueueActivityMs(queue, visitors);
+  if (lastMs === null) return false;
+  return nowMs - lastMs > thresholdMs;
 }
 
 /**
- * Avg wait time is never cancelled or voided by inactivity.
+ * Average wait data should be cancelled whenever a queue is paused, closed,
+ * or has been inactive for more than 60 minutes.
  */
 export function shouldCancelAvgWait(
-  _queue: ActivityQueueLike | null | undefined,
-  _visitors: ActivityVisitorLike[] = [],
-  _nowMs: number = Date.now(),
-  _thresholdMs: number = INACTIVITY_PAUSE_MS
+  queue: ActivityQueueLike | null | undefined,
+  visitors: ActivityVisitorLike[] = [],
+  nowMs: number = Date.now(),
+  thresholdMs: number = INACTIVITY_PAUSE_MS
 ): boolean {
-  return false;
+  if (!queue) return false;
+  if (queue.status === "paused" || queue.status === "closed") return true;
+  return isQueueInactiveForPause(queue, visitors, nowMs, thresholdMs);
 }
 
 /**
- * Returns all rows unchanged without voiding pre-inactivity rows.
+ * Voids visitor records that occurred before any >60-minute inactivity gap,
+ * returning only rows belonging to the current active session.
  */
 export function filterRowsAfterInactivityGap<T extends ActivityVisitorLike>(
   rows: T[],
-  _queue?: ActivityQueueLike | null,
-  _nowMs: number = Date.now(),
-  _thresholdMs: number = INACTIVITY_PAUSE_MS
+  queue?: ActivityQueueLike | null,
+  nowMs: number = Date.now(),
+  thresholdMs: number = INACTIVITY_PAUSE_MS
 ): T[] {
-  return rows;
+  if (!rows.length) return [];
+  if (shouldCancelAvgWait(queue, rows, nowMs, thresholdMs)) return [];
+
+  const withTime = rows
+    .map((row) => {
+      const ts =
+        parseTimestampMs(row.served_at) ??
+        parseTimestampMs(row.called_at) ??
+        parseTimestampMs(row.joined_at) ??
+        0;
+      return { row, ts };
+    })
+    .sort((a, b) => b.ts - a.ts);
+
+  // If even the newest row is older than thresholdMs (e.g., queue reactivated on QR scan),
+  // void all previous pre-inactivity rows.
+  if (withTime[0].ts > 0 && nowMs - withTime[0].ts > thresholdMs) {
+    return [];
+  }
+
+  const kept: T[] = [withTime[0].row];
+  for (let i = 1; i < withTime.length; i++) {
+    const newerTs = withTime[i - 1].ts;
+    const olderTs = withTime[i].ts;
+    if (newerTs > 0 && olderTs > 0 && newerTs - olderTs > thresholdMs) {
+      break;
+    }
+    kept.push(withTime[i].row);
+  }
+  return kept;
 }
 
 /**
- * Computes a single consistent average wait time (in minutes) for served visitors.
+ * Computes average wait time in minutes for served visitors.
+ * When `queue` is provided (live queue view), voids pre-inactivity rows and
+ * paused/closed queues. When `queue` is omitted (historical/analytics view),
+ * counts all normal served rows while excluding >maxWaitMinutes outliers.
  */
 export function computeActiveAvgWaitMinutes(
   rows: ActivityVisitorLike[],
   maxWaitMinutes: number = DEFAULT_INACTIVITY_MINUTES,
-  _queue?: ActivityQueueLike | null,
-  _nowMs: number = Date.now()
+  queue?: ActivityQueueLike | null,
+  nowMs: number = Date.now()
 ): number {
-  const waits = getActiveWaitMinutes(rows, maxWaitMinutes);
+  const waits = getActiveWaitMinutes(rows, maxWaitMinutes, queue, nowMs);
   return waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0;
 }
 
 /**
  * Returns individual wait durations (in minutes) for served visitors,
  * excluding negative values and durations exceeding maxWaitMinutes.
+ * When `queue` is provided, also voids rows prior to a >60m inactivity gap.
  */
 export function getActiveWaitMinutes(
   rows: ActivityVisitorLike[],
   maxWaitMinutes: number = DEFAULT_INACTIVITY_MINUTES,
-  _queue?: ActivityQueueLike | null,
-  _nowMs: number = Date.now()
+  queue?: ActivityQueueLike | null,
+  nowMs: number = Date.now()
 ): number[] {
   if (!rows.length) return [];
+  const thresholdMs = maxWaitMinutes * 60 * 1000;
+  const activeRows = queue
+    ? filterRowsAfterInactivityGap(rows, queue, nowMs, thresholdMs)
+    : rows;
 
-  return rows
+  return activeRows
     .filter((v) => v.status === "served" && v.served_at && v.joined_at)
     .map((v) => {
       const joined = parseTimestampMs(v.joined_at);

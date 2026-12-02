@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import { MagicBento } from "@/components/reactbits";
-import { getActiveWaitMinutes } from "@/lib/queueInactivity";
+import {
+  DEFAULT_INACTIVITY_MINUTES,
+  clampInactivityMinutes,
+  getActiveWaitMinutes,
+  readStoredInactivityMinutes,
+} from "@/lib/queueInactivity";
 import { Calendar, Users, CheckCircle, Clock, TrendingUp, AlertCircle, History as HistoryIcon } from "lucide-react";
 import { format } from "date-fns";
 import EmptyState from "@/components/EmptyState";
@@ -37,15 +42,26 @@ const QueueHistory = () => (
 const HistoryContent = ({ businessId }: { businessId: string }) => {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionVisitors, setSessionVisitors] = useState<SessionVisitor[]>([]);
+  const [inactivityMinutes, setInactivityMinutes] = useState<number>(() =>
+    readStoredInactivityMinutes(businessId)
+  );
   const [queues, setQueues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      const [{ data: qs }, { data: ss }] = await Promise.all([
+      const [{ data: biz }, { data: qs }, { data: ss }] = await Promise.all([
+        supabase.from("businesses").select("default_settings").eq("id", businessId).maybeSingle(),
         supabase.from("queues").select("id, name").eq("business_id", businessId),
         supabase.from("queue_sessions").select("*").eq("business_id", businessId).order("ended_at", { ascending: false }).limit(180),
       ]);
+      const ds = (biz as any)?.default_settings;
+      const limitMins = clampInactivityMinutes(
+        ds?.inactivity_pause_minutes != null && Number.isFinite(Number(ds.inactivity_pause_minutes))
+          ? Number(ds.inactivity_pause_minutes)
+          : readStoredInactivityMinutes(businessId)
+      );
+      setInactivityMinutes(limitMins);
 
       const qIds = (qs || []).map((q) => q.id);
       if (qIds.length > 0) {
@@ -74,13 +90,14 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
   const getSessionActiveStats = (s: Session): { avg: number | null; sum: number; count: number } => {
     const rows = visitorsBySession[s.id];
     if (rows && rows.length > 0) {
-      const waits = getActiveWaitMinutes(rows);
+      const waits = getActiveWaitMinutes(rows, inactivityMinutes);
       if (waits.length === 0) return { avg: null, sum: 0, count: 0 };
       const sum = waits.reduce((a, b) => a + b, 0);
       return { avg: Math.round(sum / waits.length), sum, count: waits.length };
     }
     const raw = Number(s.avg_wait_minutes);
-    if (!Number.isFinite(raw) || raw <= 0 || raw > 60) {
+    const maxAllowed = Math.min(DEFAULT_INACTIVITY_MINUTES, inactivityMinutes);
+    if (!Number.isFinite(raw) || raw <= 0 || raw > maxAllowed) {
       return { avg: null, sum: 0, count: 0 };
     }
     const count = s.total_served || 1;

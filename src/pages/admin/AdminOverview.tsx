@@ -6,6 +6,7 @@ import BorderGlow from "@/components/reactbits/BorderGlow";
 import {
   computeActiveAvgWaitMinutes,
   getActiveWaitMinutes,
+  isQueueInactiveForPause,
 } from "@/lib/queueInactivity";
 import { CHART_COLORS, CHART_SERIES } from "@/lib/chartPalette";
 import AdminOnboardingChecklist from "@/components/admin/AdminOnboardingChecklist";
@@ -75,7 +76,20 @@ const AdminOverview = () => {
     const queueBiz = new Map(qs.map(q => [q.id, q.business_id]));
     const queueName = new Map(qs.map(q => [q.id, q.name]));
 
-    const active = qs.filter(q => q.status === "active").length;
+    const nowMs = Date.now();
+    const staleIds: string[] = [];
+    const normalizedQueues = qs.map((q) => {
+      const qRows = vToday.filter((v) => v.queue_id === q.id);
+      const inactive = isQueueInactiveForPause(q, qRows, nowMs);
+      if (inactive) staleIds.push(q.id);
+      return { ...q, status: inactive ? "paused" : q.status };
+    });
+
+    if (staleIds.length > 0) {
+      supabase.from("queues").update({ status: "paused" }).in("id", staleIds).then(() => {});
+    }
+
+    const active = normalizedQueues.filter(q => q.status === "active").length;
     const served = vToday.filter(v => v.status === "served").length;
     const total = vToday.length;
     const dropped = vToday.filter(v => v.status === "skipped" || v.status === "removed" || v.status === "no_show").length;

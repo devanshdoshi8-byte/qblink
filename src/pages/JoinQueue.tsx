@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { logEngagement } from "@/lib/receptionImpact";
+import { resumePausedQueue } from "@/lib/resumePausedQueue";
 
 interface QueueInfo {
   id: string;
@@ -163,6 +164,7 @@ const JoinQueue = () => {
   const fromQR = searchParams.get("src") === "qr";
   const hasLocalToken = !isDemo && !!queueId && !!getActiveTokenForQueue(queueId);
   const [restoring, setRestoring] = useState(() => fromQR && (!!user || hasLocalToken));
+  const autoResumedRef = useRef<string | null>(null);
 
   // Shared read-only intel layer (one fetch + one realtime channel for all
   // the presentation enhancements below). Never used for queue calculations.
@@ -534,15 +536,23 @@ const JoinQueue = () => {
       setLoading(false);
       return;
     }
-    setQueue(data);
-    setNowServingToken(typeof data.current_token === "number" && data.current_token > 0 ? data.current_token : null);
+    let queueData = data;
+    if (queueData.status === "paused" && autoResumedRef.current !== queueData.id) {
+      autoResumedRef.current = queueData.id;
+      const resumed = await resumePausedQueue(queueData.id);
+      if (resumed) {
+        queueData = { ...queueData, status: "active" };
+      }
+    }
+    setQueue(queueData);
+    setNowServingToken(typeof queueData.current_token === "number" && queueData.current_token > 0 ? queueData.current_token : null);
     setLoading(false);
-    if ((data as any)?.business_id) {
-      logEngagement((data as any).business_id, data.id, "page_view", null, 60000);
+    if ((queueData as any)?.business_id) {
+      logEngagement((queueData as any).business_id, queueData.id, "page_view", null, 60000);
       const { data: biz } = await supabase
         .from("businesses")
         .select("remote_joining_enabled, show_live_queue_info, address, operating_hours")
-        .eq("id", (data as any).business_id)
+        .eq("id", (queueData as any).business_id)
         .maybeSingle();
       if (biz) {
         setBizFlags({
@@ -727,12 +737,8 @@ const JoinQueue = () => {
     }
 
     if (!isDemo && queue.status === "paused") {
-      const { error: resumeErr } = await supabase
-        .from("queues")
-        .update({ status: "active", updated_at: new Date().toISOString() })
-        .eq("id", queue.id)
-        .eq("status", "paused");
-      if (!resumeErr) {
+      const resumed = await resumePausedQueue(queue.id);
+      if (resumed) {
         setQueue((prev) => (prev ? { ...prev, status: "active" } : prev));
       }
     }
@@ -760,11 +766,8 @@ const JoinQueue = () => {
     if (error || !data || (Array.isArray(data) && data.length === 0)) {
       const raw = (error?.message || "").toLowerCase();
       if (raw.includes("not active") || raw.includes("paused")) {
-        const { error: resumeErr } = await supabase
-          .from("queues")
-          .update({ status: "active", updated_at: new Date().toISOString() })
-          .eq("id", queue.id);
-        if (!resumeErr) {
+        const resumed = await resumePausedQueue(queue.id);
+        if (resumed) {
           setQueue((prev) => (prev ? { ...prev, status: "active" } : prev));
           const retry = isRestaurant
             ? await (supabase as any).rpc("join_restaurant_queue", {
@@ -992,8 +995,8 @@ const JoinQueue = () => {
     };
   };
 
-  // Do not silently auto-resume a paused queue merely on page view when RLS denies it;
-  // staff can resume from Dashboard or Admin, and eligible callers resume on join.
+  // Paused queues are automatically resumed once when the customer opens /join/:queueId
+  // via QR scan (via the resume_paused_queue RPC); closed queues stay closed.
 
   if (loading) return (
     <div className="min-h-screen bg-background flex items-center justify-center">

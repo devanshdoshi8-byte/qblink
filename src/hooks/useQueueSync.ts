@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { computeActiveAvgWaitMinutes } from "@/lib/queueInactivity";
+import {
+  computeActiveAvgWaitMinutes,
+  DEFAULT_INACTIVITY_MINUTES,
+  getInactivityThresholdMs,
+  readStoredInactivityMinutes,
+  shouldCancelAvgWait,
+} from "@/lib/queueInactivity";
 
 export interface SyncedQueue {
   id: string;
@@ -65,18 +71,34 @@ interface UseQueueSyncOptions {
 
 const emptyStats: QueueStats = { waiting: 0, called: 0, served: 0, skipped: 0, removed: 0, avgWait: 0 };
 
+const avgWaitFromDetails = (
+  rows: DetailQueueVisitor[],
+  queue?: SyncedQueue,
+  thresholdMs?: number
+) =>
+  computeActiveAvgWaitMinutes(
+    rows,
+    Math.round((thresholdMs ?? DEFAULT_INACTIVITY_MINUTES * 60000) / 60000),
+    queue
+  );
+
 const buildStats = (
   publicRows: PublicQueueVisitor[],
-  detailRows: DetailQueueVisitor[]
+  detailRows: DetailQueueVisitor[],
+  queue?: SyncedQueue,
+  thresholdMs?: number
 ): QueueStats => {
   const rows = detailRows.length ? detailRows : publicRows;
+  const cancelAvgWait = shouldCancelAvgWait(queue, detailRows, Date.now(), thresholdMs);
   return {
     waiting: publicRows.filter((v) => v.status === "waiting").length,
     called: rows.filter((v) => v.status === "called").length,
     served: rows.filter((v) => v.status === "served").length,
     skipped: rows.filter((v) => v.status === "skipped").length,
     removed: rows.filter((v) => v.status === "removed").length,
-    avgWait: detailRows.length ? computeActiveAvgWaitMinutes(detailRows) : 0,
+    avgWait: !cancelAvgWait && detailRows.length
+      ? avgWaitFromDetails(detailRows, queue, thresholdMs)
+      : 0,
   };
 };
 
@@ -229,10 +251,13 @@ export const useQueueSync = ({
     queues.forEach((queue) => {
       const pub = publicVisitors.filter((v) => v.queue_id === queue.id);
       const det = detailVisitors.filter((v) => v.queue_id === queue.id);
-      map[queue.id] = buildStats(pub, det);
+      const thresholdMs = getInactivityThresholdMs(
+        readStoredInactivityMinutes(queue.business_id || businessId)
+      );
+      map[queue.id] = buildStats(pub, det, queue, thresholdMs);
     });
     return map;
-  }, [detailVisitors, publicVisitors, queues]);
+  }, [businessId, detailVisitors, publicVisitors, queues]);
 
   const getQueueStats = useCallback((id?: string | null) => (id ? statsByQueue[id] || emptyStats : emptyStats), [statsByQueue]);
   const getPublicVisitors = useCallback((id?: string | null) => (id ? publicVisitors.filter((v) => v.queue_id === id) : []), [publicVisitors]);
