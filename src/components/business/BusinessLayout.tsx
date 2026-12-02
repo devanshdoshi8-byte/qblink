@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
+import { getChosenPortalRole } from "@/lib/auth/authService";
 import { Users, BarChart3, Ticket, Settings, LogOut, UtensilsCrossed, BookOpen, History, Activity, Sparkles } from "lucide-react";
 import { SkeletonAppShell } from "@/components/skeletons/DashboardSkeletons";
 import logo from "@/assets/qblink-logo.png";
@@ -48,7 +49,9 @@ const BusinessLayout = ({ children }: Props) => {
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth/signin");
-    if (!roleLoading && user && role === "customer") navigate("/customer-dashboard");
+    if (!roleLoading && user && role === "customer" && getChosenPortalRole() !== "business") {
+      navigate("/customer-dashboard");
+    }
   }, [user, role, authLoading, roleLoading, navigate]);
 
   useEffect(() => {

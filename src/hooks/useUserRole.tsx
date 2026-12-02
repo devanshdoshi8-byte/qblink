@@ -39,6 +39,13 @@ export const useUserRole = () => {
         return;
       }
 
+      // Skip auto-provisioning while user is on the Google role-chooser screen
+      if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("choose") === "1") {
+        setRole(null);
+        setLoading(false);
+        return;
+      }
+
       // Provision role/profile for first-time Google OAuth sign-ins
       await ensureRoleAndProfile();
       const { data: provisioned } = await supabase

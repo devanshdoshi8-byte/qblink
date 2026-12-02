@@ -8,6 +8,32 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export type AuthRole = "customer" | "business";
+export type PortalRole = AuthRole | "admin";
+
+const ADMIN_GOOGLE_EMAILS = new Set([
+  "vihaan9820@gmail.com",
+  "devanshdoshi8@gmail.com",
+]);
+
+export function isAllowedGoogleAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return ADMIN_GOOGLE_EMAILS.has(email.trim().toLowerCase());
+}
+
+export function getChosenPortalRole(): PortalRole | null {
+  try {
+    const v = sessionStorage.getItem("qblink.chosenRole");
+    if (v === "customer" || v === "business" || v === "admin") return v;
+  } catch { /* ignore */ }
+  return null;
+}
+
+export function setChosenPortalRole(role: PortalRole | null): void {
+  try {
+    if (role) sessionStorage.setItem("qblink.chosenRole", role);
+    else sessionStorage.removeItem("qblink.chosenRole");
+  } catch { /* ignore */ }
+}
 
 /**
  * Direct Supabase Google OAuth sign-in.
@@ -34,19 +60,41 @@ export async function signInWithGoogle(role: AuthRole, redirectPath?: string): P
 }
 
 /**
+ * Google OAuth sign-in that returns to /auth/signin?choose=1 so the user can
+ * pick Customer, Business, or (for allowlisted emails) Admin.
+ */
+export async function signInWithGoogleChooser(nextPath?: string): Promise<void> {
+  setChosenPortalRole(null);
+  const params = new URLSearchParams({ choose: "1" });
+  if (nextPath) params.set("next", nextPath);
+  const redirectTo = `${window.location.origin}/auth/signin?${params.toString()}`;
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+    },
+  });
+
+  if (error) throw error;
+}
+
+/**
  * Idempotently provision the user_roles / customer_profiles rows for the
  * currently signed-in user. Safe to call after any successful sign-in.
  */
-export async function ensureRoleAndProfile(): Promise<void> {
+export async function ensureRoleAndProfile(explicitRole?: AuthRole): Promise<void> {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user) return;
 
-  let role: AuthRole = "customer";
-  try {
-    const stored = sessionStorage.getItem("qblink.pendingRole");
-    if (stored === "business" || stored === "customer") role = stored;
-  } catch { /* ignore */ }
+  let role: AuthRole = explicitRole ?? "customer";
+  if (!explicitRole) {
+    try {
+      const stored = sessionStorage.getItem("qblink.pendingRole");
+      if (stored === "business" || stored === "customer") role = stored;
+    } catch { /* ignore */ }
+  }
 
   const { data: existing } = await supabase
     .from("user_roles")

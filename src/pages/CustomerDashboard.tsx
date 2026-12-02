@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
+import { getChosenPortalRole } from "@/lib/auth/authService";
 import { Search, Star, Users, LogOut, MapPin, ArrowLeft, ArrowRight, UtensilsCrossed, X, Clock, Zap, Ticket } from "lucide-react";
 import { SkeletonCardGrid, SkeletonStatGrid, SkeletonPageHeader } from "@/components/skeletons/DashboardSkeletons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,7 +84,9 @@ const CustomerDashboard = () => {
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth/signin");
-    if (!roleLoading && user && role === "business") navigate("/dashboard");
+    if (!roleLoading && user && role === "business" && getChosenPortalRole() !== "customer") {
+      navigate("/dashboard");
+    }
   }, [user, role, authLoading, roleLoading, navigate]);
 
   useEffect(() => {

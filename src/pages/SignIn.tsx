@@ -5,13 +5,19 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { Mail, Lock, Phone, AlertCircle } from "lucide-react";
+import { Mail, Lock, Phone, AlertCircle, Users, Building2, ShieldCheck, ArrowRight, Loader2 } from "lucide-react";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import { QBlinkWordmark } from "@/components/qb/QBlinkWordmark";
 import SEO from "@/components/SEO";
 import { COUNTRY_CODES, normalizePhone, phoneToEmail, isValidPhone } from "@/lib/phoneAuth";
 import { GoogleButton, AuthDivider } from "@/components/auth/GooglePickerModal";
-import { signInWithGoogle } from "@/lib/auth/authService";
+import {
+  signInWithGoogleChooser,
+  ensureRoleAndProfile,
+  isAllowedGoogleAdminEmail,
+  setChosenPortalRole,
+  type PortalRole,
+} from "@/lib/auth/authService";
 
 const SignIn = () => {
   const [mode, setMode] = useState<"phone" | "email">("phone");
@@ -29,11 +35,14 @@ const SignIn = () => {
   const { isAdmin, loading: adminLoading } = useIsAdmin();
 
   const nextUrl = searchParams.get("next");
+  const isChoosingRole = searchParams.get("choose") === "1";
   const roleParam = searchParams.get("role") === "business" ? "business" : "customer";
   const safeNext = nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : null;
   const signupHref = safeNext ? `/auth/customer?next=${encodeURIComponent(safeNext)}` : roleParam === "business" ? "/auth/business" : "/auth";
+  const [choosingBusy, setChoosingBusy] = useState<PortalRole | null>(null);
 
   useEffect(() => {
+    if (isChoosingRole) return;
     if (user && !authLoading && !roleLoading && !adminLoading) {
       if (safeNext) {
         navigate(safeNext);
@@ -50,19 +59,60 @@ const SignIn = () => {
         navigate("/auth");
       }
     }
-  }, [user, role, authLoading, roleLoading, adminLoading, isAdmin, navigate, safeNext]);
+  }, [user, role, authLoading, roleLoading, adminLoading, isAdmin, isChoosingRole, navigate, safeNext]);
 
   const handleGoogle = async () => {
     setGoogleBusy(true);
     setErrorMsg(null);
     try {
-      await signInWithGoogle(roleParam, safeNext ?? undefined);
+      await signInWithGoogleChooser(safeNext ?? undefined);
     } catch (err: any) {
       const msg = err?.message ?? "Couldn't sign in with Google";
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
       setGoogleBusy(false);
+    }
+  };
+
+  const handleChooseRole = async (chosen: PortalRole) => {
+    if (!user) return;
+    setChoosingBusy(chosen);
+    try {
+      if (chosen === "admin") {
+        if (!isAllowedGoogleAdminEmail(user.email)) {
+          toast.error("Admin access is not available for this account.");
+          return;
+        }
+        setChosenPortalRole("admin");
+        navigate("/admin");
+        return;
+      }
+
+      setChosenPortalRole(chosen);
+      await ensureRoleAndProfile(chosen);
+
+      if (chosen === "customer") {
+        navigate(safeNext ?? "/customer-dashboard");
+        return;
+      }
+
+      const { data: biz } = await supabase
+        .from("businesses")
+        .select("id")
+        .eq("owner_id", user.id)
+        .limit(1)
+        .maybeSingle();
+
+      if (biz?.id) {
+        navigate("/dashboard");
+      } else {
+        navigate("/auth/business");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Could not continue with that role.");
+    } finally {
+      setChoosingBusy(null);
     }
   };
 
@@ -108,6 +158,92 @@ const SignIn = () => {
       toast.success("Welcome back!");
     }
   };
+
+  const showAdminOption = isAllowedGoogleAdminEmail(user?.email);
+
+  if (user && isChoosingRole) {
+    return (
+      <div className="min-h-dvh soft-bg flex items-center justify-center px-4 py-10">
+        <SEO title="Choose Account Type — Qblink" description="Choose whether to continue as a customer, business, or admin." path="/auth/signin" />
+        <div className="w-full max-w-md">
+          <div className="text-center mb-6">
+            <Link to="/" className="inline-flex items-center mb-5" aria-label="QBlink home">
+              <QBlinkWordmark iconClassName="h-10 w-10" textClassName="text-2xl text-foreground" />
+            </Link>
+            <h1 className="text-2xl font-bold text-foreground mb-1.5">Continue as</h1>
+            <p className="text-sm text-muted-foreground break-all">
+              Signed in as <span className="font-semibold text-foreground">{user.email}</span>
+            </p>
+          </div>
+
+          <div className="bg-card rounded-2xl p-5 sm:p-6 card-shadow space-y-3 border border-border">
+            <button
+              type="button"
+              disabled={choosingBusy !== null}
+              onClick={() => handleChooseRole("customer")}
+              className="w-full min-h-[56px] flex items-center gap-3.5 rounded-xl border border-border bg-background hover:border-primary/50 hover:bg-primary/5 px-4 py-3 text-left transition-all disabled:opacity-60"
+            >
+              <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                {choosingBusy === "customer" ? <Loader2 className="w-5 h-5 animate-spin" /> : <Users className="w-5 h-5" />}
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-bold text-foreground">Customer</span>
+                <span className="block text-xs text-muted-foreground">Join queues and track your live token</span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              disabled={choosingBusy !== null}
+              onClick={() => handleChooseRole("business")}
+              className="w-full min-h-[56px] flex items-center gap-3.5 rounded-xl border border-border bg-background hover:border-info/50 hover:bg-info-soft/40 px-4 py-3 text-left transition-all disabled:opacity-60"
+            >
+              <span className="w-10 h-10 rounded-xl bg-info-soft text-info flex items-center justify-center shrink-0">
+                {choosingBusy === "business" ? <Loader2 className="w-5 h-5 animate-spin" /> : <Building2 className="w-5 h-5" />}
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-bold text-foreground">Business</span>
+                <span className="block text-xs text-muted-foreground">Manage your live queues & counter</span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+            </button>
+
+            {showAdminOption && (
+              <button
+                type="button"
+                disabled={choosingBusy !== null}
+                onClick={() => handleChooseRole("admin")}
+                className="w-full min-h-[56px] flex items-center gap-3.5 rounded-xl border border-primary/30 bg-primary/5 hover:border-primary/60 hover:bg-primary/10 px-4 py-3 text-left transition-all disabled:opacity-60"
+              >
+                <span className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                  {choosingBusy === "admin" ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldCheck className="w-5 h-5" />}
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-bold text-foreground">Admin</span>
+                  <span className="block text-xs text-muted-foreground">Platform overview, businesses & queues</span>
+                </span>
+                <ArrowRight className="w-4 h-4 text-primary shrink-0" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={choosingBusy !== null}
+              onClick={async () => {
+                setChosenPortalRole(null);
+                await supabase.auth.signOut();
+                navigate("/auth/signin");
+              }}
+              className="w-full min-h-[44px] pt-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors text-center"
+            >
+              Use a different account
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen soft-bg flex items-center justify-center px-4 py-10">
