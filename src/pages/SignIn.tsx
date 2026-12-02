@@ -159,7 +159,7 @@ const SignIn = () => {
                   <input type="tel" inputMode="numeric" value={phone}
                     onChange={e => setPhone(e.target.value.replace(/[^\d\s-]/g, ""))}
                     required placeholder="98765 43210"
-                    className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
                 </div>
               </div>
             </div>
@@ -169,7 +169,7 @@ const SignIn = () => {
               <div className="relative">
                 <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@example.com"
-                  className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                  className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
               </div>
             </div>
           )}
@@ -179,7 +179,7 @@ const SignIn = () => {
             <div className="relative">
               <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
             </div>
             {mode === "email" && (
               <div className="mt-2 text-right">

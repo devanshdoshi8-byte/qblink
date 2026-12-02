@@ -26,6 +26,7 @@ export default function ActiveTokenBanner() {
 
   const hidden =
     pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/customer-dashboard") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/display") ||
     pathname.startsWith("/auth") ||
@@ -35,7 +36,10 @@ export default function ActiveTokenBanner() {
   if (hidden) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 left-4 sm:left-auto z-40 flex justify-center sm:justify-end pointer-events-none">
+    <div
+      className="fixed right-4 left-4 sm:left-auto z-40 flex justify-center sm:justify-end pointer-events-none"
+      style={{ bottom: "max(1rem, env(safe-area-inset-bottom))" }}
+    >
       <Link
         to={`/join/${token.queueId}`}
         className="pointer-events-auto inline-flex items-center gap-3 rounded-2xl border border-primary/30 bg-card/95 backdrop-blur-md px-4 py-2.5 shadow-lg hover:border-primary/60 transition-all max-w-full"

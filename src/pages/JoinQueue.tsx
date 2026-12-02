@@ -1035,7 +1035,7 @@ const JoinQueue = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-8">
+    <div className="min-h-dvh bg-background flex items-center justify-center px-4 pt-6 pb-24 sm:py-8">
       <SEO
         title={`Join ${queue.name} — Qblink`}
         description={`Join the live queue for ${queue.name}. Track your spot and wait time from your phone.`}
@@ -1358,8 +1358,8 @@ const JoinQueue = () => {
                         onClear={() => { setVisitorName(""); setPhone(""); setPrefilled(false); }}
                         onUpdate={(n, p) => { setVisitorName(n); setPhone(p); setPrefilled(true); }}
                       />
-                      <input type="text" required placeholder="Your name *" value={visitorName} onChange={e => setVisitorName(e.target.value)} className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
-                      <input type="tel" required placeholder="Phone *" value={phone} onChange={e => setPhone(e.target.value)} className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                      <input type="text" required autoComplete="name" placeholder="Your name *" value={visitorName} onChange={e => setVisitorName(e.target.value)} className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                      <input type="tel" inputMode="tel" autoComplete="tel" required placeholder="Phone *" value={phone} onChange={e => setPhone(e.target.value)} className="w-full min-h-[44px] px-4 py-3 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
                     </div>
                     {joinError && (
                       <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 mb-3 flex gap-2.5">

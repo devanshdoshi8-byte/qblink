@@ -300,7 +300,7 @@ const CustomerJoinEntry = () => {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search by business name, category, or area..."
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                 </div>
               </div>

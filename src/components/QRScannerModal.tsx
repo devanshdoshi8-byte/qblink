@@ -194,7 +194,7 @@ export default function QRScannerModal({ open, onOpenChange, onDetected }: QRSca
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl p-5">
+      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <QrCode className="w-4 h-4 text-primary" />
@@ -266,12 +266,12 @@ export default function QRScannerModal({ open, onOpenChange, onDetected }: QRSca
               value={manualValue}
               onChange={(e) => setManualValue(e.target.value)}
               placeholder="Or paste queue link / ID…"
-              className="flex-1 min-w-0 min-h-[40px] rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
             <button
               type="submit"
               disabled={!manualValue.trim()}
-              className="min-h-[40px] px-3.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+              className="min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
             >
               Open
             </button>
