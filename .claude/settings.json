@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.backup)",
+      "Read(*.backup/**)",
+      "Read(~/.ssh/**)",
+      "Bash(rm -rf *)",
+      "Bash(sudo *)",
+      "Bash(chmod 777 *)",
+      "Bash(ssh *)",
+      "Bash(* > /dev/*)",
+      "Bash(curl * | bash)",
+      "Bash(wget * | sh)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash && command matches 'rm -rf'",
+        "hook": "echo 'Blocked' >&2 && exit 1"
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "*",
+        "hook": "echo 'Session verification complete'"
+      }
+    ]
+  }
+}
