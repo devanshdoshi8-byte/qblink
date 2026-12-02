@@ -5,7 +5,6 @@ import {
   CompletedServiceSample,
   VelocityWaitResult,
 } from "@/lib/velocityWaitEngine";
-import { filterRowsAfterInactivityGap } from "@/lib/queueInactivity";
 
 interface UseRollingWaitEstimateOptions {
   queueId?: string | null;
@@ -107,20 +106,10 @@ export function useRollingWaitEstimate({
   }, [queueId, enabled]);
 
   return useMemo(() => {
-    const activeSamples = filterRowsAfterInactivityGap(
-      completedSamples.map((s) => ({
-        status: "served",
-        joined_at: typeof s.joinedAt === "number" ? new Date(s.joinedAt).toISOString() : String(s.joinedAt),
-        called_at: s.calledAt ? (typeof s.calledAt === "number" ? new Date(s.calledAt).toISOString() : String(s.calledAt)) : null,
-        served_at: typeof s.servedAt === "number" ? new Date(s.servedAt).toISOString() : String(s.servedAt),
-        _sample: s,
-      }))
-    ).map((r) => r._sample);
-
     return calculateRollingVelocityWait({
       aheadCount,
       historicalServiceTime,
-      recentCompletedSamples: activeSamples,
+      recentCompletedSamples: completedSamples,
     });
   }, [aheadCount, historicalServiceTime, completedSamples]);
 }

@@ -7,15 +7,6 @@ import { Building2, Bell, Lock, Trash2, Save, BellRing, Send, Eye, Globe, LogIn,
 import InfoHint from "@/components/InfoHint";
 import OperatingHoursCard from "@/components/business/OperatingHoursCard";
 import GlideSelect from "@/components/reactbits/GlideSelect";
-import WakeSlider from "@/components/reactbits/WakeSlider";
-import {
-  DEFAULT_INACTIVITY_MINUTES,
-  MAX_INACTIVITY_MINUTES,
-  MIN_INACTIVITY_MINUTES,
-  clampInactivityMinutes,
-  readStoredInactivityMinutes,
-  writeStoredInactivityMinutes,
-} from "@/lib/queueInactivity";
 
 const CATEGORIES = ["Restaurant", "Clinic", "Hospital", "Salon", "Bank", "Government Service", "Hotel", "Service Center", "Other"];
 
@@ -52,10 +43,6 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
   });
   const [savingVisibility, setSavingVisibility] = useState(false);
   const [defaultSettings, setDefaultSettings] = useState<Record<string, any>>({});
-  const [inactivityMinutes, setInactivityMinutes] = useState<number>(() =>
-    readStoredInactivityMinutes(businessId)
-  );
-  const [savingInactivity, setSavingInactivity] = useState(false);
 
   useEffect(() => { fetchBiz(); }, [businessId]);
 
@@ -71,14 +58,6 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
       });
       const ds: any = (data as any).default_settings ?? {};
       setDefaultSettings(ds);
-      const rawInactivity = ds.inactivity_pause_minutes;
-      const parsedInactivity =
-        rawInactivity !== null && rawInactivity !== undefined && Number.isFinite(Number(rawInactivity))
-          ? Number(rawInactivity)
-          : readStoredInactivityMinutes(businessId);
-      const loadedMinutes = clampInactivityMinutes(parsedInactivity);
-      setInactivityMinutes(loadedMinutes);
-      writeStoredInactivityMinutes(businessId, loadedMinutes);
       setAlerts(Array.isArray(ds.alerts) ? ds.alerts : []);
       setIndustry(data.category || "");
       const d: any = data;
@@ -118,25 +97,6 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
     } finally {
       setTimeout(() => setTesting(null), 600);
     }
-  };
-
-  const saveInactivityMinutes = async () => {
-    const clamped = clampInactivityMinutes(inactivityMinutes);
-    setInactivityMinutes(clamped);
-    writeStoredInactivityMinutes(businessId, clamped);
-    setSavingInactivity(true);
-    const nextSettings = {
-      ...defaultSettings,
-      inactivity_pause_minutes: clamped,
-    };
-    setDefaultSettings(nextSettings);
-    const { error } = await supabase
-      .from("businesses")
-      .update({ default_settings: nextSettings } as any)
-      .eq("id", businessId);
-    setSavingInactivity(false);
-    if (error) toast.error("Failed to save inactivity timeout");
-    else toast.success(`Auto-pause set to ${clamped} min`);
   };
 
   const saveProfile = async () => {
@@ -195,101 +155,6 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
 
         {/* Right column paired with Business Profile so laptop has no empty void */}
         <div className="flex flex-col gap-5 sm:gap-6 min-w-0">
-          {/* Queue Auto-Pause Inactivity */}
-          <Card icon={<Clock className="w-5 h-5 text-primary" />} title="Queue Auto-Pause Timeout">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-foreground">
-                Inactivity threshold
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Decrease inactivity timeout by 5 minutes"
-                  onClick={() => {
-                    const next = clampInactivityMinutes(inactivityMinutes - 5);
-                    setInactivityMinutes(next);
-                    writeStoredInactivityMinutes(businessId, next);
-                  }}
-                  disabled={inactivityMinutes <= MIN_INACTIVITY_MINUTES}
-                  className="h-7 w-7 rounded-lg border border-border bg-background text-xs font-bold text-foreground hover:bg-muted disabled:opacity-40"
-                >
-                  −
-                </button>
-                <span className="rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-primary min-w-[64px] text-center tabular-nums">
-                  {inactivityMinutes} min
-                </span>
-                <button
-                  type="button"
-                  aria-label="Increase inactivity timeout by 5 minutes"
-                  onClick={() => {
-                    const next = clampInactivityMinutes(inactivityMinutes + 5);
-                    setInactivityMinutes(next);
-                    writeStoredInactivityMinutes(businessId, next);
-                  }}
-                  disabled={inactivityMinutes >= MAX_INACTIVITY_MINUTES}
-                  className="h-7 w-7 rounded-lg border border-border bg-background text-xs font-bold text-foreground hover:bg-muted disabled:opacity-40"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-            <WakeSlider
-              value={inactivityMinutes}
-              min={MIN_INACTIVITY_MINUTES}
-              max={MAX_INACTIVITY_MINUTES}
-              step={5}
-              bars={28}
-              height={42}
-              restHeight={10}
-              gap={3}
-              ariaLabel="Queue inactivity auto-pause minutes"
-              onChange={(val) => {
-                const clamped = clampInactivityMinutes(val);
-                setInactivityMinutes(clamped);
-                writeStoredInactivityMinutes(businessId, clamped);
-              }}
-            />
-            <div className="flex justify-between text-[11px] text-muted-foreground font-mono">
-              <span>{MIN_INACTIVITY_MINUTES}m</span>
-              <span>{Math.round((MIN_INACTIVITY_MINUTES + MAX_INACTIVITY_MINUTES) / 2)}m</span>
-              <span>{MAX_INACTIVITY_MINUTES}m</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {[15, 30, DEFAULT_INACTIVITY_MINUTES, 120, 240].map((preset) => {
-                const active = inactivityMinutes === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setInactivityMinutes(preset);
-                      writeStoredInactivityMinutes(businessId, preset);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors border ${
-                      active
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:text-foreground"
-                    }`}
-                  >
-                    {preset === DEFAULT_INACTIVITY_MINUTES ? `${preset}m (Default)` : `${preset}m`}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Automatically pause active queues after {inactivityMinutes} minutes without any joins,
-              calls, or serves, and void stale wait-time data from that idle period.
-            </p>
-            <button
-              type="button"
-              onClick={saveInactivityMinutes}
-              disabled={savingInactivity}
-              className="min-h-[44px] bg-primary text-primary-foreground py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              <Save className="w-4 h-4" /> {savingInactivity ? "Saving…" : "Save Inactivity Limit"}
-            </button>
-          </Card>
-
           {/* Notifications */}
           <Card icon={<Bell className="w-5 h-5 text-primary" />} title="Notifications">
             <Toggle label="Email Alerts" desc="Get notified about queue activity by email" value={notif.email} onChange={v => setNotif({ ...notif, email: v })} />

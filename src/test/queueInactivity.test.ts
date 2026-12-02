@@ -32,7 +32,7 @@ describe("queueInactivity", () => {
     );
   });
 
-  it("flags active queues inactive for more than 60 minutes", () => {
+  it("never flags queues for inactivity auto-pause", () => {
     const staleQueue = {
       status: "active",
       updated_at: new Date(now - 61 * 60 * 1000).toISOString(),
@@ -41,23 +41,23 @@ describe("queueInactivity", () => {
       status: "active",
       updated_at: new Date(now - 45 * 60 * 1000).toISOString(),
     };
-    expect(isQueueInactiveForPause(staleQueue, [], now)).toBe(true);
+    expect(isQueueInactiveForPause(staleQueue, [], now)).toBe(false);
     expect(isQueueInactiveForPause(freshQueue, [], now)).toBe(false);
     expect(
       isQueueInactiveForPause({ ...staleQueue, status: "paused" }, [], now)
     ).toBe(false);
   });
 
-  it("cancels avg wait calculation when paused, closed, or inactive > 60 mins", () => {
-    expect(shouldCancelAvgWait({ status: "paused" }, [], now)).toBe(true);
-    expect(shouldCancelAvgWait({ status: "closed" }, [], now)).toBe(true);
+  it("never cancels avg wait calculation due to pause, close, or inactivity", () => {
+    expect(shouldCancelAvgWait({ status: "paused" }, [], now)).toBe(false);
+    expect(shouldCancelAvgWait({ status: "closed" }, [], now)).toBe(false);
     expect(
       shouldCancelAvgWait(
         { status: "active", updated_at: new Date(now - 65 * 60 * 1000).toISOString() },
         [],
         now
       )
-    ).toBe(true);
+    ).toBe(false);
     expect(
       shouldCancelAvgWait(
         { status: "active", updated_at: new Date(now - 10 * 60 * 1000).toISOString() },
@@ -67,7 +67,7 @@ describe("queueInactivity", () => {
     ).toBe(false);
   });
 
-  it("voids visitor data prior to a >60 min inactivity gap even after reactivation", () => {
+  it("preserves all visitor rows without voiding across inactivity gaps", () => {
     const queue = {
       status: "active",
       updated_at: new Date(now - 2 * 60 * 1000).toISOString(),
@@ -90,13 +90,11 @@ describe("queueInactivity", () => {
       queue,
       now
     );
-    expect(filtered).toEqual([currentSessionRow]);
-
-    // If queue just reactivated and only old pre-inactivity rows exist, void all of them
-    expect(filterRowsAfterInactivityGap([oldSessionRow], queue, now)).toEqual([]);
+    expect(filtered).toEqual([oldSessionRow, currentSessionRow]);
+    expect(filterRowsAfterInactivityGap([oldSessionRow], queue, now)).toEqual([oldSessionRow]);
   });
 
-  it("excludes inactive-span wait durations (>60m) from computeActiveAvgWaitMinutes", () => {
+  it("excludes >60m outlier wait durations from computeActiveAvgWaitMinutes", () => {
     const now = Date.now();
     const rows = [
       {
@@ -107,13 +105,13 @@ describe("queueInactivity", () => {
       {
         status: "served",
         joined_at: new Date(now - 300 * 60 * 1000).toISOString(),
-        served_at: new Date(now).toISOString(), // 300m (inactive span) -> excluded
+        served_at: new Date(now).toISOString(), // 300m outlier -> excluded
       },
     ];
     expect(computeActiveAvgWaitMinutes(rows)).toBe(10);
   });
 
-  it("counts normal historical data across sessions when queue is omitted, and voids pre-inactivity rows when live queue is passed", () => {
+  it("computes the exact same avg wait time regardless of whether a live queue is passed", () => {
     const now = Date.now();
     const rows = [
       {
@@ -132,6 +130,6 @@ describe("queueInactivity", () => {
     expect(computeActiveAvgWaitMinutes(rows, 60, undefined, now)).toBe(23);
     expect(
       computeActiveAvgWaitMinutes(rows, 60, { status: "active", updated_at: new Date(now - 2 * 60 * 1000).toISOString() }, now)
-    ).toBe(6);
+    ).toBe(23);
   });
 });
