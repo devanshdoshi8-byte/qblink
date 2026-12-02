@@ -327,18 +327,18 @@ const CustomerDashboard = () => {
   return (
     <div className="min-h-screen soft-bg">
       <header className="bg-card/90 border-b border-border sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 shrink-0 min-h-[44px] min-w-[44px] justify-center sm:justify-start">
             <img src={logo} alt="Qblink" className="h-8 w-8 rounded-lg object-contain" />
             <span className="font-bold text-foreground hidden sm:block">Qblink</span>
           </Link>
-          <div className="flex-1 max-w-md relative">
+          <div className="flex-1 max-w-md lg:max-w-xl relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search places or areas…"
-              className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl bg-background border border-border text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
           </div>
           <div className="flex items-center gap-1.5 ml-auto">
@@ -353,7 +353,7 @@ const CustomerDashboard = () => {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-7 sm:space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-7 sm:space-y-8">
         {!activeCat && !search && (
           <>
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">

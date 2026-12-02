@@ -12,7 +12,7 @@ interface BusinessPageContainerProps {
  * Keeps content centered with symmetric gutters and prevents overflow.
  */
 const BusinessPageContainer = ({ children, className }: BusinessPageContainerProps) => (
-  <div className={cn("w-full max-w-6xl mx-auto min-w-0", className)}>{children}</div>
+  <div className={cn("w-full max-w-7xl mx-auto min-w-0", className)}>{children}</div>
 );
 
 export default BusinessPageContainer;

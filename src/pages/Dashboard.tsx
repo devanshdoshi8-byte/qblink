@@ -747,11 +747,8 @@ const QueueManager = ({
             <HealthScoreCard businessId={businessId} />
           </div>
 
-          <div className="mb-6">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6 items-start">
             <AIInsights insight="queue" mode="business" businessId={businessId} />
-          </div>
-
-          <div className="mb-6">
             <QueueForecast queueId={selectedQueue.id} audience="business" />
           </div>
 
