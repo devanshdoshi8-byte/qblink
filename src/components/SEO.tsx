@@ -7,16 +7,18 @@ interface SEOProps {
   description?: string;
   path?: string;
   type?: "website" | "article";
+  keywords?: string;
   jsonLd?: object | object[];
 }
 
 
-const SEO = ({ title, description, path = "/", type = "website", jsonLd }: SEOProps) => {
+const SEO = ({ title, description, path = "/", type = "website", keywords, jsonLd }: SEOProps) => {
   const url = `${BASE}${path}`;
   return (
     <Helmet>
       <title>{title}</title>
       {description && <meta name="description" content={description} />}
+      {keywords && <meta name="keywords" content={keywords} />}
       <link rel="canonical" href={url} />
       <meta property="og:title" content={title} />
       {description && <meta property="og:description" content={description} />}

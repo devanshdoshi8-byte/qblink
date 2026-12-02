@@ -85,7 +85,7 @@ const achievements = [
     subtitle: "Real-Time Remote Waiting",
     desc: "Proprietary real-time signals let customers leave the waiting room, run errands, and receive live position countdowns and turn chimes, arriving exactly when the counter is ready.",
     icon: Clock,
-    color: "text-purple-400 bg-purple-400/10 border-purple-400/20",
+    color: "text-primary bg-primary/10 border-primary/20",
   },
 ];
 
@@ -238,7 +238,7 @@ const AboutUs = () => {
         {/* Origin Story Section */}
         <section className="px-5 sm:px-8 max-w-5xl mx-auto mb-24">
           <div className="bg-card rounded-3xl p-8 sm:p-12 border border-border/70 card-shadow relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1.5 gradient-bg" />
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-primary" />
 
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-primary font-bold mb-4">
               <Sparkles className="w-4 h-4" />
@@ -310,7 +310,7 @@ const AboutUs = () => {
                 )}
 
                 <div className="flex items-center gap-4 mb-4">
-                  <div className="w-14 h-14 rounded-2xl gradient-bg flex items-center justify-center text-primary-foreground font-bold text-xl shadow-sm">
+                  <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground font-bold text-xl shadow-sm">
                     {founder.name.charAt(0)}
                   </div>
                   <div>
