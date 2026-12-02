@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { useRef, useState, useId } from "react";
 import { Play, Pause, Volume2, VolumeX, RotateCcw, Captions, CaptionsOff } from "lucide-react";
 import AnimatedSection from "./AnimatedSection";
@@ -67,13 +66,7 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
 
   return (
     <AnimatedSection delay={i * 0.1} className="h-full">
-      <motion.div
-        whileHover={{ y: -4 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
-        onMouseEnter={pause}
-        onMouseLeave={play}
-        className="group relative h-full flex flex-col rounded-3xl overflow-hidden bg-card border border-slate-800/80 elevated-shadow focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-background"
-      >
+      <div className="group relative h-full flex flex-col rounded-3xl overflow-hidden bg-card border border-slate-800/80 elevated-shadow focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-background">
         <button
           type="button"
           onClick={toggle}
@@ -84,17 +77,22 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
         >
           <video
             ref={videoRef}
-            className="w-full h-full object-cover pointer-events-none"
+            className="w-full h-full object-contain pointer-events-none"
             autoPlay
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="auto"
             aria-label={`${v.title} demo video`}
             crossOrigin={v.captions ? "anonymous" : undefined}
             onCanPlay={() => setIsReady(true)}
             onLoadedData={() => setIsReady(true)}
-            onWaiting={() => setIsReady(false)}
+            onPlaying={() => {
+              setIsReady(true);
+              setIsPlaying(true);
+            }}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
           >
             <source src={v.src} type="video/mp4" />
             {v.captions && (
@@ -118,16 +116,16 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
             </div>
           )}
           <div
-            className={`absolute inset-0 flex items-center justify-center bg-foreground/20 backdrop-blur-[2px] transition-opacity duration-300 ${
+            className={`absolute inset-0 flex items-center justify-center bg-foreground/15 transition-opacity duration-200 ${
               !isReady ? "opacity-0" : isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100"
             }`}
             aria-hidden="true"
           >
-            <span className="flex items-center justify-center w-16 h-16 rounded-full bg-background/95 shadow-lg">
+            <span className="flex items-center justify-center w-14 h-14 rounded-full bg-background/95 shadow-lg">
               {isPlaying ? (
-                <Pause className="w-7 h-7 text-foreground" />
+                <Pause className="w-6 h-6 text-foreground" />
               ) : (
-                <Play className="w-7 h-7 text-foreground translate-x-0.5" />
+                <Play className="w-6 h-6 text-foreground translate-x-0.5" />
               )}
             </span>
           </div>
@@ -184,7 +182,7 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
             {v.sub}
           </p>
         </div>
-      </motion.div>
+      </div>
     </AnimatedSection>
   );
 };
