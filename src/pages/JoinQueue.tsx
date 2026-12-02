@@ -769,7 +769,7 @@ const JoinQueue = () => {
           const retry = isRestaurant
             ? await (supabase as any).rpc("join_restaurant_queue", {
                 p_parent_queue_id: queue.id,
-                p_party_size: partySize,
+                p_table_size: partySize,
                 p_visitor_name: rpcArgs.p_visitor_name,
                 p_phone: rpcArgs.p_phone,
               })

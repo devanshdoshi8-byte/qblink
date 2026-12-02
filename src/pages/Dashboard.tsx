@@ -520,7 +520,7 @@ const QueueManager = ({
                     initial={{ opacity: 0, y: 6, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.96 }}
-                    className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl bg-card border border-border p-2 shadow-2xl z-50 backdrop-blur-xl"
+                    className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl bg-card border border-border p-2 shadow-2xl z-50 backdrop-blur-xl"
                   >
                     <a
                       href={displayUrl}
@@ -718,7 +718,7 @@ const QueueManager = ({
           <div className="flex flex-wrap items-center gap-3 mb-6">
             <button
               onClick={toggleQueueStatus}
-              className={`px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors ${
+              className={`min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors ${
                 selectedQueue.status === "active"
                   ? "bg-warning-soft text-warning hover:bg-warning-soft"
                   : "bg-success-soft text-success hover:bg-success-soft"

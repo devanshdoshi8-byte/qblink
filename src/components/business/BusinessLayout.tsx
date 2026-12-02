@@ -122,10 +122,10 @@ const BusinessLayout = ({ children }: Props) => {
 
       {/* Mobile top bar */}
       <div className="md:hidden fixed top-0 inset-x-0 z-40 bg-card border-b border-border">
-        <div className="flex items-center justify-between px-4 h-14">
-          <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain" />
-            <span className="font-bold text-foreground text-sm">{business.name}</span>
+        <div className="flex items-center justify-between gap-2 px-4 h-14">
+          <Link to="/" className="flex items-center gap-2 min-w-0">
+            <img src={logo} alt="Qblink" className="h-9 w-9 rounded-lg object-contain shrink-0" />
+            <span className="font-bold text-foreground text-sm truncate">{business.name}</span>
           </Link>
           <button
             onClick={signOut}
