@@ -5,7 +5,8 @@ import type { Database } from './types';
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL || "https://rmowcbyetdoxqqxkhdkl.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "missing-supabase-publishable-key";
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtb3djYnlldGRveHFxeGtoZGtsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDk1NzgsImV4cCI6MjExMTc4NTU3OH0._JEKfIU64F5-COrtCh_ToCznxQtvR9aAyLXq1khIW2Y";
 
 if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
   console.warn(
