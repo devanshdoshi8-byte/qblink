@@ -5,8 +5,19 @@ import { toast } from "sonner";
 import { Mail, Lock, Phone, AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
 import logo from "@/assets/qblink-logo.png";
 import SEO from "@/components/SEO";
-import { otpService } from "@/lib/auth/otpService";
 import { CodeSlots } from "@/components/reactbits";
+
+async function extractEdgeError(error: any, data: any, fallback: string): Promise<string> {
+  if (data?.error) return String(data.error);
+  try {
+    const ctx = error?.context;
+    if (ctx && typeof ctx.json === "function") {
+      const body = await ctx.json();
+      if (body?.error) return String(body.error);
+    }
+  } catch { /* ignore */ }
+  return error?.message || fallback;
+}
 
 type Step = "email" | "otp" | "done";
 
@@ -34,15 +45,18 @@ const ForgotPassword = () => {
     setErrorMsg(null);
     if (mode === "phone") {
       setLoading(true);
-      const res = await otpService.sendOtp(phone);
+      const { data, error } = await supabase.functions.invoke("reset-password-sms", {
+        body: { action: "send", phone },
+      });
       setLoading(false);
-      if (!res.success) {
-        setErrorMsg(res.error || "Failed to send SMS verification code.");
+      if (error || !data?.success) {
+        const msg = await extractEdgeError(error, data, "Failed to send SMS verification code.");
+        setErrorMsg(msg);
         return;
       }
       setStep("otp");
       setResendIn(45);
-      toast.success(res.message);
+      toast.success(data.message || "Verification code sent via SMS.");
       setTimeout(() => inputRefs.current[0]?.focus(), 50);
       return;
     }
@@ -94,18 +108,26 @@ const ForgotPassword = () => {
     setLoading(true);
 
     if (mode === "phone") {
-      const check = otpService.verifyOtp(phone, token);
-      if (!check.success) {
+      if (newPassword.length < 6) {
         setLoading(false);
-        setErrorMsg(check.error || "That code is invalid or expired. Try again.");
+        setErrorMsg("Password must be at least 6 characters.");
         return;
       }
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (sessionData.session) {
-        await supabase.auth.updateUser({ password: newPassword });
-        await supabase.auth.signOut();
-      }
+      const { data, error } = await supabase.functions.invoke("reset-password-sms", {
+        body: {
+          action: "verify_and_reset",
+          phone,
+          otp: token,
+          newPassword,
+        },
+      });
       setLoading(false);
+      if (error || !data?.success) {
+        const msg = await extractEdgeError(error, data, "That code is invalid or expired. Try again.");
+        setErrorMsg(msg);
+        return;
+      }
+      await supabase.auth.signOut();
       setStep("done");
       toast.success("Password updated. Please sign in.");
       setTimeout(() => navigate("/auth/signin"), 1800);
@@ -182,7 +204,7 @@ const ForgotPassword = () => {
                     <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input type="tel" inputMode="numeric" autoFocus value={phone}
                       onChange={(e) => setPhone(e.target.value.replace(/[^\d\s+-]/g, ""))} required placeholder="+91 98765 43210"
-                      className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                      className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
                   </div>
                 </div>
               ) : (
@@ -192,7 +214,7 @@ const ForgotPassword = () => {
                     <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input type="email" autoFocus value={email}
                       onChange={(e) => setEmail(e.target.value)} required
-                      className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                      className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
                   </div>
                 </div>
               )}
@@ -231,7 +253,7 @@ const ForgotPassword = () => {
                   <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <input type="password" value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
                 </div>
               </div>
               <div>
@@ -240,7 +262,7 @@ const ForgotPassword = () => {
                   <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <input type="password" value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
                 </div>
               </div>
               {errorMsg && <ErrorBox msg={errorMsg} />}
