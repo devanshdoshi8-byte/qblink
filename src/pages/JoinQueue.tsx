@@ -44,6 +44,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { logEngagement } from "@/lib/receptionImpact";
 import { resumePausedQueue } from "@/lib/resumePausedQueue";
 import { useLayoutMode } from "@/components/layout/ResponsiveShell";
+import { attachTurnAudioUnlockListeners, playTurnReadyChime, unlockTurnAudio } from "@/lib/turnSound";
 
 interface QueueInfo {
   id: string;
@@ -448,32 +449,13 @@ const JoinQueue = () => {
     if (myVisitorId) fetchLiveQueueState(myToken, myVisitorId);
   };
 
-  // Play a short beep using Web Audio API (no asset needed)
+  // Play turn-ready chime using unlocked Web Audio API
   const playBeep = () => {
-    try {
-      const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const beep = (freq: number, start: number, dur: number) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0, ctx.currentTime + start);
-        gain.gain.linearRampToValueAtTime(0.4, ctx.currentTime + start + 0.02);
-        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + start + dur);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(ctx.currentTime + start);
-        osc.stop(ctx.currentTime + start + dur + 0.02);
-      };
-      beep(880, 0, 0.18);
-      beep(1175, 0.22, 0.18);
-      beep(1568, 0.44, 0.28);
-      setTimeout(() => ctx.close(), 1200);
-    } catch {}
+    void playTurnReadyChime();
   };
 
-  // Trigger when status flips to "called"
+  // Trigger when status flips to "called" or turn is ready
+  const turnChimedForRef = useRef<string | null>(null);
   const triggerYourTurn = () => {
     setCelebrate(true);
     playBeep();
@@ -488,6 +470,10 @@ const JoinQueue = () => {
     }
     setTimeout(() => setCelebrate(false), 6000);
   };
+
+  useEffect(() => {
+    attachTurnAudioUnlockListeners();
+  }, []);
 
   // Ask for notification permission once joined
   useEffect(() => {
@@ -504,14 +490,21 @@ const JoinQueue = () => {
     return () => clearTimeout(t);
   }, [joined]);
 
-  // Watch myStatus transitions
+  // Watch myStatus transitions & aheadCount reaching 0 (turn ready)
   useEffect(() => {
+    if (!joined) return;
+    const key = myVisitorId || `tok-${myToken ?? ""}`;
     if (prevStatusRef.current !== "called" && myStatus === "called") {
+      turnChimedForRef.current = `${key}:called`;
       triggerYourTurn();
+    } else if (aheadCount === 0 && myStatus === "waiting" && turnChimedForRef.current !== `${key}:ready`) {
+      turnChimedForRef.current = `${key}:ready`;
+      playBeep();
+      if (navigator.vibrate) navigator.vibrate([160, 60, 160]);
     }
     prevStatusRef.current = myStatus;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myStatus]);
+  }, [myStatus, aheadCount, joined]);
 
   const fetchQueue = async () => {
     if (isDemo) {
@@ -674,6 +667,7 @@ const JoinQueue = () => {
   };
 
   const handleJoin = async () => {
+    unlockTurnAudio();
     setJoinError(null);
     if (!queue) return;
     const clearRememberedQueue = () => {

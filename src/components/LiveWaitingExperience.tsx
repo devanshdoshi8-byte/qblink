@@ -19,6 +19,12 @@ import { formatGraceCountdown, getRemainingGraceSeconds, GraceStatus } from "@/l
 import { toast } from "sonner";
 import { hapticSuccess } from "@/lib/haptics";
 import BellToggle from "@/components/reactbits/BellToggle";
+import {
+  isTurnSoundEnabled,
+  playTurnConfirmPing,
+  setTurnSoundEnabled,
+  unlockTurnAudio,
+} from "@/lib/turnSound";
 
 interface Props {
   ahead: number;
@@ -57,6 +63,7 @@ const LiveWaitingExperience = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const refreshBtnRef = useRef<HTMLButtonElement | null>(null);
   const [pushState, setPushState] = useState<NotificationPermissionState>(() => WebPushProvider.getPermission());
+  const [soundAlertsOn, setSoundAlertsOn] = useState<boolean>(() => isTurnSoundEnabled());
   const [graceRemaining, setGraceRemaining] = useState<number>(0);
 
   useEffect(() => {
@@ -68,15 +75,42 @@ const LiveWaitingExperience = ({
     }
   }, [graceExpiresAt]);
 
-  const handleEnableNotifications = async () => {
-    const res = await WebPushProvider.requestPermission();
-    setPushState(res);
-    if (res === "granted") {
-      hapticSuccess();
-      toast.success("Turn alerts enabled!", {
-        description: "We'll notify you even if your phone screen is locked or browser is in the background.",
-      });
+  const alertsActive = pushState === "granted" || soundAlertsOn;
+
+  const handleToggleAlerts = async (enable: boolean) => {
+    if (!enable) {
+      setTurnSoundEnabled(false);
+      setSoundAlertsOn(false);
+      toast.info("Turn sound alerts paused");
+      return;
     }
+
+    unlockTurnAudio();
+    setTurnSoundEnabled(true);
+    setSoundAlertsOn(true);
+    void playTurnConfirmPing();
+    hapticSuccess();
+
+    if (WebPushProvider.isSupported() && pushState === "default") {
+      const res = await WebPushProvider.requestPermission();
+      setPushState(res);
+      if (res === "granted") {
+        toast.success("Turn sound & push alerts enabled!");
+        return;
+      }
+      if (res === "denied") {
+        toast.success("Turn sound & vibration alerts enabled!", {
+          description: "Browser notifications are blocked in settings — keep this tab open for audio alerts.",
+        });
+        return;
+      }
+    }
+
+    toast.success("Turn sound & alerts active!", {
+      description: pushState === "granted"
+        ? "Sound & browser notifications are ready for your turn."
+        : "You'll hear a chime and vibration as soon as your turn is ready.",
+    });
   };
 
   const handleSharePass = async () => {
@@ -392,7 +426,7 @@ const LiveWaitingExperience = ({
             <div className="min-w-0">
               <p className="text-xs font-bold text-foreground">Turn Alerts</p>
               <p className="text-[11px] text-muted-foreground truncate">
-                {pushState === "granted" ? "Alerts active" : "Ping when you're next"}
+                {alertsActive ? "Sound & turn alerts active" : "Tap to enable sound & alerts"}
               </p>
             </div>
           </div>
@@ -417,11 +451,9 @@ const LiveWaitingExperience = ({
             badgeColor="#c93a3a"
             waves
             clapper={false}
-            pressed={pushState === "granted"}
+            pressed={alertsActive}
             onChange={(next) => {
-              if (next && pushState !== "granted") {
-                void handleEnableNotifications();
-              }
+              void handleToggleAlerts(next);
             }}
           />
         </div>
