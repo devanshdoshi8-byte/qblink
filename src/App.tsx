@@ -1,4 +1,5 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, type ComponentType } from "react";
+import { Loader2 } from "lucide-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -14,14 +15,31 @@ import InstallAppPrompt from "./components/InstallAppPrompt";
 import StageDemoSwitcher from "./components/pitch/StageDemoSwitcher";
 import Index from "./pages/Index.tsx";
 import JoinQueue from "./pages/JoinQueue.tsx";
+import SignIn from "./pages/SignIn.tsx";
 const CustomerJoinEntry = lazy(() => import("./pages/CustomerJoinEntry.tsx"));
 import AdminRoute from "./components/admin/AdminRoute.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
-const Onboarding = lazy(() => import("./pages/Onboarding.tsx"));
-const RoleSelection = lazy(() => import("./pages/RoleSelection.tsx"));
-const SignIn = lazy(() => import("./pages/SignIn.tsx"));
-const ForgotPassword = lazy(() => import("./pages/ForgotPassword.tsx"));
+const lazyRetry = <T extends ComponentType<any>>(importer: () => Promise<{ default: T }>) =>
+  lazy(async () => {
+    try {
+      return await importer();
+    } catch (err) {
+      const key = "qblink.chunkReload";
+      const reloaded = sessionStorage.getItem(key);
+      if (!reloaded) {
+        sessionStorage.setItem(key, "1");
+        window.location.reload();
+        return new Promise<{ default: T }>(() => {});
+      }
+      sessionStorage.removeItem(key);
+      throw err;
+    }
+  });
+
+const Onboarding = lazyRetry(() => import("./pages/Onboarding.tsx"));
+const RoleSelection = lazyRetry(() => import("./pages/RoleSelection.tsx"));
+const ForgotPassword = lazyRetry(() => import("./pages/ForgotPassword.tsx"));
 const CustomerSignUp = lazy(() => import("./pages/CustomerSignUp.tsx"));
 const BusinessSignUp = lazy(() => import("./pages/BusinessSignUp.tsx"));
 const CustomerDashboard = lazy(() => import("./pages/CustomerDashboard.tsx"));
@@ -70,9 +88,11 @@ const AboutUs = lazy(() => import("./pages/AboutUs.tsx"));
 
 const queryClient = new QueryClient();
 
-/** Neutral, layout-stable fallback while a route chunk loads. */
+/** Visible, layout-stable fallback while a route chunk loads. */
 const RouteFallback = () => (
-  <div className="min-h-dvh bg-background" role="status" aria-live="polite" aria-label="Loading page" />
+  <div className="min-h-dvh bg-background flex items-center justify-center" role="status" aria-live="polite" aria-label="Loading page">
+    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+  </div>
 );
 
 /**

@@ -161,6 +161,15 @@ const SignIn = () => {
 
   const showAdminOption = isAllowedGoogleAdminEmail(user?.email);
 
+  if (isChoosingRole && authLoading) {
+    return (
+      <div className="min-h-dvh soft-bg flex flex-col items-center justify-center gap-3 px-4">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Completing Google sign-in…</p>
+      </div>
+    );
+  }
+
   if (user && isChoosingRole) {
     return (
       <div className="min-h-dvh soft-bg flex items-center justify-center px-4 py-10">
