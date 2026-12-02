@@ -31,3 +31,7 @@ playwright-report/
 !.env.example
 
 .vercel
+
+# Database backups
+*.backup
+*.backup/
