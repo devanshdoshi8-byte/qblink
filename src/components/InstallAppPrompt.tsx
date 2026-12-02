@@ -71,6 +71,7 @@ const InstallAppPrompt = () => {
     pathname === "/industries" ||
     pathname === "/roi" ||
     pathname === "/calculator" ||
+    pathname.startsWith("/join/") ||
     pathname.startsWith("/display/") ||
     pathname.startsWith("/onboarding") ||
     pathname.startsWith("/install");

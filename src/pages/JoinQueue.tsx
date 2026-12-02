@@ -1475,24 +1475,22 @@ const JoinQueue = () => {
                 return (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     <div className="lg:col-span-7 space-y-5 min-w-0">
-                      <div className="bg-card rounded-2xl p-5 sm:p-6 card-shadow text-center">
-                        <LiveWaitingExperience
-                          ahead={d.ahead}
-                          waitMinutes={d.waitMinutes}
-                          liveStatus={d.liveStatus}
-                          myToken={myToken}
-                          nowServing={nowServingToken}
-                          serviceTime={queue.estimated_service_time || 5}
-                          onRefresh={refreshNow}
-                          initialAhead={initialAhead ?? undefined}
-                          joinedAt={joinedAt ?? undefined}
-                          graceStatus={graceStatus}
-                          graceExpiresAt={graceExpiresAt}
-                          onRequestGrace={handleRequestGrace}
-                          velocityConfidence={d.confidence}
-                          effectiveVelocity={d.effectiveVelocity}
-                        />
-                      </div>
+                      <LiveWaitingExperience
+                        ahead={d.ahead}
+                        waitMinutes={d.waitMinutes}
+                        liveStatus={d.liveStatus}
+                        myToken={myToken}
+                        nowServing={nowServingToken}
+                        serviceTime={queue.estimated_service_time || 5}
+                        onRefresh={refreshNow}
+                        initialAhead={initialAhead ?? undefined}
+                        joinedAt={joinedAt ?? undefined}
+                        graceStatus={graceStatus}
+                        graceExpiresAt={graceExpiresAt}
+                        onRequestGrace={handleRequestGrace}
+                        velocityConfidence={d.confidence}
+                        effectiveVelocity={d.effectiveVelocity}
+                      />
                       <WaitAndExplore
                         estimatedWaitMinutes={d.waitMinutes}
                         businessAddress={bizAddress}
