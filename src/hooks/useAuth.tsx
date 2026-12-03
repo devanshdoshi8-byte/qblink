@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { setChosenPortalRole } from "@/lib/auth/authService";
 
 interface AuthCtx {
   session: Session | null;
@@ -30,6 +31,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signOut = async () => {
+    setChosenPortalRole(null);
+    try {
+      sessionStorage.removeItem("qblink.pendingRole");
+      sessionStorage.removeItem("qblink.pendingNext");
+    } catch { /* ignore */ }
     await supabase.auth.signOut();
   };
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -40,9 +40,17 @@ const SignIn = () => {
   const safeNext = nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : null;
   const signupHref = safeNext ? `/auth/customer?next=${encodeURIComponent(safeNext)}` : roleParam === "business" ? "/auth/business" : "/auth";
   const [choosingBusy, setChoosingBusy] = useState<PortalRole | null>(null);
+  const [pendingChooser, setPendingChooser] = useState(false);
+  const signingInRef = useRef(false);
 
   useEffect(() => {
-    if (isChoosingRole) return;
+    if (!isChoosingRole && !user && !authLoading) {
+      setChosenPortalRole(null);
+    }
+  }, [isChoosingRole, user, authLoading]);
+
+  useEffect(() => {
+    if (isChoosingRole || pendingChooser || signingInRef.current) return;
     if (user && !authLoading && !roleLoading && !adminLoading) {
       if (safeNext) {
         navigate(safeNext);
@@ -59,7 +67,7 @@ const SignIn = () => {
         navigate("/auth");
       }
     }
-  }, [user, role, authLoading, roleLoading, adminLoading, isAdmin, isChoosingRole, navigate, safeNext]);
+  }, [user, role, authLoading, roleLoading, adminLoading, isAdmin, isChoosingRole, pendingChooser, navigate, safeNext]);
 
   const handleGoogle = async () => {
     setGoogleBusy(true);
@@ -134,8 +142,13 @@ const SignIn = () => {
       setLoading(false);
       return;
     }
+    setChosenPortalRole(null);
+    signingInRef.current = true;
+    setPendingChooser(true);
     const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
     if (error) {
+      signingInRef.current = false;
+      setPendingChooser(false);
       const raw = (error.message || "").toLowerCase();
       let msg = mode === "phone"
         ? "We couldn't sign you in. Check your number and password."
@@ -156,21 +169,25 @@ const SignIn = () => {
       setLoading(false);
     } else {
       toast.success("Welcome back!");
+      setLoading(false);
+      const params = new URLSearchParams({ choose: "1" });
+      if (safeNext) params.set("next", safeNext);
+      navigate(`/auth/signin?${params.toString()}`, { replace: true });
     }
   };
 
   const showAdminOption = isAllowedGoogleAdminEmail(user?.email);
 
-  if (isChoosingRole && authLoading) {
+  if ((isChoosingRole || pendingChooser) && authLoading) {
     return (
       <div className="min-h-dvh soft-bg flex flex-col items-center justify-center gap-3 px-4">
         <Loader2 className="w-6 h-6 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Completing Google sign-in…</p>
+        <p className="text-sm text-muted-foreground">Completing sign-in…</p>
       </div>
     );
   }
 
-  if (user && isChoosingRole) {
+  if (user && (isChoosingRole || pendingChooser)) {
     return (
       <div className="min-h-dvh soft-bg flex items-center justify-center px-4 py-10">
         <SEO title="Choose Account Type — Qblink" description="Choose whether to continue as a customer, business, or admin." path="/auth/signin" />
@@ -240,6 +257,8 @@ const SignIn = () => {
               type="button"
               disabled={choosingBusy !== null}
               onClick={async () => {
+                signingInRef.current = false;
+                setPendingChooser(false);
                 setChosenPortalRole(null);
                 await supabase.auth.signOut();
                 navigate("/auth/signin");
