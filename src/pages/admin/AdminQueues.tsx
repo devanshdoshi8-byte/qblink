@@ -8,8 +8,9 @@ import {
   isQueueInactiveForPause,
 } from "@/lib/queueInactivity";
 import { toast } from "sonner";
-import { Pause, Play, RotateCcw, X as XIcon, RefreshCw, Activity, Clock, Users, Trash2 } from "lucide-react";
+import { Pause, Play, RotateCcw, X as XIcon, RefreshCw, Activity, Clock, Users, Trash2, QrCode } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { PrintReadyQRKit } from "@/components/business/PrintReadyQRKit";
 
 interface LiveQueue {
   id: string;
@@ -39,6 +40,7 @@ const AdminQueues = () => {
   const [queues, setQueues] = useState<LiveQueue[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [overallAvgWait, setOverallAvgWait] = useState(0);
+  const [qrQueue, setQrQueue] = useState<LiveQueue | null>(null);
 
   useEffect(() => {
     fetchQueues();
@@ -190,6 +192,7 @@ const AdminQueues = () => {
                     <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{q.updated}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
+                        <button title="View QR Code" aria-label={`View QR code for ${q.queue}`} onClick={() => setQrQueue(q)} className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-primary/10 text-primary"><QrCode className="w-3.5 h-3.5" /></button>
                         {q.status === "active" ? (
                           <button title="Pause" aria-label="Pause" onClick={() => action(q.id, `Paused ${q.queue}`, "paused")} className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-warning-soft text-warning"><Pause className="w-3.5 h-3.5" /></button>
                         ) : (
@@ -225,6 +228,14 @@ const AdminQueues = () => {
           </div>
         </div>
       </div>
+      {qrQueue && (
+        <PrintReadyQRKit
+          queueId={qrQueue.id}
+          queueName={qrQueue.queue}
+          businessName={qrQueue.business}
+          onClose={() => setQrQueue(null)}
+        />
+      )}
     </AdminLayout>
   );
 };
