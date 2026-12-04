@@ -62,6 +62,8 @@ interface ActiveTicket {
   queue_name: string;
   token_number: number;
   status: string;
+  joined_at?: string | null;
+  served_at?: string | null;
 }
 
 const CustomerDashboard = () => {
@@ -88,6 +90,8 @@ const CustomerDashboard = () => {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [activeTickets, setActiveTickets] = useState<ActiveTicket[]>([]);
+  const [pastTickets, setPastTickets] = useState<ActiveTicket[]>([]);
+  const [tokenTab, setTokenTab] = useState<"current" | "past">("current");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -318,16 +322,16 @@ const CustomerDashboard = () => {
     setQueuesByBiz(byBiz);
 
     if (user?.id) {
-      const { data: myActive } = await (supabase as any)
+      const { data: myTickets } = await (supabase as any)
         .from("queue_visitors")
-        .select("id, queue_id, token_number, status")
+        .select("id, queue_id, token_number, status, joined_at, served_at")
         .eq("customer_user_id", user.id)
-        .in("status", ["waiting", "called"])
-        .order("joined_at", { ascending: false });
+        .order("joined_at", { ascending: false })
+        .limit(50);
 
       const qLookup = new Map<string, any>((queues || []).map((q: any) => [q.id, q]));
       const bLookup = new Map<string, any>((bizRaw || []).map((b: any) => [b.id, b]));
-      const resolvedTickets: ActiveTicket[] = (myActive || []).map((t: any) => {
+      const resolvedAll: ActiveTicket[] = (myTickets || []).map((t: any) => {
         const qRow = qLookup.get(t.queue_id);
         const bRow = qRow ? bLookup.get(qRow.business_id) : null;
         return {
@@ -338,11 +342,15 @@ const CustomerDashboard = () => {
           queue_name: qRow?.name || "Queue",
           token_number: t.token_number,
           status: t.status,
+          joined_at: t.joined_at ?? null,
+          served_at: t.served_at ?? null,
         };
       });
-      setActiveTickets(resolvedTickets);
+      setActiveTickets(resolvedAll.filter((t) => t.status === "waiting" || t.status === "called"));
+      setPastTickets(resolvedAll.filter((t) => t.status !== "waiting" && t.status !== "called"));
     } else {
       setActiveTickets([]);
+      setPastTickets([]);
     }
 
     setLoading(false);
@@ -472,58 +480,146 @@ const CustomerDashboard = () => {
               </div>
             </div>
 
-            {activeTickets.length > 0 && (
-              <section aria-label="Your active queues" className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg sm:text-xl font-bold text-foreground flex items-center gap-2">
-                    <Ticket className="w-5 h-5 text-primary" />
-                    <span>Your Active Queues</span>
-                  </h2>
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    {activeTickets.length} active
-                  </span>
+            <section aria-label="Your tokens" className="space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <h2 className="text-lg sm:text-xl font-bold text-foreground flex items-center gap-2">
+                  <Ticket className="w-5 h-5 text-primary" />
+                  <span>Your Tokens</span>
+                </h2>
+                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-muted border border-border">
+                  <button
+                    type="button"
+                    onClick={() => setTokenTab("current")}
+                    className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      tokenTab === "current"
+                        ? "bg-card text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Current ({activeTickets.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTokenTab("past")}
+                    className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      tokenTab === "past"
+                        ? "bg-card text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Past ({pastTickets.length})
+                  </button>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {activeTickets.map((t) => (
-                    <div
-                      key={t.id}
-                      className="bg-card rounded-2xl p-5 card-shadow border border-primary/25 flex items-center justify-between gap-4"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary">
-                            #{t.token_number}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-bold capitalize ${
-                              t.status === "called"
-                                ? "bg-warning-soft text-warning"
-                                : "bg-success-soft text-success"
-                            }`}
-                          >
-                            {t.status}
-                          </span>
-                        </div>
-                        <p className="font-bold text-foreground text-base truncate">
-                          {t.business_name}
-                        </p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {t.queue_name}
-                        </p>
-                      </div>
+              </div>
+
+              {tokenTab === "current" ? (
+                activeTickets.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {activeTickets.map((t) => (
                       <Link
+                        key={t.id}
                         to={`/join/${t.queue_id}`}
-                        className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition-opacity"
+                        className="group bg-card rounded-2xl p-5 card-shadow border border-primary/25 hover:border-primary/60 flex items-center justify-between gap-4 transition-all"
                       >
-                        <span className="w-2 h-2 rounded-full bg-primary-foreground animate-pulse" aria-hidden="true" />
-                        <span>Live Wait Page</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary">
+                              #{t.token_number}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-bold capitalize ${
+                                t.status === "called"
+                                  ? "bg-warning-soft text-warning"
+                                  : "bg-success-soft text-success"
+                              }`}
+                            >
+                              {t.status}
+                            </span>
+                          </div>
+                          <p className="font-bold text-foreground text-base truncate">
+                            {t.business_name}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {t.queue_name}
+                            {t.joined_at
+                              ? ` · ${new Date(t.joined_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                              : ""}
+                          </p>
+                        </div>
+                        <span className="min-h-[40px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold group-hover:opacity-90 transition-opacity">
+                          <span className="w-2 h-2 rounded-full bg-primary-foreground animate-pulse" aria-hidden="true" />
+                          <span>Live Wait</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
                       </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-card rounded-2xl p-6 card-shadow border border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">No current tokens</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Join any live venue below to track your turn here.
+                      </p>
                     </div>
-                  ))}
+                    {pastTickets.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setTokenTab("past")}
+                        className="min-h-[38px] self-start sm:self-auto px-3.5 py-2 rounded-xl border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                      >
+                        View {pastTickets.length} past {pastTickets.length === 1 ? "token" : "tokens"}
+                      </button>
+                    )}
+                  </div>
+                )
+              ) : pastTickets.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {pastTickets.map((t) => {
+                    const timestamp = t.served_at || t.joined_at;
+                    const badgeClass =
+                      t.status === "served"
+                        ? "bg-success-soft text-success"
+                        : t.status === "skipped"
+                          ? "bg-warning-soft text-warning"
+                          : "bg-muted text-muted-foreground";
+                    return (
+                      <div
+                        key={t.id}
+                        className="bg-card rounded-2xl p-5 card-shadow border border-border/70 flex items-center justify-between gap-4"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-foreground">
+                              #{t.token_number}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-bold capitalize ${badgeClass}`}>
+                              {t.status.replace(/_/g, " ")}
+                            </span>
+                          </div>
+                          <p className="font-bold text-foreground text-base truncate">
+                            {t.business_name}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {t.queue_name}
+                            {timestamp
+                              ? ` · ${new Date(timestamp).toLocaleDateString([], { month: "short", day: "numeric" })} ${new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                              : ""}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </section>
-            )}
+              ) : (
+                <div className="bg-card rounded-2xl p-6 card-shadow border border-border/60">
+                  <p className="text-sm font-semibold text-foreground">No past tokens yet</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Your completed and skipped queue visits will appear here.
+                  </p>
+                </div>
+              )}
+            </section>
 
             {/* Bold Admin-style Bento Grid: Left = Personal Analytics, Right = Live Near You + Appointments */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
