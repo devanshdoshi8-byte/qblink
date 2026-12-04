@@ -19,14 +19,15 @@ async function extractEdgeError(error: any, data: any, fallback: string): Promis
   return error?.message || fallback;
 }
 
-type Step = "email" | "otp" | "done";
+type Step = "email" | "otp" | "sent_link" | "recovery" | "done";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialMode = searchParams.get("mode") === "email" ? "email" : "phone";
+  const isRecovery = searchParams.get("recovery") === "1";
+  const initialMode = searchParams.get("mode") === "email" || isRecovery ? "email" : "phone";
   const [mode, setMode] = useState<"phone" | "email">(initialMode);
-  const [step, setStep] = useState<Step>("email");
+  const [step, setStep] = useState<Step>(isRecovery ? "recovery" : "email");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState<string[]>(["", "", "", "", "", ""]);
@@ -36,6 +37,24 @@ const ForgotPassword = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" || (isRecovery && session)) {
+        setMode("email");
+        setStep("recovery");
+      }
+    });
+    if (isRecovery) {
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session) {
+          setMode("email");
+          setStep("recovery");
+        }
+      });
+    }
+    return () => subscription.unsubscribe();
+  }, [isRecovery]);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -69,24 +88,44 @@ const ForgotPassword = () => {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: clean,
-      options: { shouldCreateUser: false },
+    const { error } = await supabase.auth.resetPasswordForEmail(clean, {
+      redirectTo: `${window.location.origin}/auth/forgot-password?mode=email&recovery=1`,
     });
     setLoading(false);
     if (error) {
       const raw = (error.message || "").toLowerCase();
       if (raw.includes("rate") || raw.includes("too many")) {
-        setErrorMsg("Too many requests. Please wait a minute and try again.");
+        setErrorMsg("Too many requests. Please wait before requesting another reset email.");
         return;
       }
       // Do not reveal whether an account exists for this email.
-      // Fall through to the OTP step with the same generic message.
     }
-    setStep("otp");
-    setResendIn(45);
-    toast.success("If an account exists for this email, we've sent a 6-digit code.");
-    setTimeout(() => inputRefs.current[0]?.focus(), 50);
+    setStep("sent_link");
+    setResendIn(60);
+    toast.success("If an account exists for this email, we've sent a password reset link.");
+  };
+
+  const updateRecoveredPassword = async () => {
+    setErrorMsg(null);
+    if (newPassword.length < 6) {
+      setErrorMsg("Password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setErrorMsg("Passwords don't match.");
+      return;
+    }
+    setLoading(true);
+    const { error: uErr } = await supabase.auth.updateUser({ password: newPassword });
+    setLoading(false);
+    if (uErr) {
+      setErrorMsg(uErr.message || "Couldn't update your password. Your reset link may have expired.");
+      return;
+    }
+    await supabase.auth.signOut();
+    setStep("done");
+    toast.success("Password updated. Please sign in.");
+    setTimeout(() => navigate("/auth/signin"), 1800);
   };
 
   const handleOtpChange = (idx: number, val: string) => {
@@ -170,11 +209,15 @@ const ForgotPassword = () => {
           <h1 className="text-2xl font-bold text-foreground mb-2">
             {step === "email" && "Reset your password"}
             {step === "otp" && "Enter the code"}
+            {step === "sent_link" && "Check your email"}
+            {step === "recovery" && "Set new password"}
             {step === "done" && "All set"}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {step === "email" && (mode === "phone" ? "We'll send a 6-digit SMS code to verify it's you." : "We'll email you a 6-digit code to verify it's you.")}
+            {step === "email" && (mode === "phone" ? "We'll send a 6-digit SMS code to verify it's you." : "We'll email you a password reset link.")}
             {step === "otp" && (<>If an account exists for <span className="font-medium text-foreground">{mode === "phone" ? phone : email}</span>, a code is on its way.</>)}
+            {step === "sent_link" && (<>If an account exists for <span className="font-medium text-foreground">{email}</span>, click the Reset password link in your inbox.</>)}
+            {step === "recovery" && "Choose a new password for your Qblink account."}
             {step === "done" && "Your password has been updated."}
           </p>
         </div>
@@ -223,7 +266,7 @@ const ForgotPassword = () => {
               {errorMsg && <ErrorBox msg={errorMsg} />}
               <button onClick={sendCode} disabled={loading}
                 className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50">
-                {loading ? "Sending..." : "Send code"}
+                {loading ? "Sending..." : mode === "phone" ? "Send code" : "Send reset link"}
               </button>
               <Link to="/auth/signin" className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to sign in
@@ -283,6 +326,55 @@ const ForgotPassword = () => {
               <button onClick={() => { setStep("email"); setOtp(["","","","","",""]); }}
                 className="flex items-center justify-center gap-1.5 w-full text-sm text-muted-foreground hover:text-foreground">
                 <ArrowLeft className="w-3.5 h-3.5" /> {mode === "phone" ? "Use a different number" : "Use a different email"}
+              </button>
+            </>
+          )}
+
+          {step === "sent_link" && (
+            <div className="space-y-4 text-center py-2">
+              <Mail className="w-12 h-12 text-primary mx-auto" />
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Open the email from Qblink and click <span className="font-semibold text-foreground">Reset password</span>. You'll be brought right back here to enter your new password.
+              </p>
+              <div className="text-sm text-muted-foreground">
+                Didn't get it?{" "}
+                {resendIn > 0 ? (
+                  <span>Resend in {resendIn}s</span>
+                ) : (
+                  <button type="button" onClick={sendCode} className="text-primary font-semibold hover:underline">Resend link</button>
+                )}
+              </div>
+              <button type="button" onClick={() => setStep("email")}
+                className="flex items-center justify-center gap-1.5 w-full text-sm text-muted-foreground hover:text-foreground">
+                <ArrowLeft className="w-3.5 h-3.5" /> Use a different email
+              </button>
+            </div>
+          )}
+
+          {step === "recovery" && (
+            <>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">New password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input type="password" autoFocus value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)} placeholder="Minimum 6 characters"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Confirm password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input type="password" value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter password"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+                </div>
+              </div>
+              {errorMsg && <ErrorBox msg={errorMsg} />}
+              <button type="button" onClick={updateRecoveredPassword} disabled={loading}
+                className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50">
+                {loading ? "Updating..." : "Update password"}
               </button>
             </>
           )}
