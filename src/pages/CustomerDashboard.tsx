@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { getChosenPortalRole } from "@/lib/auth/authService";
-import { Search, Star, Users, LogOut, MapPin, ArrowLeft, ArrowRight, UtensilsCrossed, X, Clock, Zap, Ticket } from "lucide-react";
+import { Search, Star, Users, LogOut, MapPin, ArrowLeft, ArrowRight, UtensilsCrossed, X, Clock, Zap, Ticket, User, Phone as PhoneIcon, Calendar } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SkeletonCardGrid, SkeletonStatGrid, SkeletonPageHeader } from "@/components/skeletons/DashboardSkeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -68,6 +69,13 @@ const CustomerDashboard = () => {
   const { role, loading: roleLoading } = useUserRole();
   const navigate = useNavigate();
   const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileDob, setProfileDob] = useState("");
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editDob, setEditDob] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [queueMap, setQueueMap] = useState<Record<string, QueueInfo>>({});
   const [queuesByBiz, setQueuesByBiz] = useState<Record<string, QueueOption[]>>({});
@@ -91,10 +99,72 @@ const CustomerDashboard = () => {
 
   useEffect(() => {
     if (user) {
-      supabase.from("customer_profiles").select("full_name").eq("user_id", user.id).maybeSingle()
-        .then(({ data }) => data?.full_name && setProfileName(data.full_name));
+      supabase
+        .from("customer_profiles")
+        .select("full_name, phone, date_of_birth")
+        .eq("user_id", user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          const name =
+            data?.full_name ||
+            (user.user_metadata?.full_name as string) ||
+            user.email?.split("@")[0] ||
+            "";
+          setProfileName(name);
+          setProfilePhone(data?.phone ?? "");
+          setProfileDob(data?.date_of_birth ?? "");
+        });
     }
   }, [user]);
+
+  const openProfileModal = () => {
+    setEditName(profileName);
+    setEditPhone(profilePhone);
+    setEditDob(profileDob);
+    setShowProfileModal(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    const trimmedName = editName.trim();
+    if (!trimmedName) {
+      toast.error("Please enter your name");
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const payload = {
+        full_name: trimmedName,
+        phone: editPhone.trim() || null,
+        date_of_birth: editDob || null,
+        updated_at: new Date().toISOString(),
+      };
+      const { data: existing } = await supabase
+        .from("customer_profiles")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const { error } = existing?.id
+        ? await supabase.from("customer_profiles").update(payload).eq("id", existing.id)
+        : await supabase.from("customer_profiles").insert({ ...payload, user_id: user.id });
+
+      if (error) throw error;
+
+      await supabase.auth.updateUser({ data: { full_name: trimmedName } }).catch(() => {});
+
+      setProfileName(trimmedName);
+      setProfilePhone(editPhone.trim());
+      setProfileDob(editDob);
+      setShowProfileModal(false);
+      toast.success("Profile updated");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not update profile");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   useEffect(() => {
     fetchData();
@@ -343,9 +413,15 @@ const CustomerDashboard = () => {
           </div>
           <div className="flex items-center gap-1.5 ml-auto">
             <NotificationBell />
-            <div className="hidden sm:flex w-9 h-9 rounded-full bg-primary items-center justify-center text-primary-foreground text-xs font-bold">
+            <button
+              type="button"
+              onClick={openProfileModal}
+              title="Edit profile"
+              aria-label="Edit profile"
+              className="flex w-9 h-9 rounded-full bg-primary items-center justify-center text-primary-foreground text-xs font-bold hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-opacity cursor-pointer"
+            >
               {profileName?.[0]?.toUpperCase() || "C"}
-            </div>
+            </button>
             <button onClick={signOut} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-muted transition-colors" title="Sign out" aria-label="Sign out">
               <LogOut className="w-4 h-4 text-muted-foreground" />
             </button>
@@ -611,6 +687,85 @@ const CustomerDashboard = () => {
         )}
       </main>
       <AIAssistant mode="customer" />
+
+      <Dialog open={showProfileModal} onOpenChange={setShowProfileModal}>
+        <DialogContent className="sm:max-w-md rounded-2xl border-border bg-card text-foreground p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-foreground">Profile Details</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveProfile} className="space-y-4 pt-1">
+            <div className="flex items-center gap-3 rounded-xl bg-muted/40 border border-border px-3.5 py-2.5">
+              <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold shrink-0">
+                {(editName || profileName)?.[0]?.toUpperCase() || "C"}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground truncate">{editName || profileName || "Customer"}</p>
+                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Full Name</label>
+              <div className="relative">
+                <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="Your full name"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Phone Number</label>
+              <div className="relative">
+                <PhoneIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  placeholder="e.g. +91 98765 43210"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Date of Birth</label>
+              <div className="relative">
+                <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="date"
+                  value={editDob}
+                  onChange={(e) => setEditDob(e.target.value)}
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowProfileModal(false)}
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                {savingProfile ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
       {pickerBiz && (
         <div
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
