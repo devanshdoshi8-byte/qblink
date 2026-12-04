@@ -35,8 +35,9 @@ const BusinessSignUp = () => {
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [checkingExisting, setCheckingExisting] = useState(false);
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const defaults = getIndustryDefaults(category);
   const [overrides, setOverrides] = useState<IndustryDefaults>(defaults);
 
@@ -45,36 +46,79 @@ const BusinessSignUp = () => {
     setOverrides(getIndustryDefaults(category));
   }, [category]);
 
+  // Only redirect to /dashboard if the signed-in user already owns a business.
+  // If they are signed in without a business (e.g. from the role chooser or after
+  // email verification), keep them here so they can complete business registration.
   useEffect(() => {
-    if (user) navigate("/dashboard");
+    if (!user) return;
+    let cancelled = false;
+    setCheckingExisting(true);
+    (async () => {
+      await createPendingBusiness().catch(() => {});
+      const { data: existing } = await supabase
+        .from("businesses")
+        .select("id")
+        .eq("owner_id", user.id)
+        .limit(1)
+        .maybeSingle();
+      if (cancelled) return;
+      setCheckingExisting(false);
+      if (existing?.id) {
+        navigate("/dashboard", { replace: true });
+      }
+    })();
+    return () => { cancelled = true; };
   }, [user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin },
-      });
-      if (error) throw error;
+      let activeUser = user;
+      let hasSession = Boolean(user);
 
-      if (data.user) {
-        await supabase.from("user_roles").insert({ user_id: data.user.id, role: "business" });
-        await supabase.from("businesses").insert({
-          owner_id: data.user.id,
-          name: businessName,
-          category,
-          description: description || null,
-          address: address || null,
-          default_settings: overrides as any,
+      if (!activeUser) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin },
         });
+        if (error) throw error;
+        activeUser = data.user;
+        hasSession = Boolean(data.session);
       }
 
+      if (!activeUser) {
+        throw new Error("Could not create user account.");
+      }
+
+      if (!hasSession) {
+        // Email confirmation is required before RLS allows inserting into businesses.
+        sessionStorage.setItem(
+          "qblink.pendingBusiness",
+          JSON.stringify({ name: businessName, category, description, address, default_settings: overrides }),
+        );
+        toast.success("Account created! Please verify your email, then sign in to finish setup.");
+        navigate("/auth/signin");
+        return;
+      }
+
+      await ensureRoleAndProfile("business");
+
+      const { error: bizError } = await supabase.from("businesses").insert({
+        owner_id: activeUser.id,
+        name: businessName.trim(),
+        category,
+        description: description || null,
+        address: address || null,
+        default_settings: overrides as any,
+      });
+      if (bizError) throw bizError;
+
       toast.success(`Business account created — ${category} defaults enabled`);
+      navigate("/dashboard", { replace: true });
     } catch (err: any) {
-      toast.error(err.message || "Something went wrong");
+      toast.error(err?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -118,7 +162,8 @@ const BusinessSignUp = () => {
     const { data: existing } = await supabase
       .from("businesses").select("id").eq("owner_id", data.user.id).limit(1);
     if (!existing || existing.length === 0) {
-      await supabase.from("businesses").insert({
+      await ensureRoleAndProfile("business");
+      const { error: bizErr } = await supabase.from("businesses").insert({
         owner_id: data.user.id,
         name: draft.name,
         category: draft.category,
@@ -126,6 +171,7 @@ const BusinessSignUp = () => {
         address: draft.address || null,
         default_settings: draft.default_settings as any,
       });
+      if (bizErr) throw bizErr;
     }
     sessionStorage.removeItem("qblink.pendingBusiness");
     toast.success("Business account ready");
@@ -151,24 +197,47 @@ const BusinessSignUp = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="bg-card rounded-2xl p-8 card-shadow space-y-4">
-          <GoogleButton onClick={continueWithGoogle} loading={googleBusy} />
-          <p className="text-xs text-center text-muted-foreground -mt-1">
-            <span className="font-semibold text-primary">Recommended</span> · Use your business Google account
-          </p>
-          <AuthDivider />
+          {user ? (
+            <div className="rounded-xl border border-border bg-muted/40 p-3 flex items-center justify-between gap-2 text-xs">
+              <span className="text-muted-foreground truncate">
+                Signed in as <span className="font-semibold text-foreground">{user.email}</span>
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOut();
+                }}
+                className="text-primary font-semibold hover:underline shrink-0"
+              >
+                Switch account
+              </button>
+            </div>
+          ) : (
+            <>
+              <GoogleButton onClick={continueWithGoogle} loading={googleBusy} />
+              <p className="text-xs text-center text-muted-foreground -mt-1">
+                <span className="font-semibold text-primary">Recommended</span> · Use your business Google account
+              </p>
+              <AuthDivider />
+            </>
+          )}
 
           <Field icon={<Building2 className="w-4 h-4" />} label="Business Name">
             <input type="text" value={businessName} onChange={e => setBusinessName(e.target.value)} required placeholder="e.g. Sharma Dental Clinic"
               className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
           </Field>
-          <Field icon={<Mail className="w-4 h-4" />} label="Business Email">
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="business@email.com"
-              className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
-          </Field>
-          <Field icon={<Lock className="w-4 h-4" />} label="Password">
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••"
-              className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
-          </Field>
+          {!user && (
+            <>
+              <Field icon={<Mail className="w-4 h-4" />} label="Business Email">
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="business@email.com"
+                  className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+              </Field>
+              <Field icon={<Lock className="w-4 h-4" />} label="Password">
+                <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••"
+                  className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
+              </Field>
+            </>
+          )}
           <Field icon={<Tag className="w-4 h-4" />} label="Industry">
             <GlideSelect
               options={INDUSTRIES.map((c) => ({ value: c, label: c }))}
@@ -286,9 +355,9 @@ const BusinessSignUp = () => {
               className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
           </Field>
 
-          <button type="submit" disabled={loading}
+          <button type="submit" disabled={loading || checkingExisting}
             className="w-full bg-primary text-primary-foreground py-3 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
-            {loading ? "Creating..." : "Create Business Account"}
+            {loading ? "Creating..." : user ? "Complete Business Registration" : "Create Business Account"}
           </button>
 
           <p className="text-center text-sm text-muted-foreground">
