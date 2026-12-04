@@ -63,6 +63,7 @@ Deno.serve(async (req) => {
     };
     const { messages = [], mode, businessId, insight, payload, queueContext } = body;
 
+    const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY") || Deno.env.get("QBLINK_AI_API_KEY");
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
     // For anonymous/aggregate modes (customer, queue_companion) the anon key is enough.
@@ -331,28 +332,43 @@ ${QBLINK_KNOWLEDGE}
 ${context}`;
 
     if (insight) {
-      return await runInsight({ insight, mode, businessId, payload, supabase, LOVABLE_API_KEY });
+      return await runInsight({ insight, mode, businessId, payload, supabase, NVIDIA_API_KEY, LOVABLE_API_KEY });
     }
 
-    if (!LOVABLE_API_KEY) {
+    if (!NVIDIA_API_KEY && !LOVABLE_API_KEY) {
       return new Response(
         JSON.stringify({ error: "AI chat is not configured yet (missing API key)." }),
         { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    const upstream = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        stream: true,
-        messages: [{ role: "system", content: systemPrompt }, ...messages],
-      }),
-    });
+    const upstream = NVIDIA_API_KEY
+      ? await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${NVIDIA_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+            stream: true,
+            max_tokens: 1024,
+            chat_template_kwargs: { enable_thinking: false },
+            messages: [{ role: "system", content: systemPrompt }, ...messages],
+          }),
+        })
+      : await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-3-flash-preview",
+            stream: true,
+            messages: [{ role: "system", content: systemPrompt }, ...messages],
+          }),
+        });
 
     if (!upstream.ok) {
       if (upstream.status === 429) {
@@ -391,9 +407,10 @@ async function runInsight(args: {
   businessId?: string;
   payload?: Record<string, unknown>;
   supabase: ReturnType<typeof createClient>;
+  NVIDIA_API_KEY?: string;
   LOVABLE_API_KEY?: string;
 }) {
-  const { insight, businessId, payload, supabase, LOVABLE_API_KEY } = args;
+  const { insight, businessId, payload, supabase, NVIDIA_API_KEY, LOVABLE_API_KEY } = args;
   let dataSnapshot = "";
   let task = "";
   let fallbackResult: { summary: string; suggestions: string[]; urgency: "low" | "medium" | "high" } = {
@@ -537,16 +554,50 @@ async function runInsight(args: {
     });
   }
 
-  if (!LOVABLE_API_KEY) {
+  if (!NVIDIA_API_KEY && !LOVABLE_API_KEY) {
     return new Response(JSON.stringify(fallbackResult), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 
   const sys = `You are Qblink's operational AI. Be extremely concise, no fluff, no greetings, no markdown headings. Use only the data given. Output plain short sentences.`;
-  const user = `DATA: ${dataSnapshot}\n\nTASK: ${task}\n\nReturn JSON via the tool 'insight' with fields: summary (string, 1-2 sentences), suggestions (array of 2-3 short action strings), urgency ("low"|"medium"|"high").`;
+  const user = `DATA: ${dataSnapshot}\n\nTASK: ${task}\n\nReturn ONLY valid JSON with fields: summary (string, 1-2 sentences), suggestions (array of 2-3 short action strings), urgency ("low"|"medium"|"high").`;
 
   try {
+    if (NVIDIA_API_KEY) {
+      const resp = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${NVIDIA_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+          max_tokens: 300,
+          temperature: 0.2,
+          chat_template_kwargs: { enable_thinking: false },
+          messages: [{ role: "system", content: sys }, { role: "user", content: user }],
+        }),
+      });
+      if (!resp.ok) {
+        const t = await resp.text();
+        console.error("nvidia insight fallback:", resp.status, t);
+        return new Response(JSON.stringify(fallbackResult), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const j = await resp.json();
+      const rawContent = String(j.choices?.[0]?.message?.content ?? "");
+      const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+      let parsed: any = fallbackResult;
+      try {
+        const candidate = JSON.parse(jsonMatch ? jsonMatch[0] : rawContent);
+        if (candidate?.summary) {
+          parsed = {
+            summary: String(candidate.summary),
+            suggestions: Array.isArray(candidate.suggestions) ? candidate.suggestions.map(String) : fallbackResult.suggestions,
+            urgency: ["low", "medium", "high"].includes(candidate.urgency) ? candidate.urgency : fallbackResult.urgency,
+          };
+        }
+      } catch { /* use fallbackResult */ }
+      return new Response(JSON.stringify(parsed), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
