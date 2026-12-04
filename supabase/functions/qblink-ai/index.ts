@@ -64,7 +64,6 @@ Deno.serve(async (req) => {
     const { messages = [], mode, businessId, insight, payload, queueContext } = body;
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     // For anonymous/aggregate modes (customer, queue_companion) the anon key is enough.
     // For business-scoped modes, we require an authenticated owner of the business.
@@ -335,6 +334,13 @@ ${context}`;
       return await runInsight({ insight, mode, businessId, payload, supabase, LOVABLE_API_KEY });
     }
 
+    if (!LOVABLE_API_KEY) {
+      return new Response(
+        JSON.stringify({ error: "AI chat is not configured yet (missing API key)." }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     const upstream = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -385,11 +391,16 @@ async function runInsight(args: {
   businessId?: string;
   payload?: Record<string, unknown>;
   supabase: ReturnType<typeof createClient>;
-  LOVABLE_API_KEY: string;
+  LOVABLE_API_KEY?: string;
 }) {
-  const { insight, mode, businessId, payload, supabase, LOVABLE_API_KEY } = args;
+  const { insight, businessId, payload, supabase, LOVABLE_API_KEY } = args;
   let dataSnapshot = "";
   let task = "";
+  let fallbackResult: { summary: string; suggestions: string[]; urgency: "low" | "medium" | "high" } = {
+    summary: "Queue operations look steady right now.",
+    suggestions: ["Keep monitoring wait times", "Call the next token promptly"],
+    urgency: "low",
+  };
 
   if (insight === "queue" && businessId) {
     const { data: queues } = await supabase.from("queues").select("id, name, status, estimated_service_time, current_token").eq("business_id", businessId);
@@ -406,6 +417,23 @@ async function runInsight(args: {
     const recentHour = (visitors ?? []).filter((v: any) => new Date(v.joined_at).getTime() > Date.now() - 3600_000).length;
     dataSnapshot = `Queues:${(queues ?? []).length} Waiting:${waiting} ServedTotal:${served.length} AvgEst:${Math.round(avgEst)}m JoinsLastHour:${recentHour} PeakHour:${peak ? peak[0] : "n/a"} CurrentHour:${now}`;
     task = "Summarize current queue load in 1 short sentence. Predict next 30–60 min queue trend. Give 2–3 short action suggestions for the owner.";
+    const queueCount = (queues ?? []).length;
+    const estBacklog = Math.round(waiting * avgEst);
+    const pausedCount = (queues ?? []).filter((q: any) => q.status === "paused").length;
+    const urgency: "low" | "medium" | "high" =
+      waiting >= 10 || estBacklog > 45 ? "high" : waiting >= 4 || recentHour >= 5 ? "medium" : "low";
+    const summary = queueCount === 0
+      ? "No queues created yet — create your first queue to start tracking live customer flow."
+      : waiting === 0
+        ? `All ${queueCount} queue${queueCount === 1 ? " is" : "s are"} clear with 0 waiting (${served.length} served total).`
+        : `${waiting} customer${waiting === 1 ? "" : "s"} waiting across ${queueCount} queue${queueCount === 1 ? "" : "s"} (~${estBacklog}m estimated backlog), with ${recentHour} join${recentHour === 1 ? "" : "s"} in the last hour.`;
+    const suggestions: string[] = [];
+    if (pausedCount > 0) suggestions.push(`Resume ${pausedCount} paused queue${pausedCount === 1 ? "" : "s"} when ready to accept walk-ins`);
+    if (waiting >= 5) suggestions.push("Open an extra counter or speed up check-ins to trim the wait");
+    else if (waiting === 0) suggestions.push("Share your QR code at the entrance so walk-ins can join in one tap");
+    else suggestions.push("Keep calling next tokens promptly to maintain steady flow");
+    if (peak) suggestions.push(`Historically busiest around ${peak[0]}:00 — plan staff coverage ahead of peak`);
+    fallbackResult = { summary, suggestions: suggestions.slice(0, 3), urgency };
   } else if (insight === "analytics" && businessId) {
     const { data: queues } = await supabase.from("queues").select("id, name, estimated_service_time").eq("business_id", businessId);
     const ids = (queues ?? []).map((q: any) => q.id);
@@ -430,6 +458,17 @@ async function runInsight(args: {
     const top3 = Object.entries(hourCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([h, n]) => `${h}:00(${n})`).join(",");
     dataSnapshot = `7d Total:${total} Served:${served.length} Skipped:${skipped} AvgWait:${avgWait}m TopHours:${top3 || "n/a"}`;
     task = "Summarize last-7-days performance plainly. Highlight rush windows and any drop-off / skip trend. Suggest 2–3 ways to improve.";
+    const skipRate = total > 0 ? Math.round((skipped / total) * 100) : 0;
+    fallbackResult = {
+      summary: total === 0
+        ? "No queue visits recorded in the last 7 days yet."
+        : `Last 7 days: ${served.length} of ${total} visitors served (${skipRate}% skipped) with an average wait of ${avgWait} min.`,
+      suggestions: [
+        skipRate > 15 ? "Send earlier turn reminders to reduce skipped tokens" : "Skip rate is healthy — keep current reminder timing",
+        top3 ? `Top rush hours: ${top3}` : "Promote QR self-check-in to build peak-hour insights",
+      ],
+      urgency: skipRate > 20 || avgWait > 25 ? "high" : avgWait > 12 ? "medium" : "low",
+    };
   } else if (insight === "pickup" && businessId) {
     const since = new Date(Date.now() - 24 * 3600_000).toISOString();
     const { data: orders } = await supabase.from("pickup_orders").select("status, eta_minutes, created_at, ready_at, picked_up_at").eq("business_id", businessId).gte("created_at", since);
@@ -441,6 +480,17 @@ async function runInsight(args: {
     const realPrep = prepTimes.length ? Math.round(prepTimes.reduce((a: number, b: number) => a + b, 0) / prepTimes.length) : 0;
     dataSnapshot = `Active:${active.length} Cooking:${cooking} Ready:${ready} StatedETA:${avgEta}m ActualPrep:${realPrep}m Orders24h:${(orders ?? []).length}`;
     task = "Predict a realistic prep time for new orders right now. Flag delay risk if actual prep > stated ETA. Give 2 short actions for the kitchen.";
+    const delayed = realPrep > avgEta && avgEta > 0;
+    fallbackResult = {
+      summary: active.length === 0
+        ? `No active pickup orders right now (${(orders ?? []).length} orders in the last 24h).`
+        : `${active.length} active order${active.length === 1 ? "" : "s"} (${cooking} preparing, ${ready} ready). Realistic prep time is ~${realPrep || avgEta || 10} min.`,
+      suggestions: [
+        delayed ? "Actual prep exceeds stated ETA — bump ETA by 5 min for new orders" : "Prep pace is aligned with stated ETA",
+        ready > 0 ? `Hand off ${ready} ready order${ready === 1 ? "" : "s"} at the pickup counter` : "Mark orders ready as soon as packed",
+      ],
+      urgency: delayed || active.length >= 8 ? "high" : active.length >= 4 ? "medium" : "low",
+    };
   } else if (insight === "customer_queue") {
     const p = payload as any || {};
     // Deterministic, server-authoritative output — NO LLM hallucination.
@@ -474,52 +524,71 @@ async function runInsight(args: {
     const p = payload as any || {};
     dataSnapshot = `Stage:${p.status ?? "?"} EtaMinutes:${p.eta ?? "?"} ElapsedMinutes:${p.elapsed ?? 0} Items:${p.itemCount ?? 0}`;
     task = "Explain the pickup timing simply in 1–2 lines. Suggest when the customer should head over. If status is 'ready' tell them to pick up now.";
+    const st = String(p.status ?? "preparing");
+    const eta = Number(p.eta ?? 10);
+    const elapsed = Number(p.elapsed ?? 0);
+    const rem = Math.max(0, eta - elapsed);
+    fallbackResult = st === "ready"
+      ? { summary: "Your order is ready for pickup now!", suggestions: ["Head to the pickup counter", "Show your order code"], urgency: "high" }
+      : { summary: `Your order is ${st.replace(/_/g, " ")} — about ${rem} min remaining.`, suggestions: [rem <= 5 ? "Head over now" : `Leave in ~${Math.max(1, rem - 3)} min`], urgency: rem <= 5 ? "medium" : "low" };
   } else {
     return new Response(JSON.stringify({ error: "Unknown insight" }), {
       status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 
+  if (!LOVABLE_API_KEY) {
+    return new Response(JSON.stringify(fallbackResult), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   const sys = `You are Qblink's operational AI. Be extremely concise, no fluff, no greetings, no markdown headings. Use only the data given. Output plain short sentences.`;
   const user = `DATA: ${dataSnapshot}\n\nTASK: ${task}\n\nReturn JSON via the tool 'insight' with fields: summary (string, 1-2 sentences), suggestions (array of 2-3 short action strings), urgency ("low"|"medium"|"high").`;
 
-  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "google/gemini-3-flash-preview",
-      messages: [{ role: "system", content: sys }, { role: "user", content: user }],
-      tools: [{
-        type: "function",
-        function: {
-          name: "insight",
-          description: "Return structured Qblink insight",
-          parameters: {
-            type: "object",
-            properties: {
-              summary: { type: "string" },
-              suggestions: { type: "array", items: { type: "string" } },
-              urgency: { type: "string", enum: ["low", "medium", "high"] },
+  try {
+    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [{ role: "system", content: sys }, { role: "user", content: user }],
+        tools: [{
+          type: "function",
+          function: {
+            name: "insight",
+            description: "Return structured Qblink insight",
+            parameters: {
+              type: "object",
+              properties: {
+                summary: { type: "string" },
+                suggestions: { type: "array", items: { type: "string" } },
+                urgency: { type: "string", enum: ["low", "medium", "high"] },
+              },
+              required: ["summary", "suggestions", "urgency"],
+              additionalProperties: false,
             },
-            required: ["summary", "suggestions", "urgency"],
-            additionalProperties: false,
           },
-        },
-      }],
-      tool_choice: { type: "function", function: { name: "insight" } },
-    }),
-  });
+        }],
+        tool_choice: { type: "function", function: { name: "insight" } },
+      }),
+    });
 
-  if (!resp.ok) {
-    if (resp.status === 429) return new Response(JSON.stringify({ error: "Rate limit, try again shortly." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    if (resp.status === 402) return new Response(JSON.stringify({ error: "AI credits exhausted." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    const t = await resp.text();
-    console.error("insight ai:", resp.status, t);
-    return new Response(JSON.stringify({ error: "AI error" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (!resp.ok) {
+      const t = await resp.text();
+      console.error("insight ai fallback:", resp.status, t);
+      return new Response(JSON.stringify(fallbackResult), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const j = await resp.json();
+    const args2 = j.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
+    let parsed: any = fallbackResult;
+    try {
+      const candidate = typeof args2 === "string" ? JSON.parse(args2) : args2;
+      if (candidate?.summary) parsed = candidate;
+    } catch { /* use fallbackResult */ }
+    return new Response(JSON.stringify(parsed), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  } catch (err) {
+    console.error("insight ai exception fallback:", err);
+    return new Response(JSON.stringify(fallbackResult), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
-  const j = await resp.json();
-  const args2 = j.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
-  let parsed: any = { summary: "", suggestions: [], urgency: "low" };
-  try { parsed = typeof args2 === "string" ? JSON.parse(args2) : (args2 ?? parsed); } catch { /* */ }
-  return new Response(JSON.stringify(parsed), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
