@@ -1485,12 +1485,6 @@ const JoinQueue = () => {
                           velocityConfidence={d.confidence}
                           effectiveVelocity={d.effectiveVelocity}
                         />
-                        <div className="hidden lg:block">
-                          <WaitAndExplore
-                            estimatedWaitMinutes={d.waitMinutes}
-                            businessAddress={bizAddress}
-                          />
-                        </div>
                       </div>
 
                       <div className="lg:col-span-5 space-y-5 min-w-0">
@@ -1500,12 +1494,6 @@ const JoinQueue = () => {
                           nowServing={nowServingToken}
                           loading={!intel.ready}
                         />
-                        <div className="lg:hidden">
-                          <WaitAndExplore
-                            estimatedWaitMinutes={d.waitMinutes}
-                            businessAddress={bizAddress}
-                          />
-                        </div>
                         <LiveActivityFeed events={intel.activity} loading={!intel.ready} />
                         <div className="bg-info-soft border border-info/30 rounded-2xl p-4 text-left">
                           <p className="text-xs text-info flex items-start gap-2">
@@ -1513,17 +1501,10 @@ const JoinQueue = () => {
                             <span>Tip: Please arrive at least <span className="font-semibold">10 minutes before</span> your estimated turn time.</span>
                           </p>
                         </div>
-                        <ContextualTips
-                          pulse={intel.pulse}
-                          ahead={d.ahead}
-                          waitMinutes={d.waitMinutes}
-                          serviceTime={queue.estimated_service_time || 5}
-                          callTimes={intel.callTimes}
-                        />
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
                       <TrustPrivacyCard />
                       <FounderContact />
                     </div>

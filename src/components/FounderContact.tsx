@@ -45,9 +45,9 @@ const FounderContact = () => {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="mb-8"
+      className="h-full"
     >
-      <div className="bg-card rounded-2xl card-shadow border border-border/60 overflow-hidden">
+      <div className="h-full bg-card rounded-2xl card-shadow border border-border/60 overflow-hidden flex flex-col">
         {/* Top accent bar */}
         <div className="h-1.5 bg-primary w-full" />
 

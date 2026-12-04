@@ -39,7 +39,7 @@ const TrustPrivacyCard = () => {
   return (
     <section
       aria-label="Trust and privacy"
-      className="mt-4 bg-card rounded-2xl p-4 sm:p-5 card-shadow border border-info/30 dark:border-primary/25"
+      className="h-full flex flex-col justify-between bg-card rounded-2xl p-4 sm:p-5 card-shadow border border-info/30 dark:border-primary/25"
     >
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
