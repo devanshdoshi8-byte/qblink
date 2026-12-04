@@ -621,12 +621,12 @@ const CustomerDashboard = () => {
               )}
             </section>
 
-            {/* Bold Admin-style Bento Grid: Left = Personal Analytics, Right = Live Near You + Appointments */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              <div className="lg:col-span-8 min-w-0">
+            {/* Bold Admin-style Bento Grid: Left = Personal Analytics, Right = Live Near You */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <div className="lg:col-span-8 min-w-0 flex flex-col">
                 {user && <CustomerAnalyticsBento userId={user.id} />}
               </div>
-              <div className="lg:col-span-4 space-y-5 min-w-0">
+              <div className="lg:col-span-4 min-w-0 flex flex-col">
                 <LiveDiscoveryBento
                   businesses={businesses}
                   queueMap={queueMap}
@@ -634,14 +634,13 @@ const CustomerDashboard = () => {
                   selectedQueueByBiz={selectedQueueByBiz}
                   activeTicketByBiz={activeTicketByBiz}
                 />
-                <UpcomingAppointments
-                  businesses={businesses.map((b) => ({ id: b.id, name: b.name }))}
-                  customerName={profileName}
-                />
               </div>
             </div>
 
-            <FavoriteBusinesses />
+            <UpcomingAppointments
+              businesses={businesses.map((b) => ({ id: b.id, name: b.name }))}
+              customerName={profileName}
+            />
 
             <div className="flex items-center justify-between">
               <h2 className="text-lg sm:text-xl font-bold text-foreground">Recommended places</h2>
