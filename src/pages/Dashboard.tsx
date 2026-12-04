@@ -426,7 +426,7 @@ const QueueManager = ({
         return;
       }
 
-      if (showAddWalkin || showHotkeysModal || showQR) return;
+      if (showAddWalkin || showHotkeysModal) return;
 
       if (e.code === "Space" || e.key === "n" || e.key === "N") {
         e.preventDefault();
@@ -459,7 +459,7 @@ const QueueManager = ({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [called, showAddWalkin, showHotkeysModal, showQR]);
+  }, [called, showAddWalkin, showHotkeysModal]);
 
   // Click outside to close quick hub
   useEffect(() => {
