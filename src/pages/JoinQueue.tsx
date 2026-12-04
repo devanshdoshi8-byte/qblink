@@ -1466,65 +1466,79 @@ const JoinQueue = () => {
               (() => {
                 const d = derived();
                 return (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                    <div className="lg:col-span-7 space-y-5 min-w-0">
-                      <LiveWaitingExperience
-                        ahead={d.ahead}
-                        waitMinutes={d.waitMinutes}
-                        liveStatus={d.liveStatus}
-                        myToken={myToken}
-                        nowServing={nowServingToken}
-                        serviceTime={queue.estimated_service_time || 5}
-                        onRefresh={refreshNow}
-                        initialAhead={initialAhead ?? undefined}
-                        joinedAt={joinedAt ?? undefined}
-                        graceStatus={graceStatus}
-                        graceExpiresAt={graceExpiresAt}
-                        onRequestGrace={handleRequestGrace}
-                        velocityConfidence={d.confidence}
-                        effectiveVelocity={d.effectiveVelocity}
-                      />
-                      <WaitAndExplore
-                        estimatedWaitMinutes={d.waitMinutes}
-                        businessAddress={bizAddress}
-                      />
-                    </div>
-
-                    <div className="lg:col-span-5 space-y-5 min-w-0">
-                      <QueueTimeline
-                        tokens={intel.tokens}
-                        myToken={myToken}
-                        nowServing={nowServingToken}
-                        loading={!intel.ready}
-                      />
-                      <LiveActivityFeed events={intel.activity} loading={!intel.ready} />
-                      <div className="bg-info-soft border border-info/30 rounded-2xl p-4 text-left">
-                        <p className="text-xs text-info flex items-start gap-2">
-                          <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                          <span>Tip: Please arrive at least <span className="font-semibold">10 minutes before</span> your estimated turn time.</span>
-                        </p>
+                  <div className="space-y-5">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                      <div className="lg:col-span-7 space-y-5 min-w-0 lg:sticky lg:top-6">
+                        <LiveWaitingExperience
+                          ahead={d.ahead}
+                          waitMinutes={d.waitMinutes}
+                          liveStatus={d.liveStatus}
+                          myToken={myToken}
+                          nowServing={nowServingToken}
+                          serviceTime={queue.estimated_service_time || 5}
+                          onRefresh={refreshNow}
+                          initialAhead={initialAhead ?? undefined}
+                          joinedAt={joinedAt ?? undefined}
+                          graceStatus={graceStatus}
+                          graceExpiresAt={graceExpiresAt}
+                          onRequestGrace={handleRequestGrace}
+                          velocityConfidence={d.confidence}
+                          effectiveVelocity={d.effectiveVelocity}
+                        />
+                        <div className="hidden lg:block">
+                          <WaitAndExplore
+                            estimatedWaitMinutes={d.waitMinutes}
+                            businessAddress={bizAddress}
+                          />
+                        </div>
                       </div>
-                      <ContextualTips
-                        pulse={intel.pulse}
-                        ahead={d.ahead}
-                        waitMinutes={d.waitMinutes}
-                        serviceTime={queue.estimated_service_time || 5}
-                        callTimes={intel.callTimes}
-                      />
-                      <TrustPrivacyCard />
-                      <div className="hidden sm:block">
-                        <AIAssistant
-                          mode="queue_companion"
-                          queueContext={{
-                            user_position: d.ahead,
-                            estimated_wait_time: d.waitMinutes,
-                            now_serving: nowServingToken,
-                            user_token: myToken,
-                            business_name: queue.name,
-                          }}
+
+                      <div className="lg:col-span-5 space-y-5 min-w-0">
+                        <QueueTimeline
+                          tokens={intel.tokens}
+                          myToken={myToken}
+                          nowServing={nowServingToken}
+                          loading={!intel.ready}
+                        />
+                        <div className="lg:hidden">
+                          <WaitAndExplore
+                            estimatedWaitMinutes={d.waitMinutes}
+                            businessAddress={bizAddress}
+                          />
+                        </div>
+                        <LiveActivityFeed events={intel.activity} loading={!intel.ready} />
+                        <div className="bg-info-soft border border-info/30 rounded-2xl p-4 text-left">
+                          <p className="text-xs text-info flex items-start gap-2">
+                            <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>Tip: Please arrive at least <span className="font-semibold">10 minutes before</span> your estimated turn time.</span>
+                          </p>
+                        </div>
+                        <ContextualTips
+                          pulse={intel.pulse}
+                          ahead={d.ahead}
+                          waitMinutes={d.waitMinutes}
+                          serviceTime={queue.estimated_service_time || 5}
+                          callTimes={intel.callTimes}
                         />
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                      <TrustPrivacyCard />
                       <FounderContact />
+                    </div>
+
+                    <div className="hidden sm:block">
+                      <AIAssistant
+                        mode="queue_companion"
+                        queueContext={{
+                          user_position: d.ahead,
+                          estimated_wait_time: d.waitMinutes,
+                          now_serving: nowServingToken,
+                          user_token: myToken,
+                          business_name: queue.name,
+                        }}
+                      />
                     </div>
                   </div>
                 );

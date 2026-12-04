@@ -176,6 +176,20 @@ const CustomerDashboard = () => {
     return () => { supabase.removeChannel(channel); };
   }, []);
 
+  useEffect(() => {
+    if (!user?.id) return;
+    fetchData();
+    const ticketChannel = supabase
+      .channel(`customer-tickets-${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "queue_visitors", filter: `customer_user_id=eq.${user.id}` },
+        fetchData,
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(ticketChannel); };
+  }, [user?.id]);
+
   const rememberQueue = (businessId: string, queueId: string) => {
     setSelectedQueueByBiz(prev => {
       const next = { ...prev, [businessId]: queueId };
@@ -501,7 +515,8 @@ const CustomerDashboard = () => {
                         to={`/join/${t.queue_id}`}
                         className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition-opacity"
                       >
-                        <span>Open Queue</span>
+                        <span className="w-2 h-2 rounded-full bg-primary-foreground animate-pulse" aria-hidden="true" />
+                        <span>Live Wait Page</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
