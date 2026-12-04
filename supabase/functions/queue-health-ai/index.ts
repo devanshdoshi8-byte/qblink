@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { enforceSecurity } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -98,9 +99,18 @@ TEAM CONTACTS (use these everywhere, never invent others):
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const sec = await enforceSecurity(req, corsHeaders, {
+    bucket: "queue-health-ai",
+    maxRequests: 20,
+    windowMs: 60_000,
+    burstMax: 8,
+    burstWindowMs: 10_000,
+  });
+  if (req.method === "OPTIONS") return new Response(null, { headers: sec.headers });
+  if (sec.blocked) return sec.blocked;
+
   try {
-    const { messages = [], businessId, mode = "chat" } = await req.json() as { messages: Msg[]; businessId: string; mode?: string };
+    const { messages = [], businessId, mode = "chat" } = JSON.parse(sec.rawBody) as { messages: Msg[]; businessId: string; mode?: string };
     if (!businessId) {
       return new Response(JSON.stringify({ error: "businessId required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }

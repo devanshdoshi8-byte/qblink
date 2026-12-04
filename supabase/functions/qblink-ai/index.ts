@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { enforceSecurity } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,10 +44,18 @@ const DEMO_FALLBACK = [
 ];
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const sec = await enforceSecurity(req, corsHeaders, {
+    bucket: "qblink-ai",
+    maxRequests: 30,
+    windowMs: 60_000,
+    burstMax: 10,
+    burstWindowMs: 10_000,
+  });
+  if (req.method === "OPTIONS") return new Response(null, { headers: sec.headers });
+  if (sec.blocked) return sec.blocked;
 
   try {
-    const body = await req.json() as {
+    const body = JSON.parse(sec.rawBody) as {
       messages?: Msg[];
       mode: "customer" | "business" | "queue_companion";
       businessId?: string;

@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { enforceSecurity } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,11 +42,18 @@ function generateOtp6(): string {
 }
 
 Deno.serve(async (req) => {
+  const sec = await enforceSecurity(req, corsHeaders, {
+    bucket: "reset-password-sms",
+    maxRequests: 10,
+    windowMs: 60_000,
+    burstMax: 5,
+    burstWindowMs: 10_000,
+  });
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: sec.headers });
   }
-  if (req.method !== "POST") {
-    return jsonResp(405, { success: false, error: "Method not allowed" });
+  if (sec.blocked) {
+    return sec.blocked;
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -62,7 +70,7 @@ Deno.serve(async (req) => {
 
   let payload: Record<string, unknown>;
   try {
-    payload = await req.json();
+    payload = JSON.parse(sec.rawBody);
   } catch {
     return jsonResp(400, { success: false, error: "Invalid JSON payload." });
   }
