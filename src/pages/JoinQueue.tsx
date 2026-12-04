@@ -29,6 +29,8 @@ import SuccessCelebration from "@/components/SuccessCelebration";
 import { hapticJoin, hapticRefresh, hapticSuccess } from "@/lib/haptics";
 import { clearActiveToken, getActiveTokenByPhone, getActiveTokenForQueue, saveActiveToken } from "@/lib/activeTokenStorage";
 import { useTheme } from "@/hooks/useTheme";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { QueueStatusEmptyState } from "@/components/queue/QueueStatusEmptyState";
 import { SpotlightCard, Counter, SpecularButton } from "@/components/reactbits";
 import {
   AlertDialog,
@@ -123,6 +125,7 @@ const JoinQueue = () => {
   const [nowServingToken, setNowServingToken] = useState<number | null>(null);
   const [joinedAt, setJoinedAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const isOnline = useOnlineStatus();
   const [joining, setJoining] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [showJoinSuccess, setShowJoinSuccess] = useState(false);
@@ -1011,27 +1014,17 @@ const JoinQueue = () => {
   );
 
   if (!queue) return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="text-center">
-        <img src={logo} alt="Qblink" className="h-12 w-12 rounded-lg object-contain mx-auto mb-4" />
-        <h1 className="text-xl font-bold text-foreground mb-2">Queue not found</h1>
-        <p className="text-muted-foreground text-sm">This queue may have been closed or the link is invalid.</p>
-      </div>
-    </div>
+    <QueueStatusEmptyState
+      title="Queue not found"
+      description="This queue may have been closed or the link is invalid."
+    />
   );
 
   if (queue.status === "closed" && !joined) return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="text-center">
-        <img src={logo} alt="Qblink" className="h-12 w-12 rounded-lg object-contain mx-auto mb-4" />
-        <h1 className="text-xl font-bold text-foreground mb-2">
-          Queue Closed
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          This queue has been closed for now. Please check back later.
-        </p>
-      </div>
-    </div>
+    <QueueStatusEmptyState
+      title="Queue Closed"
+      description="This queue has been closed for now. Please check back later."
+    />
   );
 
   return (
@@ -1151,6 +1144,12 @@ const JoinQueue = () => {
             />
             <h1 className="text-lg font-bold text-foreground">{queue.name}</h1>
             {queue.note && <p className="text-xs text-muted-foreground mt-1">{queue.note}</p>}
+            {!isOnline && (
+              <p className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/15 text-warning text-xs font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-warning" />
+                Offline — reconnecting when signal returns
+              </p>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">

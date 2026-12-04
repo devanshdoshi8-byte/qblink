@@ -14,7 +14,6 @@ import ActiveTokenBanner from "./components/ActiveTokenBanner";
 import InstallAppPrompt from "./components/InstallAppPrompt";
 import StageDemoSwitcher from "./components/pitch/StageDemoSwitcher";
 import Index from "./pages/Index.tsx";
-import JoinQueue from "./pages/JoinQueue.tsx";
 import SignIn from "./pages/SignIn.tsx";
 const CustomerJoinEntry = lazy(() => import("./pages/CustomerJoinEntry.tsx"));
 import AdminRoute from "./components/admin/AdminRoute.tsx";
@@ -37,6 +36,7 @@ const lazyRetry = <T extends ComponentType<any>>(importer: () => Promise<{ defau
     }
   });
 
+const JoinQueue = lazyRetry(() => import("./pages/JoinQueue.tsx"));
 const Onboarding = lazyRetry(() => import("./pages/Onboarding.tsx"));
 const RoleSelection = lazyRetry(() => import("./pages/RoleSelection.tsx"));
 const ForgotPassword = lazyRetry(() => import("./pages/ForgotPassword.tsx"));

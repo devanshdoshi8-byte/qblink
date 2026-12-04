@@ -3,11 +3,9 @@ import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { ChaoticRoom360 } from "@/components/qb/ChaoticRoom360";
 
-// Mock @react-three/fiber Canvas to prevent WebGL context initialization in jsdom
+// Mock @react-three/fiber Canvas to prevent WebGL context initialization and R3F intrinsic DOM warnings in jsdom
 vi.mock("@react-three/fiber", () => ({
-  Canvas: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="mock-r3f-canvas">{children}</div>
-  ),
+  Canvas: () => <div data-testid="mock-r3f-canvas" />,
   useFrame: () => {},
   useThree: () => ({
     camera: { position: [0, 0, 0], lookAt: vi.fn() },

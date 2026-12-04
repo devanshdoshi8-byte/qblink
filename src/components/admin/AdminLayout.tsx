@@ -173,6 +173,8 @@ const GroupedNav = ({ location, onNavigate }: { location: ReturnType<typeof useL
         return (
           <div key={group.label} className="mb-1">
             <button
+              type="button"
+              aria-expanded={isOpen}
               onClick={() => setOpen((o) => ({ ...o, [group.label]: !o[group.label] }))}
               className="w-full min-h-[40px] md:min-h-0 flex items-center justify-between px-3 py-2 md:py-1.5 text-[10px] uppercase tracking-wider font-bold text-muted-foreground hover:text-foreground"
             >

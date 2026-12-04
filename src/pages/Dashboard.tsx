@@ -31,7 +31,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { publicUrl } from "@/lib/publicUrl";
-import { QRCodeSVG } from "qrcode.react";
+import { ShowQr } from "@/components/ShowQr";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import MagicBento from "@/components/reactbits/MagicBento";
 import AIInsights from "@/components/AIInsights";
@@ -100,7 +100,6 @@ const QueueManager = ({
 }) => {
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [showQR, setShowQR] = useState(false);
   const [showAddWalkin, setShowAddWalkin] = useState(false);
   const [showHotkeysModal, setShowHotkeysModal] = useState(false);
   const [showQuickHub, setShowQuickHub] = useState(false);
@@ -812,12 +811,15 @@ const QueueManager = ({
               </kbd>
             </button>
 
-            <button
-              onClick={() => setShowQR(true)}
-              className="bg-card border border-border text-foreground px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-muted transition-colors flex items-center gap-2"
-            >
-              <QrCode className="w-4 h-4" /> QR Code
-            </button>
+            <ShowQr
+              value={joinUrl}
+              buttonLabel="QR Code"
+              subtitle={`${businessName} — ${selectedQueue.name}`}
+              onCopy={() => {
+                hapticCopy();
+                toast.success("Link copied!");
+              }}
+            />
 
             <a
               href={displayUrl}
@@ -1105,30 +1107,6 @@ const QueueManager = ({
               Cancel
             </button>
           </div>
-        </Modal>
-      )}
-
-      {/* QR Code Modal */}
-      {showQR && selectedQueue && (
-        <Modal onClose={() => setShowQR(false)} title="Scan to Join Queue">
-          <div className="text-center mb-4">
-            <h3 className="text-lg font-bold text-foreground">{businessName}</h3>
-            <p className="text-sm text-muted-foreground">{selectedQueue.name}</p>
-          </div>
-          <div className="bg-white p-4 rounded-xl inline-block mx-auto">
-            <QRCodeSVG value={joinUrl} size={200} />
-          </div>
-          <p className="text-xs text-muted-foreground break-all text-center">{joinUrl}</p>
-          <button
-            onClick={() => {
-              hapticCopy();
-              navigator.clipboard.writeText(joinUrl);
-              toast.success("Link copied!");
-            }}
-            className="bg-primary text-primary-foreground py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity"
-          >
-            Copy Link
-          </button>
         </Modal>
       )}
 

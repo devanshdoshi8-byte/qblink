@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, Ticket, X, Shield } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import logo from "@/assets/qblink-logo.png";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { getLatestActiveToken } from "@/lib/activeTokenStorage";
+import { ACTIVE_TOKEN_EVENT, getLatestActiveToken, type StoredActiveToken } from "@/lib/activeTokenStorage";
 
 const navLinks = [
   { label: "How It Works", href: "/#how-it-works" },
@@ -20,7 +20,18 @@ const Navbar = () => {
   const location = useLocation();
   const isHome = location.pathname === "/";
   const { isAdmin } = useIsAdmin();
-  const savedToken = getLatestActiveToken();
+  const [savedToken, setSavedToken] = useState<StoredActiveToken | null>(() => getLatestActiveToken());
+
+  useEffect(() => {
+    const sync = () => setSavedToken(getLatestActiveToken());
+    sync();
+    window.addEventListener(ACTIVE_TOKEN_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(ACTIVE_TOKEN_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [location.pathname]);
 
   const handleNavClick = (href: string) => {
     setOpen(false);
