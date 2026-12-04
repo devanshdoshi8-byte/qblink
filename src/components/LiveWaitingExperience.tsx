@@ -285,7 +285,7 @@ const LiveWaitingExperience = ({
                 <span className="text-[9px] uppercase font-mono tracking-wider text-muted-foreground">
                   Token
                 </span>
-                <span className="text-3xl sm:text-4xl font-black text-foreground leading-none tracking-tight">
+                <span className="text-xl sm:text-2xl font-extrabold text-foreground leading-none tracking-tight tabular-nums">
                   #{myToken}
                 </span>
                 <span className="text-[10px] text-primary font-bold mt-1">
@@ -298,7 +298,7 @@ const LiveWaitingExperience = ({
               <p className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">
                 Now Serving
               </p>
-              <p className="text-3xl sm:text-4xl font-black text-foreground leading-tight mt-0.5">
+              <p className="text-2xl sm:text-3xl font-extrabold text-foreground leading-tight mt-0.5 tabular-nums">
                 {typeof nowServing === "number" ? (
                   <AnimatedNumber value={nowServing} prefix="#" invertHighlight ariaLive={false} />
                 ) : (
