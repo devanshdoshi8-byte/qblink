@@ -68,10 +68,32 @@ const BusinessLayout = ({ children }: Props) => {
   if (authLoading || loading) return <SkeletonAppShell />;
 
   if (!business) return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 text-center">
-      <div>
-        <p className="text-muted-foreground mb-4">No business found for your account.</p>
-        <Link to="/auth/business" className="text-primary font-semibold hover:underline">Register a business</Link>
+    <div className="min-h-screen soft-bg flex items-center justify-center px-4">
+      <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 sm:p-8 card-shadow text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto font-bold text-lg">
+          <img src={logo} alt="Qblink" className="h-8 w-8 rounded-lg object-contain" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold text-foreground">No business linked yet</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Register your business profile to start managing live queues.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2.5 pt-1">
+          <Link
+            to="/auth/business"
+            className="w-full min-h-[44px] inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity"
+          >
+            Register a business
+          </Link>
+          <button
+            type="button"
+            onClick={signOut}
+            className="w-full min-h-[44px] inline-flex items-center justify-center rounded-xl border border-border bg-background text-foreground px-4 py-2.5 text-sm font-medium hover:bg-muted transition-colors"
+          >
+            Sign out &amp; switch account
+          </button>
+        </div>
       </div>
     </div>
   );
