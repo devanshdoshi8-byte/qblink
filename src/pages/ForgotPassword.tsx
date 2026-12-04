@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Mail, Lock, Phone, AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -23,7 +23,9 @@ type Step = "email" | "otp" | "done";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"phone" | "email">("phone");
+  const [searchParams] = useSearchParams();
+  const initialMode = searchParams.get("mode") === "email" ? "email" : "phone";
+  const [mode, setMode] = useState<"phone" | "email">(initialMode);
   const [step, setStep] = useState<Step>("email");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -280,7 +282,7 @@ const ForgotPassword = () => {
               </div>
               <button onClick={() => { setStep("email"); setOtp(["","","","","",""]); }}
                 className="flex items-center justify-center gap-1.5 w-full text-sm text-muted-foreground hover:text-foreground">
-                <ArrowLeft className="w-3.5 h-3.5" /> Use a different email
+                <ArrowLeft className="w-3.5 h-3.5" /> {mode === "phone" ? "Use a different number" : "Use a different email"}
               </button>
             </>
           )}

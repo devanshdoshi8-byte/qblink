@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { getChosenPortalRole } from "@/lib/auth/authService";
-import { Search, Star, Users, LogOut, MapPin, ArrowLeft, ArrowRight, UtensilsCrossed, X, Clock, Zap, Ticket, User, Phone as PhoneIcon, Calendar } from "lucide-react";
+import { Search, Star, Users, LogOut, MapPin, ArrowLeft, ArrowRight, UtensilsCrossed, X, Clock, Zap, Ticket, User, Phone as PhoneIcon, Calendar, Lock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SkeletonCardGrid, SkeletonStatGrid, SkeletonPageHeader } from "@/components/skeletons/DashboardSkeletons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -78,6 +78,9 @@ const CustomerDashboard = () => {
   const [editPhone, setEditPhone] = useState("");
   const [editDob, setEditDob] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [queueMap, setQueueMap] = useState<Record<string, QueueInfo>>({});
   const [queuesByBiz, setQueuesByBiz] = useState<Record<string, QueueOption[]>>({});
@@ -125,7 +128,32 @@ const CustomerDashboard = () => {
     setEditName(profileName);
     setEditPhone(profilePhone);
     setEditDob(profileDob);
+    setNewPassword("");
+    setConfirmNewPassword("");
     setShowProfileModal(true);
+  };
+
+  const handleChangePassword = async () => {
+    if (newPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword("");
+      setConfirmNewPassword("");
+      toast.success("Password updated");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not update password");
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -874,6 +902,38 @@ const CustomerDashboard = () => {
               </button>
             </div>
           </form>
+
+          <div className="border-t border-border pt-4 mt-2 space-y-3">
+            <p className="text-sm font-semibold text-foreground">Change Password</p>
+            <div className="relative">
+              <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (min 6 characters)"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+            <div className="relative">
+              <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="password"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                placeholder="Confirm new password"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleChangePassword}
+              disabled={changingPassword || !newPassword}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-primary/40 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/15 transition-colors disabled:opacity-50"
+            >
+              {changingPassword ? "Updating password..." : "Update Password"}
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
       {pickerBiz && (

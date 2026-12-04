@@ -367,13 +367,11 @@ const SignIn = () => {
               <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••"
                 className="w-full min-h-[44px] pl-10 pr-4 py-3.5 rounded-xl bg-background border border-border text-foreground text-base sm:text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors" />
             </div>
-            {mode === "email" && (
-              <div className="mt-2 text-right">
-                <Link to="/auth/forgot-password" className="text-xs font-semibold text-primary hover:underline">
-                  Forgot password?
-                </Link>
-              </div>
-            )}
+            <div className="mt-2 text-right">
+              <Link to={`/auth/forgot-password?mode=${mode}`} className="text-xs font-semibold text-primary hover:underline">
+                Forgot password?
+              </Link>
+            </div>
           </div>
 
           {errorMsg && (
@@ -383,9 +381,7 @@ const SignIn = () => {
                 <p className="text-sm text-destructive font-medium leading-snug">{errorMsg}</p>
                 <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                   <Link to={signupHref} className="text-primary font-semibold hover:underline">Create account</Link>
-                  {mode === "email" && (
-                    <Link to="/auth/forgot-password" className="text-primary font-semibold hover:underline">Reset password</Link>
-                  )}
+                  <Link to={`/auth/forgot-password?mode=${mode}`} className="text-primary font-semibold hover:underline">Reset password</Link>
                   <button type="button" onClick={() => { setErrorMsg(null); setPassword(""); }} className="text-muted-foreground hover:text-foreground">Try again</button>
                 </div>
               </div>
