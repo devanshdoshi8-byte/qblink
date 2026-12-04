@@ -15,6 +15,7 @@ import {
   signInWithGoogleChooser,
   ensureRoleAndProfile,
   isAllowedGoogleAdminEmail,
+  getChosenPortalRole,
   setChosenPortalRole,
   type PortalRole,
 } from "@/lib/auth/authService";
@@ -52,6 +53,23 @@ const SignIn = () => {
   useEffect(() => {
     if (isChoosingRole || pendingChooser || signingInRef.current) return;
     if (user && !authLoading && !roleLoading && !adminLoading) {
+      const chosen = getChosenPortalRole();
+      if (chosen === "customer") {
+        const customerNext =
+          safeNext && !safeNext.startsWith("/admin") && !safeNext.startsWith("/dashboard")
+            ? safeNext
+            : "/customer-dashboard";
+        navigate(customerNext);
+        return;
+      }
+      if (chosen === "business") {
+        navigate("/dashboard");
+        return;
+      }
+      if (chosen === "admin" && isAdmin) {
+        navigate(safeNext ?? "/admin");
+        return;
+      }
       if (safeNext) {
         navigate(safeNext);
         return;
@@ -101,7 +119,11 @@ const SignIn = () => {
       await ensureRoleAndProfile(chosen);
 
       if (chosen === "customer") {
-        navigate(safeNext ?? "/customer-dashboard");
+        const customerNext =
+          safeNext && !safeNext.startsWith("/admin") && !safeNext.startsWith("/dashboard")
+            ? safeNext
+            : "/customer-dashboard";
+        navigate(customerNext);
         return;
       }
 

@@ -9,7 +9,7 @@ import SEO from "@/components/SEO";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import { COUNTRY_CODES, normalizePhone, phoneToEmail, isValidPhone } from "@/lib/phoneAuth";
 import { GoogleButton, AuthDivider } from "@/components/auth/GooglePickerModal";
-import { signInWithGoogle } from "@/lib/auth/authService";
+import { signInWithGoogle, setChosenPortalRole } from "@/lib/auth/authService";
 
 const CustomerSignUp = () => {
   const [mode, setMode] = useState<"phone" | "email">("phone");
@@ -29,7 +29,14 @@ const CustomerSignUp = () => {
   const safeNext = nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : null;
 
   useEffect(() => {
-    if (user) navigate(safeNext || "/customer-dashboard");
+    if (user) {
+      setChosenPortalRole("customer");
+      const customerNext =
+        safeNext && !safeNext.startsWith("/admin") && !safeNext.startsWith("/dashboard")
+          ? safeNext
+          : "/customer-dashboard";
+      navigate(customerNext);
+    }
   }, [user, navigate, safeNext]);
 
   const fullDigits = normalizePhone(countryCode, phone);
