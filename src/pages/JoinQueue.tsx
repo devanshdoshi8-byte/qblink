@@ -1466,7 +1466,7 @@ const JoinQueue = () => {
               (() => {
                 const d = derived();
                 return (
-                  <div className="space-y-5">
+                  <div className="space-y-4">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                       <div className="lg:col-span-7 space-y-5 min-w-0 lg:sticky lg:top-6">
                         <LiveWaitingExperience
@@ -1487,7 +1487,7 @@ const JoinQueue = () => {
                         />
                       </div>
 
-                      <div className="lg:col-span-5 space-y-5 min-w-0">
+                      <div className="lg:col-span-5 space-y-4 min-w-0">
                         <QueueTimeline
                           tokens={intel.tokens}
                           myToken={myToken}
@@ -1495,12 +1495,6 @@ const JoinQueue = () => {
                           loading={!intel.ready}
                         />
                         <LiveActivityFeed events={intel.activity} loading={!intel.ready} />
-                        <div className="bg-info-soft border border-info/30 rounded-2xl p-4 text-left">
-                          <p className="text-xs text-info flex items-start gap-2">
-                            <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                            <span>Tip: Please arrive at least <span className="font-semibold">10 minutes before</span> your estimated turn time.</span>
-                          </p>
-                        </div>
                       </div>
                     </div>
 
