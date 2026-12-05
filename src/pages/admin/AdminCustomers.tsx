@@ -8,16 +8,11 @@ import { formatDistanceToNow } from "date-fns";
 interface CustRow {
   id: string;
   name: string;
-  phone: string;
+  email: string;
   lastActive: string;
   joined: number;
   visits: number;
   status: string;
-}
-
-function normalizePhoneTail(raw?: string | null): string {
-  const digits = (raw || "").replace(/\D/g, "");
-  return digits.length >= 10 ? digits.slice(-10) : digits;
 }
 
 const STATUS_CLS: Record<string, string> = {
@@ -36,7 +31,6 @@ const AdminCustomers = () => {
     fetchData();
     const ch = supabase.channel("admin-customers")
       .on("postgres_changes", { event: "*", schema: "public", table: "customer_profiles" }, fetchData)
-      .on("postgres_changes", { event: "*", schema: "public", table: "queue_visitors" }, fetchData)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, fetchData)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -44,23 +38,18 @@ const AdminCustomers = () => {
 
   const fetchData = async () => {
     const [{ data: profiles }, { data: visitors }] = await Promise.all([
-      supabase.from("customer_profiles").select("id, full_name, user_id, phone, created_at").order("created_at", { ascending: false }),
-      supabase.from("queue_visitors").select("phone, visitor_name, joined_at, queue_id, status, customer_user_id"),
+      supabase.from("customer_profiles").select("id, full_name, user_id, phone, created_at"),
+      supabase.from("queue_visitors").select("phone, visitor_name, joined_at, queue_id, status"),
     ]);
     const v = visitors || [];
     const rowsFromProfiles: CustRow[] = (profiles || []).map(c => {
-      const profileTail = normalizePhoneTail(c.phone);
-      const myVisits = v.filter(x =>
-        (c.user_id && x.customer_user_id === c.user_id) ||
-        (profileTail && normalizePhoneTail(x.phone) === profileTail) ||
-        (!profileTail && x.visitor_name === c.full_name)
-      );
+      const myVisits = v.filter(x => (c.phone && x.phone === c.phone) || x.visitor_name === c.full_name);
       const lastVisit = myVisits.reduce<number>((max, x) => Math.max(max, new Date(x.joined_at).getTime()), 0);
       const queuesJoined = new Set(myVisits.map(x => x.queue_id)).size;
       return {
         id: c.id,
         name: c.full_name,
-        phone: c.phone || "—",
+        email: c.phone || "—",
         lastActive: lastVisit ? formatDistanceToNow(new Date(lastVisit), { addSuffix: true }) : new Date(c.created_at).toLocaleDateString(),
         joined: queuesJoined,
         visits: myVisits.length,
@@ -72,14 +61,14 @@ const AdminCustomers = () => {
 
   const filtered = rows.filter(r => {
     const q = search.toLowerCase();
-    const matchSearch = !q || r.name.toLowerCase().includes(q) || r.phone.toLowerCase().includes(q);
+    const matchSearch = !q || r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q);
     const matchFilter = filter === "All" || r.status === filter;
     return matchSearch && matchFilter;
   });
 
   const exportCSV = () => {
-    const head = ["Name", "Phone", "Last Active", "Queues Joined", "Visits", "Status"];
-    const csv = [head, ...filtered.map(r => [r.name, r.phone, r.lastActive, r.joined, r.visits, r.status])]
+    const head = ["Name", "Email", "Last Active", "Queues Joined", "Visits", "Status"];
+    const csv = [head, ...filtered.map(r => [r.name, r.email, r.lastActive, r.joined, r.visits, r.status])]
       .map(row => row.map(c => `"${c}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -102,7 +91,7 @@ const AdminCustomers = () => {
       <div className="bg-card rounded-2xl p-4 card-shadow mb-4 flex flex-wrap gap-3 items-center">
         <div className="flex-1 min-w-[220px] relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or phone…"
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or email…"
             className="w-full pl-10 pr-4 py-2 rounded-xl bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -120,7 +109,7 @@ const AdminCustomers = () => {
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 text-left">Customer</th>
-                <th className="px-4 py-3 text-left">Phone</th>
+                <th className="px-4 py-3 text-left hidden md:table-cell">Email</th>
                 <th className="px-4 py-3 text-left hidden sm:table-cell">Last Active</th>
                 <th className="px-4 py-3 text-left hidden lg:table-cell">Joined</th>
                 <th className="px-4 py-3 text-left">Visits</th>
@@ -137,7 +126,7 @@ const AdminCustomers = () => {
                       {r.name}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{r.phone}</td>
+                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{r.email}</td>
                   <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{r.lastActive}</td>
                   <td className="px-4 py-3 hidden lg:table-cell">{r.joined}</td>
                   <td className="px-4 py-3">{r.visits}</td>
@@ -162,7 +151,7 @@ const AdminCustomers = () => {
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h2 className="text-xl font-bold text-foreground">{selected.name}</h2>
-                <p className="text-xs text-muted-foreground font-mono">{selected.phone}</p>
+                <p className="text-xs text-muted-foreground">{selected.email}</p>
               </div>
               <button onClick={() => setSelected(null)} className="p-1 rounded-lg hover:bg-muted"><X className="w-4 h-4" /></button>
             </div>
