@@ -10,7 +10,7 @@ export const RoiCalculatorPage: React.FC = () => {
     <div className="min-h-screen bg-background text-foreground flex flex-col justify-between pb-24 selection:bg-primary selection:text-white">
       <SEO
         title="Illustrative Business ROI Calculator — Qblink"
-        description="Estimate the potential economic opportunity of reducing physical walk-in waiting room congestion with Qblink."
+        description="Estimate the revenue, footfall recovery, and wait-time reduction of deploying QBlink's zero-hardware virtual queue system at your counter."
         path="/roi"
       />
 

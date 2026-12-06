@@ -120,7 +120,7 @@ const Index = () => {
       </div>
       <SEO
         title="Qblink — Turn Walk-In Chaos Into Controlled Flow"
-        description="Qblink is a hardware-free digital queue system. Customers join via QR code, track wait times live, and businesses manage walk-in flow from a simple dashboard."
+        description="QBlink is an AI-enabled, zero-hardware virtual queue system in India incubated at Inventure · IIT Gandhinagar. QR joins, live wait ETAs & turn alerts."
         path="/"
       />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

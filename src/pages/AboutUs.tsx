@@ -210,7 +210,7 @@ const AboutUs = () => {
     <div className="min-h-screen bg-background text-foreground">
       <SEO
         title="About QBlink — Founders, Mumbai Pilots & IIT Gandhinagar Incubation"
-        description="Meet QBlink founder Devansh Doshi and co-founders Mithil, Aarav, and Vihan Patange. Backed by Inventure at IIT Gandhinagar and validated through real Mumbai clinic and dining pilots."
+        description="Meet QBlink founder Devansh Doshi and co-founders Mithil, Aarav & Vihan Patange. Backed by Inventure at IIT Gandhinagar and Mumbai clinic pilots."
         path="/about"
         keywords="QBlink, Qblink, Q-blink, Qblink founders, Devansh, Devansh Doshi, Mithil, Aarav, Vihan Patange, Inventure, IIT Gandhinagar, customer flow intelligence, virtual queue, hardware-free waiting"
         jsonLd={aboutJsonLd}

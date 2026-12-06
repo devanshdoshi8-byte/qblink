@@ -15,7 +15,11 @@ const LegalPage = ({ type }: LegalPageProps) => {
     <div className="min-h-screen bg-background text-foreground">
       <SEO
         title={`${title} — QBlink`}
-        description={`QBlink ${title.toLowerCase()} for walk-in businesses and queue participants.`}
+        description={
+          isPrivacy
+            ? "Read QBlink's Privacy Policy covering QR queue token data, PII-free live signals, and customer data protection for Indian businesses."
+            : "Review QBlink's Terms of Service for walk-in businesses and queue participants using our browser-native virtual queue platform."
+        }
         path={isPrivacy ? "/privacy" : "/terms"}
       />
       <header className="border-b border-border/60 bg-background/90 px-5 sm:px-8 py-4">

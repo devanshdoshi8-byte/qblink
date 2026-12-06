@@ -113,9 +113,9 @@ Potential Monthly Retained ${preset.visitorTerm}: ${outputs.monthlyCustomersReta
             <Calculator className="w-3.5 h-3.5" />
             <span>Economic Scenario Estimator</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-foreground tracking-tight">
             How Much Is Waiting Costing Your Business?
-          </h2>
+          </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-2 leading-relaxed">
             Waiting creates an opportunity cost when walk-in customers leave before being served.
             Adjust the assumptions below to estimate the potential value of improving customer flow.
@@ -153,7 +153,7 @@ Potential Monthly Retained ${preset.visitorTerm}: ${outputs.monthlyCustomersReta
                 <button
                   key={curr}
                   onClick={() => setCurrency(curr)}
-                  className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
                     currency === curr ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
