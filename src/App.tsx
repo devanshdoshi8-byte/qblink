@@ -85,6 +85,7 @@ const ChaosToClarityPage = lazy(() => import("./pages/ChaosToClarityPage.tsx"));
 const IndustryMorphPage = lazy(() => import("./pages/IndustryMorphPage.tsx"));
 const LegalPage = lazy(() => import("./pages/LegalPage.tsx"));
 const AboutUs = lazy(() => import("./pages/AboutUs.tsx"));
+const Compare = lazy(() => import("./pages/Compare.tsx"));
 
 const queryClient = new QueryClient();
 
@@ -168,6 +169,7 @@ const App = () => (
             <Route path="/pickup/track/:orderId" element={<PickupTrack />} />
             <Route path="/affiliate" element={<AffiliatePage />} />
             <Route path="/about" element={<AboutUs />} />
+          <Route path="/compare" element={<Compare />} />
             <Route path="/privacy" element={<LegalPage type="privacy" />} />
             <Route path="/terms" element={<LegalPage type="terms" />} />
             <Route path="/install" element={<Install />} />
