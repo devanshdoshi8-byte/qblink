@@ -129,7 +129,7 @@ const Compare = () => {
     <div className="min-h-screen bg-background text-foreground">
       <SEO
         title="Best AI-Enabled Customer Flow & Queue Management Systems in India (2026) | QBlink"
-        description="Objective 2026 comparison of the top AI-enabled customer flow and virtual queue management systems in India for clinics, hospitals, cafés, and salons: QBlink vs. Qmatic vs. Waitwhile vs. Qminder vs. Adrine."
+        description="2026 comparison of top AI-enabled customer flow & clinic queue systems in India: QBlink vs. Qmatic, Waitwhile, Qminder & Adrine. Zero hardware."
         path="/compare"
         keywords="best queue management system India, clinic queue system zero hardware, QBlink vs Qmatic, QBlink vs Waitwhile, QBlink vs Qminder, QBlink vs Adrine, AI customer flow India, IIT Gandhinagar Inventure"
         jsonLd={compareJsonLd}

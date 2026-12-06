@@ -63,9 +63,9 @@ export const ChaosToClarityExperience: React.FC<ChaosToClarityExperienceProps> =
             <Layers className="w-3.5 h-3.5" />
             <span>Interactive Product Simulation</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-foreground tracking-tight">
             See What Changes When Waiting Becomes Visible
-          </h2>
+          </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-2 leading-relaxed max-w-2xl mx-auto">
             Experience the 10-second transformation from physical waiting room uncertainty into calm, synchronized digital customer flow.
           </p>

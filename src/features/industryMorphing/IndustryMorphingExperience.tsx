@@ -27,9 +27,9 @@ export const IndustryMorphingExperience: React.FC<IndustryMorphingExperienceProp
             <span>One Platform. Every Queue.</span>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
             From Clinics to Cafes, Salons to Public Services
-          </h2>
+          </h1>
 
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
             Qblink adapts to the way each business manages customer flow while preserving the exact same underlying digital architecture.
