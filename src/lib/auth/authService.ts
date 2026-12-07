@@ -113,6 +113,8 @@ export async function ensureRoleAndProfile(explicitRole?: AuthRole): Promise<voi
   }
 }
 
+export const completePostAuth = ensureRoleAndProfile;
+
 /* --------------------- Verification-state helpers ---------------------- */
 
 export interface VerificationStatus {

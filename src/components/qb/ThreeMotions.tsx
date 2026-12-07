@@ -62,11 +62,11 @@ export const ThreeMotions = () => (
             <animate attributeName="stroke-dashoffset" values="0;-120" dur="4s" repeatCount="indefinite" />
           </path>
 
-          {/* Three key station nodes */}
+          {/* Three key station nodes (exact points along the Bezier wave path) */}
           {[
-            { x: 160, y: 92, n: "01", label: "Join", sub: "Scan QR · take spot", icon: "01" },
-            { x: 600, y: 148, n: "02", label: "Wait", sub: "Live position updates", icon: "02" },
-            { x: 1060, y: 118, n: "03", label: "Serve", sub: "Arrival call alert", icon: "03" },
+            { x: 160, y: 110.75, n: "01", label: "Join", sub: "Scan QR · take spot", icon: "01" },
+            { x: 600, y: 137.84, n: "02", label: "Wait", sub: "Live position updates", icon: "02" },
+            { x: 1060, y: 105.23, n: "03", label: "Serve", sub: "Arrival call alert", icon: "03" },
           ].map((s, i) => (
             <g key={i} className="group cursor-pointer">
               {/* Outer pulsing beacon ring */}

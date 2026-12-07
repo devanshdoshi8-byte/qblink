@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, X, Send, Loader2 } from "lucide-react";
+import { Sparkles, X, Send, Copy, Check, RotateCcw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -303,7 +303,18 @@ export default function AIAssistant({ mode, businessId, suggestions, queueContex
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const handleCopyMessage = async (idx: number, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedIdx(idx);
+      setTimeout(() => setCopiedIdx((curr) => (curr === idx ? null : curr)), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -447,9 +458,27 @@ export default function AIAssistant({ mode, businessId, suggestions, queueContex
                 </p>
               </div>
             </div>
-            <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-muted">
-              <X className="w-4 h-4 text-muted-foreground" />
-            </button>
+            <div className="flex items-center gap-1">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMessages([])}
+                  aria-label="Clear chat"
+                  title="New chat"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close Qblink AI"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -479,17 +508,37 @@ export default function AIAssistant({ mode, businessId, suggestions, queueContex
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
-                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                className={`group flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
               >
-                <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm ${
+                <div className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-sm ${
                   m.role === "user"
                     ? "bg-primary text-primary-foreground rounded-br-sm"
-                    : "bg-muted text-foreground rounded-bl-sm"
+                    : "bg-muted text-foreground rounded-bl-sm border border-border/60"
                 }`}>
                   {m.role === "assistant"
                     ? <div className="prose prose-sm max-w-none [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1"><ReactMarkdown>{m.content}</ReactMarkdown></div>
                     : m.content}
                 </div>
+                {m.role === "assistant" && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyMessage(i, m.content)}
+                    aria-label="Copy response"
+                    className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                  >
+                    {copiedIdx === i ? (
+                      <>
+                        <Check className="w-3 h-3 text-primary" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </motion.div>
             ))}
             {loading && messages[messages.length - 1]?.role === "user" && (
@@ -541,28 +590,38 @@ export default function AIAssistant({ mode, businessId, suggestions, queueContex
 
           <form
             onSubmit={(e) => { e.preventDefault(); send(input); }}
-            className="p-3 border-t border-border flex gap-2"
+            className="p-3 border-t border-border bg-card/80"
           >
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={
-                mode === "customer"
-                  ? "Ask about a place or wait time…"
-                  : mode === "business"
-                  ? "Ask about your operations…"
-                  : "Ask about your wait…"
-              }
-              className="flex-1 px-3 py-2 rounded-xl bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-              disabled={loading}
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="bg-primary text-primary-foreground rounded-xl px-3 disabled:opacity-50"
-            >
-              <Send className="w-4 h-4" />
-            </button>
+            <div className="flex items-end gap-2 rounded-2xl border border-border bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-primary/30 transition-shadow">
+              <textarea
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send(input);
+                  }
+                }}
+                placeholder={
+                  mode === "customer"
+                    ? "Ask about a place or wait time…"
+                    : mode === "business"
+                    ? "Ask about your operations…"
+                    : "Ask about your wait…"
+                }
+                className="flex-1 max-h-24 resize-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none py-1"
+                disabled={loading}
+              />
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                aria-label="Send message"
+                className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center bg-primary text-primary-foreground rounded-xl px-2.5 disabled:opacity-40 hover:opacity-90 transition-opacity shrink-0"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
           </form>
         </motion.div>
       )}

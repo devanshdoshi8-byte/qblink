@@ -14,6 +14,7 @@ import { InterviewFAQ } from "@/components/qb/InterviewFAQ";
 import { Signature } from "@/components/qb/Signature";
 import DemoVideosSection from "@/components/DemoVideosSection";
 import GradientASCII from "@/components/reactbits/GradientASCII";
+import AsciiRipple from "@/components/reactbits/AsciiRipple";
 
 const faqs = [
   { q: "Do customers need to download an app?", a: "No. Customers simply scan a QR code or open a link in their browser. No app download, no sign-up required." },
@@ -117,6 +118,9 @@ const Index = () => {
           mouseInteraction={false}
           clickEffect="none"
         />
+        <div className="absolute inset-0">
+          <AsciiRipple troughColor={"#2f00ff"} opacity={isLight ? 0.14 : 0.24} />
+        </div>
       </div>
       <SEO
         title="Qblink — Turn Walk-In Chaos Into Controlled Flow"

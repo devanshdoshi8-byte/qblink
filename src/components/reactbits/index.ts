@@ -16,6 +16,9 @@ export type {
   GradientASCIIClickEffect,
 } from "./GradientASCII";
 
+export { default as AsciiRipple } from "./AsciiRipple";
+export type { AsciiRippleProps } from "./AsciiRipple";
+
 export { default as Counter } from "./Counter";
 export type { CounterProps } from "./Counter";
 
