@@ -15,7 +15,7 @@ export const QBlinkWordmark = ({
   iconClassName = "w-8 h-8",
 }: QBlinkWordmarkProps) => (
   <span className={`inline-flex items-center gap-2.5 shrink-0 ${className}`}>
-    <img src={logo} alt="" className={`${iconClassName} rounded-lg object-contain`} draggable={false} />
+    <img src={logo} alt="QBlink logo" className={`${iconClassName} rounded-lg object-contain`} draggable={false} />
     <span className={`font-serif font-semibold tracking-tight ${textClassName}`}>
       QBlink
     </span>
