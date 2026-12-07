@@ -12,42 +12,32 @@ const demoLinks = [
   {
     title: "Dual-Device Pitch Simulator",
     href: "/pitch",
-    desc: "Interactive live sync between phone pass & staff terminal",
+    desc: "Live sync between customer phone pass & staff terminal",
     icon: Play,
-    badge: "Stage Ready",
-    badgeColor: "bg-success-soft text-success border-success/30",
   },
   {
     title: "Chaos to Clarity Story",
     href: "/chaos-to-clarity",
-    desc: "10-second visual before & after walk-in transformation",
+    desc: "Visual before & after walk-in transformation",
     icon: Activity,
-    badge: "10s Pitch",
-    badgeColor: "bg-warning-soft text-warning border-warning/30",
   },
   {
     title: "4-Industry Spatial Morphing",
     href: "/industries",
     desc: "Clinic, Restaurant, Salon & Civic preset simulator",
     icon: Layers,
-    badge: "Multi-Industry",
-    badgeColor: "bg-info-soft text-info border-info/30",
   },
   {
     title: "Illustrative ROI Calculator",
     href: "/roi",
-    desc: "Interactive footfall recovery & economic model",
+    desc: "Footfall recovery & counter efficiency model",
     icon: DollarSign,
-    badge: "Business Model",
-    badgeColor: "bg-primary/10 text-primary border-primary/25",
   },
   {
     title: "Scan & Go Public TV Display",
     href: "/display/demo",
-    desc: "Full-screen kiosk mode with voice announcer & live QR",
+    desc: "Full-screen kiosk display with live QR",
     icon: Tv,
-    badge: "Kiosk Mode",
-    badgeColor: "bg-primary/10 text-primary border-primary/25",
   },
 ];
 
@@ -128,19 +118,15 @@ export const TopNav = () => {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute left-0 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-slate-800 p-2.5 shadow-2xl z-50"
+                    className="absolute left-0 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl bg-popover border border-border text-popover-foreground p-2 shadow-lg z-50"
                   >
-                    <div className="px-3 py-2 border-b border-slate-800 mb-1 flex items-center justify-between">
-                      <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
-                        Interactive Pitch & Product Demos
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-mono">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                        Live
+                    <div className="px-2.5 py-1.5 border-b border-border mb-1">
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        Product Demos
                       </span>
                     </div>
 
-                    <div className="space-y-1">
+                    <div className="space-y-0.5">
                       {demoLinks.map((demo) => {
                         const Icon = demo.icon;
                         return (
@@ -148,21 +134,16 @@ export const TopNav = () => {
                             key={demo.href}
                             to={demo.href}
                             onClick={() => setDemosOpen(false)}
-                            className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-900/90 transition-colors"
+                            className="group flex items-start gap-3 p-2.5 rounded-lg hover:bg-muted transition-colors"
                           >
-                            <div className="p-2 rounded-lg bg-primary/15 text-primary shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                            <div className="p-2 rounded-lg bg-muted text-muted-foreground shrink-0 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                               <Icon className="w-4 h-4" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-1 mb-0.5">
-                                <span className="text-xs font-semibold text-slate-100 group-hover:text-primary transition-colors truncate">
-                                  {demo.title}
-                                </span>
-                                <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full border ${demo.badgeColor}`}>
-                                  {demo.badge}
-                                </span>
+                              <div className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                                {demo.title}
                               </div>
-                              <p className="text-[11px] text-slate-400 line-clamp-1 leading-snug">
+                              <p className="text-[11px] text-muted-foreground line-clamp-1 leading-snug mt-0.5">
                                 {demo.desc}
                               </p>
                             </div>
@@ -263,28 +244,29 @@ export const TopNav = () => {
         >
           <div className="bg-background border-b border-border px-5 pb-6 pt-2 space-y-4">
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold mb-2">
-                Interactive Demos
+              <p className="text-xs font-semibold text-muted-foreground mb-2">
+                Demos
               </p>
-              <div className="grid grid-cols-1 gap-1.5">
-                {demoLinks.map((d) => (
-                  <Link
-                    key={d.href}
-                    to={d.href}
-                    onClick={() => setOpen(false)}
-                    className="flex items-center justify-between min-h-[44px] p-2.5 rounded-xl bg-card border border-border/70 text-xs font-medium text-foreground hover:bg-muted"
-                  >
-                    <span className="font-semibold">{d.title}</span>
-                    <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full border ${d.badgeColor}`}>
-                      {d.badge}
-                    </span>
-                  </Link>
-                ))}
+              <div className="grid grid-cols-1 gap-1">
+                {demoLinks.map((d) => {
+                  const Icon = d.icon;
+                  return (
+                    <Link
+                      key={d.href}
+                      to={d.href}
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-3 min-h-[44px] px-2.5 py-2 rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                    >
+                      <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <span className="truncate">{d.title}</span>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold mb-2">
+              <p className="text-xs font-semibold text-muted-foreground mb-2">
                 Explore
               </p>
               <div className="space-y-1">
