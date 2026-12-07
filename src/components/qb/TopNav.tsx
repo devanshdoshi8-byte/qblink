@@ -283,11 +283,7 @@ export const TopNav = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-border">
-              <div className="flex items-center gap-2.5">
-                <ThemeToggle />
-                <span className="text-xs font-medium text-muted-foreground">Appearance</span>
-              </div>
+            <div className="flex items-center justify-end pt-3 border-t border-border">
               <Link to="/auth/signin" onClick={() => setOpen(false)} className="inline-flex items-center min-h-[44px] px-2 text-sm font-medium text-foreground">
                 Sign in
               </Link>

@@ -17,6 +17,7 @@ import {
   type PortalRole,
 } from "@/lib/auth/authService";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { SignInCardShell } from "@/components/ui/sign-in-card-2";
 import { getSavedCustomerDetails, saveCustomerDetails } from "@/lib/storage/cookieStorage";
 
 const SignIn = () => {
@@ -329,9 +330,9 @@ const SignIn = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.10),transparent_65%)] flex items-center justify-center px-4 py-10">
+    <div className="min-h-screen relative overflow-hidden bg-background bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.14),transparent_60%),radial-gradient(ellipse_at_bottom,hsl(var(--glow)/0.10),transparent_60%)] flex items-center justify-center px-4 py-10">
       <SEO title="Sign in — Qblink" description="Sign in to your QBlink account to manage live business queues, view AI Queue Health analytics, or track your active queue token." path="/auth/signin" />
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 mb-6">
             <img src={logo} alt="Qblink" className="h-10 w-10 rounded-lg object-contain" />
@@ -343,7 +344,8 @@ const SignIn = () => {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-6 sm:p-8 card-shadow space-y-4">
+        <SignInCardShell>
+        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4">
           <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted/80 border border-border/60" role="group" aria-label="Account type">
             <button
               type="button"
@@ -503,6 +505,7 @@ const SignIn = () => {
             <Link to={signupHref} className="text-primary font-semibold hover:underline">Sign Up</Link>
           </p>
         </form>
+        </SignInCardShell>
       </div>
     </div>
   );

@@ -38,26 +38,25 @@ const applyThemeClass = (t: Theme) => {
 };
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [theme, setThemeState] = useState<Theme>(() => readStored() ?? "dark");
-  const [needsChoice, setNeedsChoice] = useState<boolean>(false);
+  const [theme] = useState<Theme>("dark");
+  const needsChoice = false;
 
   useEffect(() => {
-    applyThemeClass(theme);
-  }, [theme]);
-
-  const setTheme = useCallback((t: Theme) => {
-    setThemeState(t);
-    setNeedsChoice(false);
+    applyThemeClass("dark");
     try {
-      window.localStorage.setItem(STORAGE_KEY, t);
+      window.localStorage.setItem(STORAGE_KEY, "dark");
     } catch {
       /* ignore */
     }
   }, []);
 
+  const setTheme = useCallback((_t: Theme) => {
+    applyThemeClass("dark");
+  }, []);
+
   const toggle = useCallback(() => {
-    setTheme(theme === "dark" ? "light" : "dark");
-  }, [theme, setTheme]);
+    applyThemeClass("dark");
+  }, []);
 
   const value = useMemo(
     () => ({ theme, needsChoice, setTheme, toggle }),
