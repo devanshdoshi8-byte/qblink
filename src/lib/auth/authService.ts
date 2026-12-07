@@ -10,16 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 export type AuthRole = "customer" | "business";
 export type PortalRole = AuthRole | "admin";
 
-const ADMIN_GOOGLE_EMAILS = new Set([
-  "vihaan9820@gmail.com",
-  "devanshdoshi8@gmail.com",
-]);
-
-export function isAllowedGoogleAdminEmail(email?: string | null): boolean {
-  if (!email) return false;
-  return ADMIN_GOOGLE_EMAILS.has(email.trim().toLowerCase());
-}
-
 export function getChosenPortalRole(): PortalRole | null {
   try {
     const v = sessionStorage.getItem("qblink.chosenRole");

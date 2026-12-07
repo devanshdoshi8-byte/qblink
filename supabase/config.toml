@@ -1,1 +1,13 @@
 project_id = "rmowcbyetdoxqqxkhdkl"
+
+[functions.queue-health-ai]
+verify_jwt = true
+
+[functions.mcp]
+verify_jwt = true
+
+[functions.qblink-ai]
+verify_jwt = false
+
+[functions.reset-password-sms]
+verify_jwt = false

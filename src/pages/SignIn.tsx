@@ -13,7 +13,6 @@ import { resolveUserDashboard, setLastActiveMode } from "@/lib/auth/roles";
 import { setPending } from "@/lib/auth/pendingAuth";
 import {
   ensureRoleAndProfile,
-  isAllowedGoogleAdminEmail,
   setChosenPortalRole,
   type PortalRole,
 } from "@/lib/auth/authService";
@@ -102,7 +101,7 @@ const SignIn = () => {
     setChoosingBusy(chosen);
     try {
       if (chosen === "admin") {
-        if (!isAdmin && !isAllowedGoogleAdminEmail(user.email)) {
+        if (!isAdmin) {
           toast.error("Admin access is not available for this account.");
           return;
         }
@@ -225,7 +224,7 @@ const SignIn = () => {
     }
   };
 
-  const showAdminOption = isAdmin || isAllowedGoogleAdminEmail(user?.email);
+  const showAdminOption = isAdmin;
 
   if (user && (isChoosingRole || pendingChooser)) {
     return (

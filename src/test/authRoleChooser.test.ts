@@ -1,19 +1,26 @@
-import { describe, it, expect } from "vitest";
-import { isAllowedGoogleAdminEmail } from "@/lib/auth/authService";
+import { describe, it, expect, beforeEach } from "vitest";
+import { resolveUserDashboard, setLastActiveMode } from "@/lib/auth/roles";
 
-describe("isAllowedGoogleAdminEmail", () => {
-  it("allows only vihaan9820@gmail.com and devanshdoshi8@gmail.com", () => {
-    expect(isAllowedGoogleAdminEmail("vihaan9820@gmail.com")).toBe(true);
-    expect(isAllowedGoogleAdminEmail("Vihaan9820@Gmail.com ")).toBe(true);
-    expect(isAllowedGoogleAdminEmail("devanshdoshi8@gmail.com")).toBe(true);
-    expect(isAllowedGoogleAdminEmail("DEVANSHDOSHI8@GMAIL.COM")).toBe(true);
+describe("resolveUserDashboard", () => {
+  beforeEach(() => {
+    localStorage.clear();
   });
 
-  it("rejects other emails and empty values", () => {
-    expect(isAllowedGoogleAdminEmail("someone@gmail.com")).toBe(false);
-    expect(isAllowedGoogleAdminEmail("admin@qblink.tech")).toBe(false);
-    expect(isAllowedGoogleAdminEmail(null)).toBe(false);
-    expect(isAllowedGoogleAdminEmail(undefined)).toBe(false);
-    expect(isAllowedGoogleAdminEmail("")).toBe(false);
+  it("routes admins directly to /admin", () => {
+    expect(resolveUserDashboard(["customer"], true)).toBe("/admin");
+    expect(resolveUserDashboard(["admin"], false)).toBe("/admin");
+  });
+
+  it("routes single-role users to their dashboard", () => {
+    expect(resolveUserDashboard(["business"], false)).toBe("/dashboard");
+    expect(resolveUserDashboard(["customer"], false)).toBe("/customer-dashboard");
+    expect(resolveUserDashboard([], false)).toBe("/role-selection");
+  });
+
+  it("respects last active mode for dual-role users", () => {
+    setLastActiveMode("customer");
+    expect(resolveUserDashboard(["business", "customer"], false)).toBe("/customer-dashboard");
+    setLastActiveMode("business");
+    expect(resolveUserDashboard(["business", "customer"], false)).toBe("/dashboard");
   });
 });
