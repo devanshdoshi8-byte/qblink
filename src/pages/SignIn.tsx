@@ -330,7 +330,7 @@ const SignIn = () => {
   }
 
   return (
-    <div className="min-h-screen soft-bg flex items-center justify-center px-4 py-10">
+    <div className="min-h-screen bg-background bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.10),transparent_65%)] flex items-center justify-center px-4 py-10">
       <SEO title="Sign in — Qblink" description="Sign in to your QBlink account to manage live business queues, view AI Queue Health analytics, or track your active queue token." path="/auth/signin" />
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
@@ -344,8 +344,8 @@ const SignIn = () => {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-card rounded-2xl p-6 sm:p-8 card-shadow space-y-4">
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted/70" role="group" aria-label="Account type">
+        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-6 sm:p-8 card-shadow space-y-4">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted/80 border border-border/60" role="group" aria-label="Account type">
             <button
               type="button"
               onClick={() => {
@@ -354,7 +354,7 @@ const SignIn = () => {
               }}
               className={`py-2 min-h-[38px] rounded-lg text-xs font-semibold transition ${
                 selectedRole === "customer"
-                  ? "bg-card text-foreground shadow-sm"
+                  ? "bg-primary/15 text-primary border border-primary/30 shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -368,7 +368,7 @@ const SignIn = () => {
               }}
               className={`py-2 min-h-[38px] rounded-lg text-xs font-semibold transition ${
                 selectedRole === "business"
-                  ? "bg-card text-foreground shadow-sm"
+                  ? "bg-primary/15 text-primary border border-primary/30 shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -392,18 +392,18 @@ const SignIn = () => {
             <div className="flex-grow border-t border-border" />
           </div>
 
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted/80 border border-border/60">
             <button
               type="button"
               onClick={() => { setMode("phone"); setErrorMsg(null); }}
-              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "phone" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+              className={`py-2 rounded-lg text-sm font-semibold transition ${mode === "phone" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               WhatsApp
             </button>
             <button
               type="button"
               onClick={() => { setMode("email"); setErrorMsg(null); }}
-              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "email" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+              className={`py-2 rounded-lg text-sm font-semibold transition ${mode === "email" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               Email
             </button>
@@ -494,7 +494,7 @@ const SignIn = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full gradient-bg text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50"
+            className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl text-sm font-semibold shadow-sm hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
