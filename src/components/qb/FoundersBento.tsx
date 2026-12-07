@@ -92,7 +92,7 @@ export const FoundersBento = () => {
             {
               id: "cofounder-mithil",
               label: "Co-founder · Platform & Ops",
-              title: "Mithil Nirav Shah",
+              title: "Mithil Shah",
               description:
                 "Leads platform scale, merchant counter reliability, and operational deployment across clinics, salons, and food businesses.",
             },
