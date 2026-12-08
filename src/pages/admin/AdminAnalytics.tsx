@@ -95,6 +95,10 @@ const AdminAnalytics = () => {
       week: `W${i + 1}`,
       customers: customers.filter(c => new Date(c.created_at).getTime() < end).length,
       businesses: businesses.filter(b => new Date(b.created_at).getTime() < end).length,
+      visitors: scoped.filter(v => {
+        const t = new Date(v.joined_at).getTime();
+        return t >= start && (i === buckets - 1 ? t <= end : t < end);
+      }).length,
     };
   });
 
@@ -225,11 +229,12 @@ const AdminAnalytics = () => {
       {growth.length >= 2 && (
         <div className="mb-6">
           <ProgressMetricCard
-            title="Weekly Customer Flow"
-            deltaLabel="last week"
+            title="Customer Flow"
+            total={scoped.length.toLocaleString()}
+            deltaLabel="last bucket"
             size="sm"
             accent="teal"
-            data={growth.map((g) => ({ date: g.week, value: g.customers }))}
+            data={growth.map((g) => ({ date: g.week, value: g.visitors }))}
           />
         </div>
       )}
