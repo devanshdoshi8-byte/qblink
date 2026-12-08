@@ -191,7 +191,7 @@ const BentoTile: React.FC<BentoTileProps> = ({
           borderRadius: `${Math.max(0, radius - 1.5)}px`,
         }}
         className={`relative flex h-full w-full min-w-0 flex-col justify-between overflow-visible md:overflow-hidden p-5 ${
-          card.accent ? "bg-primary/10" : "bg-card"
+          card.accent ? "bg-primary/15 backdrop-blur-xl" : "liquid-glass"
         }`}
       >
         {enableSpotlight && (

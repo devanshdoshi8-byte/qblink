@@ -35,6 +35,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       sessionStorage.removeItem("qblink.pendingRole");
       sessionStorage.removeItem("qblink.pendingNext");
+      localStorage.removeItem("qblink:last_active_mode");
+      localStorage.setItem("qblink:require_role_choice", "1");
     } catch { /* ignore */ }
     await supabase.auth.signOut();
   };

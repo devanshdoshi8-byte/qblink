@@ -17,7 +17,6 @@ import {
   type PortalRole,
 } from "@/lib/auth/authService";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
-import { SignInCardShell } from "@/components/ui/sign-in-card-2";
 import { getSavedCustomerDetails, saveCustomerDetails } from "@/lib/storage/cookieStorage";
 
 const SignIn = () => {
@@ -43,7 +42,13 @@ const SignIn = () => {
     rawRole === "customer" || rawRole === "business" ? rawRole : null;
   const [selectedRole, setSelectedRole] = useState<"customer" | "business" | null>(initialRole);
   const [choosingBusy, setChoosingBusy] = useState<PortalRole | null>(null);
-  const [pendingChooser, setPendingChooser] = useState(false);
+  const [pendingChooser, setPendingChooser] = useState(() => {
+    try {
+      return typeof localStorage !== "undefined" && localStorage.getItem("qblink:require_role_choice") === "1";
+    } catch {
+      return false;
+    }
+  });
   const signingInRef = useRef(false);
 
   useEffect(() => {
@@ -101,6 +106,9 @@ const SignIn = () => {
     if (!user) return;
     setChoosingBusy(chosen);
     try {
+      try {
+        localStorage.removeItem("qblink:require_role_choice");
+      } catch {}
       if (chosen === "admin") {
         if (!isAdmin) {
           toast.error("Admin access is not available for this account.");
@@ -160,7 +168,14 @@ const SignIn = () => {
     }
 
     try {
-      const shouldChoosePanel = !selectedRole && !safeNext;
+      const requireRoleChoice = (() => {
+        try {
+          return localStorage.getItem("qblink:require_role_choice") === "1";
+        } catch {
+          return false;
+        }
+      })();
+      const shouldChoosePanel = requireRoleChoice || (!selectedRole && !safeNext);
       if (shouldChoosePanel) {
         setChosenPortalRole(null);
         signingInRef.current = true;
@@ -196,7 +211,7 @@ const SignIn = () => {
           });
         } catch {}
         toast.success("Welcome back!");
-        if (selectedRole) {
+        if (selectedRole && !shouldChoosePanel) {
           setLastActiveMode(selectedRole);
           // Keep loading while useEffect routes; safety fallback if routing lags
           setTimeout(() => {
@@ -209,9 +224,10 @@ const SignIn = () => {
               );
             }
           }, 2000);
-        } else if (!safeNext) {
+        } else if (shouldChoosePanel) {
           setLoading(false);
           const params = new URLSearchParams({ choose: "1" });
+          if (safeNext) params.set("next", safeNext);
           navigate(`/auth/signin?${params.toString()}`, { replace: true });
         }
       }
@@ -330,9 +346,9 @@ const SignIn = () => {
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-background bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.14),transparent_60%),radial-gradient(ellipse_at_bottom,hsl(var(--glow)/0.10),transparent_60%)] flex items-center justify-center px-4 py-10">
+    <div className="min-h-screen bg-background bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.10),transparent_65%)] flex items-center justify-center px-4 py-10">
       <SEO title="Sign in — Qblink" description="Sign in to your QBlink account to manage live business queues, view AI Queue Health analytics, or track your active queue token." path="/auth/signin" />
-      <div className="w-full max-w-md relative z-10">
+      <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 mb-6">
             <img src={logo} alt="Qblink" className="h-10 w-10 rounded-lg object-contain" />
@@ -344,8 +360,7 @@ const SignIn = () => {
           </p>
         </div>
 
-        <SignInCardShell>
-        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-6 sm:p-8 card-shadow space-y-4">
           <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted/80 border border-border/60" role="group" aria-label="Account type">
             <button
               type="button"
@@ -505,7 +520,6 @@ const SignIn = () => {
             <Link to={signupHref} className="text-primary font-semibold hover:underline">Sign Up</Link>
           </p>
         </form>
-        </SignInCardShell>
       </div>
     </div>
   );
