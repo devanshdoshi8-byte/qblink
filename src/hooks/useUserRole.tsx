@@ -8,6 +8,7 @@ export type AppRole = "customer" | "business" | "admin" | null;
 export const useUserRole = () => {
   const { user, loading: authLoading } = useAuth();
   const [role, setRole] = useState<AppRole>(null);
+  const [roles, setRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -20,6 +21,7 @@ export const useUserRole = () => {
 
     if (!user) {
       setRole(null);
+      setRoles([]);
       setLoading(false);
       return;
     }
@@ -29,12 +31,18 @@ export const useUserRole = () => {
       const { data } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", user.id)
-        .maybeSingle();
+        .eq("user_id", user.id);
 
       if (cancelled) return;
-      if (data?.role) {
-        setRole(data.role as AppRole);
+      const list = (data ?? []).map((r) => r.role).filter(Boolean);
+      if (list.length > 0) {
+        setRoles(list);
+        const primary = list.includes("admin")
+          ? "admin"
+          : list.includes("business")
+          ? "business"
+          : (list[0] as AppRole);
+        setRole(primary);
         setLoading(false);
         return;
       }
@@ -42,6 +50,7 @@ export const useUserRole = () => {
       // Skip auto-provisioning while user is on the Google role-chooser screen
       if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("choose") === "1") {
         setRole(null);
+        setRoles([]);
         setLoading(false);
         return;
       }
@@ -51,16 +60,17 @@ export const useUserRole = () => {
       const { data: provisioned } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", user.id)
-        .maybeSingle();
+        .eq("user_id", user.id);
 
       if (cancelled) return;
-      setRole((provisioned?.role as AppRole) ?? null);
+      const provList = (provisioned ?? []).map((r) => r.role).filter(Boolean);
+      setRoles(provList);
+      setRole((provList[0] as AppRole) ?? null);
       setLoading(false);
     })();
 
     return () => { cancelled = true; };
   }, [user?.id, authLoading]);
 
-  return { role, loading: loading || authLoading };
+  return { role, roles, loading: loading || authLoading };
 };

@@ -42,7 +42,7 @@ interface Props {
 
 const BusinessLayout = ({ children }: Props) => {
   const { user, loading: authLoading, signOut } = useAuth();
-  const { role, loading: roleLoading } = useUserRole();
+  const { role, roles, loading: roleLoading } = useUserRole();
   const navigate = useNavigate();
   const location = useLocation();
   const [business, setBusiness] = useState<Business | null>(null);
@@ -50,10 +50,16 @@ const BusinessLayout = ({ children }: Props) => {
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth/signin");
-    if (!roleLoading && user && role === "customer" && getChosenPortalRole() !== "business") {
+    if (
+      !roleLoading &&
+      user &&
+      !roles.includes("business") &&
+      role === "customer" &&
+      getChosenPortalRole() !== "business"
+    ) {
       navigate("/customer-dashboard");
     }
-  }, [user, role, authLoading, roleLoading, navigate]);
+  }, [user, role, roles, authLoading, roleLoading, navigate]);
 
   useEffect(() => {
     if (user) {
