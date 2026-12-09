@@ -23,13 +23,6 @@ export interface SyncedQueue {
   seating_policy?: string | null;
   parent_queue_id?: string | null;
   table_size?: number | null;
-  calm_flow_enabled?: boolean | null;
-  emergency_active?: boolean | null;
-  emergency_started_at?: string | null;
-  emergency_expires_at?: string | null;
-  emergency_reason?: string | null;
-  break_active?: boolean | null;
-  break_started_at?: string | null;
 }
 
 export interface PublicQueueVisitor {
@@ -39,8 +32,6 @@ export interface PublicQueueVisitor {
   status: string | null;
   joined_at: string | null;
   called_at: string | null;
-  pass_code?: string | null;
-  patients_count?: number | null;
 }
 
 export interface DetailQueueVisitor {
@@ -56,10 +47,6 @@ export interface DetailQueueVisitor {
   session_id: string | null;
   party_size?: number | null;
   assigned_table_size?: number | null;
-  pass_code?: string | null;
-  patients_count?: number | null;
-  is_priority?: boolean | null;
-  priority_reason?: string | null;
 }
 
 export interface QueueStats {
@@ -143,8 +130,7 @@ export const useQueueSync = ({
     setSyncError(null);
     try {
       let queueRows: SyncedQueue[] = [];
-      const queueSelect =
-        "id,business_id,name,status,estimated_service_time,note,current_token,next_token,updated_at,queue_type,table_config,seating_policy,parent_queue_id,table_size,calm_flow_enabled,emergency_active,emergency_started_at,emergency_expires_at,emergency_reason,break_active,break_started_at";
+      const queueSelect = "id,business_id,name,status,estimated_service_time,note,current_token,next_token,updated_at,queue_type,table_config,seating_policy,parent_queue_id,table_size";
       if (allQueues) {
         const { data, error } = await supabase.from("queues").select(queueSelect).order("updated_at", { ascending: false });
         if (error) throw error;
@@ -167,7 +153,7 @@ export const useQueueSync = ({
       if (ids.length > 0) {
         const { data, error } = await (supabase as any)
           .from("queue_visitors_public")
-          .select("id,queue_id,token_number,status,joined_at,called_at,pass_code,patients_count")
+          .select("id,queue_id,token_number,status,joined_at,called_at")
           .in("queue_id", ids)
           .order("token_number", { ascending: true });
         if (error) throw error;

@@ -29,13 +29,7 @@ import {
   Sparkles,
   ExternalLink,
   ChevronDown,
-  AlertTriangle,
-  Coffee,
-  ShieldCheck,
-  History,
 } from "lucide-react";
-import { sortWaitingWithPriority } from "@/lib/emergencyQueue";
-import { formatDisplayCode } from "@/lib/calmFlow";
 import { publicUrl } from "@/lib/publicUrl";
 import { ShowQr } from "@/components/ShowQr";
 import BusinessLayout from "@/components/business/BusinessLayout";
@@ -72,13 +66,6 @@ interface Queue {
   note: string | null;
   current_token: number | null;
   next_token: number | null;
-  calm_flow_enabled?: boolean | null;
-  emergency_active?: boolean | null;
-  emergency_started_at?: string | null;
-  emergency_expires_at?: string | null;
-  emergency_reason?: string | null;
-  break_active?: boolean | null;
-  break_started_at?: string | null;
 }
 
 interface Visitor {
@@ -86,10 +73,6 @@ interface Visitor {
   token_number: number;
   visitor_name: string | null;
   phone: string | null;
-  is_priority?: boolean | null;
-  priority_reason?: string | null;
-  pass_code?: string | null;
-  patients_count?: number | null;
   status: string;
   joined_at: string;
   called_at: string | null;
@@ -118,15 +101,6 @@ const QueueManager = ({
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showAddWalkin, setShowAddWalkin] = useState(false);
-  const [showEmergency, setShowEmergency] = useState(false);
-  const [emergencyName, setEmergencyName] = useState("");
-  const [emergencyReason, setEmergencyReason] = useState("");
-  const [submittingEmergency, setSubmittingEmergency] = useState(false);
-  const [emergencyLogs, setEmergencyLogs] = useState<Array<{ id: string; started_at: string; ended_at: string | null; reason: string | null }>>([]);
-  const [showEmergencyLog, setShowEmergencyLog] = useState(false);
-  const [togglingCalmFlow, setTogglingCalmFlow] = useState(false);
-  const [togglingBreak, setTogglingBreak] = useState(false);
-  const [actingEmergency, setActingEmergency] = useState(false);
   const [showHotkeysModal, setShowHotkeysModal] = useState(false);
   const [showQuickHub, setShowQuickHub] = useState(false);
   const [searchFilter, setSearchFilter] = useState("");
@@ -230,7 +204,7 @@ const QueueManager = ({
     };
   }, [business, businessId, queues, getDetailVisitors, refresh]);
 
-  const waiting = sortWaitingWithPriority(visitors.filter((v) => v.status === "waiting"));
+  const waiting = visitors.filter((v) => v.status === "waiting");
   const called = visitors.filter((v) => v.status === "called");
   const served = visitors.filter((v) => v.status === "served");
 
@@ -343,152 +317,6 @@ const QueueManager = ({
     setWalkinPhone("");
     setWalkinParty(2);
     refresh();
-  };
-
-  const addEmergency = async (callNow: boolean) => {
-    if (!selectedQueue || submittingEmergency) return;
-    setSubmittingEmergency(true);
-    try {
-      const { data, error } = await (supabase as any).rpc("add_emergency_visitor", {
-        p_queue_id: selectedQueue.id,
-        p_visitor_name: emergencyName.trim() || "Emergency Patient",
-        p_reason: emergencyReason.trim() || null,
-        p_call_now: callNow,
-      });
-      if (error) {
-        toast.error(error.message || "Failed to add emergency patient");
-        return;
-      }
-      const row = Array.isArray(data) ? data[0] : data;
-      hapticSuccess();
-      if (callNow && audioEnabled) {
-        playCallNextChime();
-      }
-      const codeLabel = row ? formatDisplayCode(row) : "";
-      toast.success(
-        callNow
-          ? `Urgent Token ${codeLabel} called immediately`
-          : `Urgent Token ${codeLabel} queued next`
-      );
-      setShowEmergency(false);
-      setEmergencyName("");
-      setEmergencyReason("");
-      await refresh();
-    } finally {
-      setSubmittingEmergency(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!selectedQueue?.id) {
-      setEmergencyLogs([]);
-      return;
-    }
-    let cancelled = false;
-    const loadLogs = async () => {
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
-      const { data } = await (supabase as any)
-        .from("queue_emergency_logs")
-        .select("id, started_at, ended_at, reason")
-        .eq("queue_id", selectedQueue.id)
-        .gte("started_at", startOfDay.toISOString())
-        .order("started_at", { ascending: false });
-      if (!cancelled && Array.isArray(data)) {
-        setEmergencyLogs(data);
-      }
-    };
-    loadLogs();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedQueue?.id, selectedQueue?.emergency_active, visitors.length]);
-
-  const recentEmergencyCount = emergencyLogs.filter(
-    (log) => Date.now() - new Date(log.started_at).getTime() <= 2 * 60 * 60 * 1000
-  ).length;
-
-  const isEmergencyExpired = Boolean(
-    selectedQueue?.emergency_active &&
-      selectedQueue?.emergency_expires_at &&
-      new Date(selectedQueue.emergency_expires_at).getTime() <= Date.now()
-  );
-
-  const toggleCalmFlow = async () => {
-    if (!selectedQueue || togglingCalmFlow) return;
-    setTogglingCalmFlow(true);
-    try {
-      const next = !selectedQueue.calm_flow_enabled;
-      const { error } = await (supabase as any).rpc("toggle_calmflow_mode", {
-        p_queue_id: selectedQueue.id,
-        p_enabled: next,
-      });
-      if (error) {
-        toast.error(error.message || "Could not update CalmFlow mode");
-        return;
-      }
-      toast.success(next ? "CalmFlow Mode enabled" : "CalmFlow Mode disabled");
-      await refresh();
-    } finally {
-      setTogglingCalmFlow(false);
-    }
-  };
-
-  const toggleShortBreak = async () => {
-    if (!selectedQueue || togglingBreak) return;
-    setTogglingBreak(true);
-    try {
-      const next = !selectedQueue.break_active;
-      const { error } = await (supabase as any).rpc("set_calmflow_break", {
-        p_queue_id: selectedQueue.id,
-        p_active: next,
-      });
-      if (error) {
-        toast.error(error.message || "Could not update break status");
-        return;
-      }
-      toast.success(next ? "Doctor Short Break started" : "Short Break ended");
-      await refresh();
-    } finally {
-      setTogglingBreak(false);
-    }
-  };
-
-  const extendEmergency10m = async () => {
-    if (!selectedQueue || actingEmergency) return;
-    setActingEmergency(true);
-    try {
-      const { error } = await (supabase as any).rpc("extend_calmflow_emergency", {
-        p_queue_id: selectedQueue.id,
-        p_minutes: 10,
-      });
-      if (error) {
-        toast.error(error.message || "Could not extend emergency window");
-        return;
-      }
-      toast.success("Emergency window extended by 10 min");
-      await refresh();
-    } finally {
-      setActingEmergency(false);
-    }
-  };
-
-  const resumeNormalFlow = async () => {
-    if (!selectedQueue || actingEmergency) return;
-    setActingEmergency(true);
-    try {
-      const { error } = await (supabase as any).rpc("resume_calmflow_normal", {
-        p_queue_id: selectedQueue.id,
-      });
-      if (error) {
-        toast.error(error.message || "Could not resume normal flow");
-        return;
-      }
-      toast.success("Normal queue flow resumed");
-      await refresh();
-    } finally {
-      setActingEmergency(false);
-    }
   };
 
   const callNext = async () => {
@@ -607,7 +435,7 @@ const QueueManager = ({
         return;
       }
 
-      if (showAddWalkin || showHotkeysModal || showEmergency) return;
+      if (showAddWalkin || showHotkeysModal) return;
 
       if (e.code === "Space" || e.key === "n" || e.key === "N") {
         e.preventDefault();
@@ -636,17 +464,11 @@ const QueueManager = ({
         setShowAddWalkin(true);
         return;
       }
-
-      if (e.key === "e" || e.key === "E") {
-        e.preventDefault();
-        setShowEmergency(true);
-        return;
-      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [called, showAddWalkin, showHotkeysModal, showEmergency]);
+  }, [called, showAddWalkin, showHotkeysModal]);
 
   // Click outside to close quick hub
   useEffect(() => {
@@ -998,63 +820,6 @@ const QueueManager = ({
               </kbd>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowEmergency(true)}
-              className="bg-destructive/15 border border-destructive/40 text-destructive px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-destructive/25 transition-colors flex items-center gap-2"
-              title="Fast-track emergency patient without QR [E]"
-            >
-              <AlertTriangle className="w-4 h-4" />
-              <span>Emergency</span>
-              <kbd className="hidden sm:inline-block px-1 rounded bg-destructive/15 border border-destructive/30 text-[10px] font-mono text-destructive">
-                E
-              </kbd>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleCalmFlow}
-              disabled={togglingCalmFlow}
-              className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 ${
-                selectedQueue.calm_flow_enabled
-                  ? "bg-primary/15 border-primary/40 text-primary"
-                  : "bg-card border-border text-muted-foreground hover:bg-muted"
-              }`}
-              title="Opt-in opaque 2-char pass codes, calm ETA windows & emergency bar"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>CalmFlow {selectedQueue.calm_flow_enabled ? "ON" : "OFF"}</span>
-            </button>
-
-            {selectedQueue.calm_flow_enabled && (
-              <button
-                type="button"
-                onClick={toggleShortBreak}
-                disabled={togglingBreak}
-                className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 ${
-                  selectedQueue.break_active
-                    ? "bg-warning-soft border-warning/40 text-warning"
-                    : "bg-card border-border text-foreground hover:bg-muted"
-                }`}
-                title="Pause briefly without logging an emergency"
-              >
-                <Coffee className="w-3.5 h-3.5" />
-                <span>{selectedQueue.break_active ? "End Short Break" : "Short Break"}</span>
-              </button>
-            )}
-
-            {emergencyLogs.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowEmergencyLog(true)}
-                className="bg-card border border-border text-muted-foreground hover:text-foreground px-3 py-2.5 rounded-xl text-xs font-medium hover:bg-muted transition-colors flex items-center gap-1.5"
-                title="View today's private emergency audit log"
-              >
-                <History className="w-3.5 h-3.5" />
-                <span>Audit ({emergencyLogs.length})</span>
-              </button>
-            )}
-
             <ShowQr
               value={joinUrl}
               buttonLabel="QR Code"
@@ -1116,50 +881,6 @@ const QueueManager = ({
             </button>
           </div>
 
-          {/* CalmFlow Active Emergency Bar & Trust Guard */}
-          {selectedQueue.emergency_active && (
-            <div className="mb-6 rounded-2xl border border-warning/40 bg-warning-soft/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-sm font-bold text-foreground flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-warning" />
-                  <span>
-                    {isEmergencyExpired
-                      ? "15-min emergency window elapsed — resume normal flow?"
-                      : "Emergency Fast-Track Active"}
-                  </span>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {selectedQueue.emergency_expires_at
-                    ? `Auto-check at ${new Date(selectedQueue.emergency_expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                    : "Customer ETAs are held steady during urgent care."}
-                  {recentEmergencyCount > 2 && (
-                    <span className="ml-2 text-warning font-semibold">
-                      · {recentEmergencyCount} urgent pauses in 2h (frequent pauses can reduce walk-in trust)
-                    </span>
-                  )}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  disabled={actingEmergency}
-                  onClick={extendEmergency10m}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-card border border-border text-foreground hover:bg-muted transition-colors"
-                >
-                  +10 min
-                </button>
-                <button
-                  type="button"
-                  disabled={actingEmergency}
-                  onClick={resumeNormalFlow}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
-                >
-                  Resume Normal Flow
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* Now Serving Hero Block */}
           {called.length > 0 && (
             <div className="bg-primary rounded-2xl p-6 mb-6 text-primary-foreground shadow-lg">
@@ -1170,22 +891,12 @@ const QueueManager = ({
               {called.map((v) => (
                 <div key={v.id} className="flex items-center justify-between flex-wrap gap-3 mt-2">
                   <div>
-                    <p className="text-4xl font-black flex items-center gap-2.5 flex-wrap">
-                      {v.pass_code ? (
-                        <span>Pass {formatDisplayCode(v)}</span>
-                      ) : (
-                        <span>Token <AnimatedNumber value={v.token_number} prefix="#" invertHighlight /></span>
-                      )}
-                      {v.is_priority && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-destructive text-destructive-foreground text-xs font-bold uppercase tracking-wider">
-                          <AlertTriangle className="w-3.5 h-3.5" /> Urgent
-                        </span>
-                      )}
+                    <p className="text-4xl font-black">
+                      Token <AnimatedNumber value={v.token_number} prefix="#" invertHighlight />
                     </p>
                     <p className="text-sm opacity-90 mt-0.5">
                       {v.visitor_name || "Guest"}
                       {v.phone ? ` · ${v.phone}` : ""}
-                      {v.priority_reason ? ` · ${v.priority_reason}` : ""}
                     </p>
                   </div>
                   <div className="flex items-center flex-wrap gap-2">
@@ -1268,27 +979,13 @@ const QueueManager = ({
                 {filteredWaiting.map((v) => (
                   <div key={v.id} className="px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-10 h-10 rounded-xl font-black font-mono text-sm flex items-center justify-center ${
-                        v.is_priority ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary"
-                      }`}>
-                        {formatDisplayCode(v)}
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-black font-mono text-sm flex items-center justify-center">
+                        #{v.token_number}
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-foreground flex items-center gap-2 flex-wrap">
-                          <span>{v.visitor_name || "Guest"}</span>
-                          {(v.patients_count ?? 1) > 1 && (
-                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold">
-                              {v.patients_count} patients
-                            </span>
-                          )}
-                          {v.is_priority && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-destructive/15 text-destructive border border-destructive/30 text-[10px] font-bold uppercase tracking-wider">
-                              <AlertTriangle className="w-3 h-3" /> Urgent
-                            </span>
-                          )}
-                        </p>
+                        <p className="text-sm font-semibold text-foreground">{v.visitor_name || "Guest"}</p>
                         <p className="text-xs text-muted-foreground">
-                          {v.priority_reason || v.phone || "Walk-in"}
+                          {v.phone || "Walk-in"}
                           {v.party_size ? ` · Party of ${v.party_size}` : ""}
                           {` · Joined ${new Date(v.joined_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
                         </p>
@@ -1418,78 +1115,6 @@ const QueueManager = ({
             >
               Cancel
             </button>
-          </div>
-        </Modal>
-      )}
-
-      {/* Emergency Fast-Track Modal (Zero-QR Triage) */}
-      {showEmergency && (
-        <Modal onClose={() => setShowEmergency(false)} title="Emergency Fast-Track">
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            No QR scan or phone required. Automatically resumes a paused queue and prioritizes this patient ahead of routine tokens.
-          </p>
-          <input
-            type="text"
-            placeholder="Patient name (optional)"
-            value={emergencyName}
-            onChange={(e) => setEmergencyName(e.target.value)}
-            className="input"
-            autoFocus
-          />
-          <input
-            type="text"
-            placeholder="Triage note for staff only (optional)"
-            value={emergencyReason}
-            onChange={(e) => setEmergencyReason(e.target.value)}
-            className="input"
-          />
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-            <button
-              type="button"
-              disabled={submittingEmergency}
-              onClick={() => addEmergency(true)}
-              className="flex-1 min-h-[44px] bg-destructive text-destructive-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              <AlertTriangle className="w-4 h-4" />
-              <span>{submittingEmergency ? "Adding..." : "Call Immediately"}</span>
-            </button>
-            <button
-              type="button"
-              disabled={submittingEmergency}
-              onClick={() => addEmergency(false)}
-              className="flex-1 min-h-[44px] bg-primary/15 border border-primary/30 text-primary px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-primary/25 transition-colors disabled:opacity-60"
-            >
-              Queue Next (Priority)
-            </button>
-          </div>
-        </Modal>
-      )}
-
-      {/* Doctor's Private Emergency Audit Log Modal */}
-      {showEmergencyLog && (
-        <Modal onClose={() => setShowEmergencyLog(false)} title="Today's Emergency Audit Log">
-          <p className="text-xs text-muted-foreground">
-            Private to clinic staff &amp; doctor. Never visible on customer tickets or Public TV.
-          </p>
-          <div className="max-h-64 overflow-y-auto divide-y divide-border rounded-xl border border-border">
-            {emergencyLogs.map((log) => (
-              <div key={log.id} className="px-3.5 py-2.5 text-xs flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-foreground">
-                    {new Date(log.started_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    {log.ended_at
-                      ? ` – ${new Date(log.ended_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                      : " · Active"}
-                  </p>
-                  {log.reason && <p className="text-muted-foreground mt-0.5">{log.reason}</p>}
-                </div>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                  log.ended_at ? "bg-muted text-muted-foreground" : "bg-warning-soft text-warning"
-                }`}>
-                  {log.ended_at ? "Resolved" : "Active"}
-                </span>
-              </div>
-            ))}
           </div>
         </Modal>
       )}

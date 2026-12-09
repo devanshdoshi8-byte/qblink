@@ -3,14 +3,12 @@ import { Users, Clock } from "lucide-react";
 
 interface NextInLineStripProps {
   nextTokens: number[];
-  nextDisplayCodes?: string[];
   waitingCount: number;
   estimatedWaitMinutes: number | null;
 }
 
 export const NextInLineStrip: React.FC<NextInLineStripProps> = ({
   nextTokens,
-  nextDisplayCodes,
   waitingCount,
   estimatedWaitMinutes,
 }) => {
@@ -50,7 +48,7 @@ export const NextInLineStrip: React.FC<NextInLineStripProps> = ({
               {index === 0 ? "Next" : `Position ${index + 1}`}
             </span>
             <span className="font-mono font-black text-xl sm:text-2xl text-foreground mt-0.5">
-              {nextDisplayCodes?.[index] ?? `#${token}`}
+              #{token}
             </span>
           </div>
         ))}

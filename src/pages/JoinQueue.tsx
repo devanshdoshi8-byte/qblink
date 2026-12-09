@@ -3,14 +3,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Clock, Users, CheckCircle, Loader2, Activity, RefreshCw, UserCircle2, AlertCircle, ArrowLeft, BellRing, Lightbulb, Zap, LogOut, Coffee } from "lucide-react";
-import {
-  CALMFLOW_TEXT,
-  CalmFlowLang,
-  computeCalmFlowEtaWindow,
-  formatDisplayCode,
-  generateCalmFlowPassCode,
-} from "@/lib/calmFlow";
+import { Clock, Users, CheckCircle, Loader2, Activity, RefreshCw, UserCircle2, AlertCircle, ArrowLeft, BellRing, Lightbulb, Zap, LogOut } from "lucide-react";
 import logo from "@/assets/qblink-logo.png";
 import AIAssistant from "@/components/AIAssistant";
 import TrustPrivacyCard from "@/components/TrustPrivacyCard";
@@ -38,7 +31,6 @@ import { clearActiveToken, getActiveTokenByPhone, getActiveTokenForQueue, saveAc
 import { useTheme } from "@/hooks/useTheme";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { QueueStatusEmptyState } from "@/components/queue/QueueStatusEmptyState";
-import { computeAheadWithPriority } from "@/lib/emergencyQueue";
 import { SpotlightCard, Counter, SpecularButton } from "@/components/reactbits";
 import {
   AlertDialog,
@@ -72,9 +64,6 @@ interface QueueInfo {
   parent_queue_id?: string | null;
   table_size?: number | null;
   seating_policy?: string | null;
-  calm_flow_enabled?: boolean | null;
-  emergency_active?: boolean | null;
-  break_active?: boolean | null;
 }
 
 interface BusinessFlags {
@@ -126,18 +115,12 @@ const JoinQueue = () => {
   const [queue, setQueue] = useState<QueueInfo | null>(null);
   const [joined, setJoined] = useState(false);
   const [myToken, setMyToken] = useState<number | null>(null);
-  const [myPassCode, setMyPassCode] = useState<string | null>(null);
-  const [patientsCount, setPatientsCount] = useState<1 | 2 | 3>(1);
-  const [calmLang, setCalmLang] = useState<CalmFlowLang>("en");
-  const [lowestEtaMin, setLowestEtaMin] = useState<number | null>(null);
-  const [aheadEffectiveCount, setAheadEffectiveCount] = useState<number>(0);
   const [myVisitorId, setMyVisitorId] = useState<string | null>(null);
   const [myStatus, setMyStatus] = useState<string>("waiting");
   const [visitorName, setVisitorName] = useState("");
   const [phone, setPhone] = useState("");
   const [waitingCount, setWaitingCount] = useState(0);
   const [aheadCount, setAheadCount] = useState<number | null>(null);
-  const [hasPriorityAhead, setHasPriorityAhead] = useState(false);
   const [initialAhead, setInitialAhead] = useState<number | null>(null);
   const [nowServingToken, setNowServingToken] = useState<number | null>(null);
   const [joinedAt, setJoinedAt] = useState<number | null>(null);
@@ -623,7 +606,7 @@ const JoinQueue = () => {
       supabase.from("queues").select("*").eq("id", qid).maybeSingle(),
       (supabase as any)
         .from("queue_visitors_public")
-        .select("id,queue_id,token_number,status,joined_at,called_at,is_priority,pass_code,patients_count")
+        .select("id,queue_id,token_number,status,joined_at,called_at")
         .eq("queue_id", qid)
         .order("token_number", { ascending: true }),
     ]);
@@ -641,9 +624,6 @@ const JoinQueue = () => {
       token_number: number | null;
       status: string | null;
       called_at: string | null;
-      is_priority?: boolean | null;
-      pass_code?: string | null;
-      patients_count?: number | null;
     }>;
     const waitingRows = rows.filter((v) => v.status === "waiting" && typeof v.token_number === "number");
     const firstWaitingToken = waitingRows[0]?.token_number ?? null;
@@ -658,7 +638,6 @@ const JoinQueue = () => {
     setWaitingCount(waitingRows.length);
 
     const mine = visitorIdOverride ? rows.find((v) => v.id === visitorIdOverride) : null;
-    if (mine?.pass_code) setMyPassCode(mine.pass_code);
     if (mine?.status) {
       setMyStatus(mine.status);
       if (["served", "skipped", "removed", "no_show"].includes(mine.status) && queueId) {
@@ -667,28 +646,14 @@ const JoinQueue = () => {
     }
     const token = tokenOverride ?? mine?.token_number ?? null;
     if (typeof token === "number") {
-      if (mine?.status && mine.status !== "waiting") {
-        setAheadCount(0);
-        setAheadEffectiveCount(0);
-        setHasPriorityAhead(false);
-      } else {
-        const { ahead, hasPriorityAhead: priorityAhead } = computeAheadWithPriority(
-          rows.map((r) => ({ ...r, status: r.status || "waiting" })),
-          token,
-          visitorIdOverride
-        );
-        const effAhead = waitingRows
-          .filter((r) => {
-            if (r.id === visitorIdOverride) return false;
-            if (mine?.is_priority) return Boolean(r.is_priority) && (r.token_number ?? 0) < token;
-            return Boolean(r.is_priority) || (r.token_number ?? 0) < token;
-          })
-          .reduce((sum, r) => sum + Math.max(1, r.patients_count ?? 1), 0);
-        setAheadCount(ahead);
-        setAheadEffectiveCount(effAhead);
-        setHasPriorityAhead(priorityAhead);
-        setInitialAhead((prev) => (prev == null || prev < ahead ? ahead : prev));
-      }
+      const ahead = mine?.status && mine.status !== "waiting"
+        ? 0
+        : waitingRows.filter((v) => {
+          const n = v.token_number as number;
+          return n < token && (!servingToken || n > servingToken);
+        }).length;
+      setAheadCount(ahead);
+      setInitialAhead((prev) => (prev == null || prev < ahead ? ahead : prev));
     }
   };
 
@@ -920,17 +885,6 @@ const JoinQueue = () => {
     const row = Array.isArray(data) ? data[0] : data;
     const resolvedActiveQid = isRestaurant && row.child_queue_id ? row.child_queue_id : queue.id;
     const nowTs = Date.now();
-    if (queue.calm_flow_enabled && row?.id) {
-      const generatedCode = row.pass_code || generateCalmFlowPassCode();
-      setMyPassCode(generatedCode);
-      (supabase as any)
-        .from("queue_visitors")
-        .update({ pass_code: generatedCode, patients_count: patientsCount })
-        .eq("id", row.id)
-        .then(() => {});
-    } else if (row?.pass_code) {
-      setMyPassCode(row.pass_code);
-    }
     setMyToken(row.token_number);
     setMyVisitorId(row.id);
     // Restaurant joins land in a child queue — follow it for live updates.
@@ -1196,92 +1150,6 @@ const JoinQueue = () => {
                 Offline — reconnecting when signal returns
               </p>
             )}
-            {hasPriorityAhead && myStatus === "waiting" && !queue.calm_flow_enabled && (
-              <p className="mt-2 mx-auto max-w-sm rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning font-medium">
-                Attending an urgent case — your spot is safe and your estimated wait has been updated.
-              </p>
-            )}
-            {queue.calm_flow_enabled && (
-              <div className="mt-3 flex flex-col items-center gap-2.5">
-                {/* 1-tap trilingual switcher */}
-                <div className="inline-flex items-center rounded-full border border-border bg-card p-1 gap-1">
-                  {(["en", "hi", "mr"] as CalmFlowLang[]).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => setCalmLang(lang)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
-                        calmLang === lang
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {CALMFLOW_TEXT[lang].langLabel}
-                    </button>
-                  ))}
-                </div>
-
-                {/* CalmFlow Pass Code + Phase Badge + Monotonic ETA Window */}
-                {(() => {
-                  const t = CALMFLOW_TEXT[calmLang];
-                  const ahead = derived().ahead;
-                  const eta = computeCalmFlowEtaWindow({
-                    aheadEffectiveCount: aheadEffectiveCount || ahead,
-                    avgServiceMins: queue.estimated_service_time || 5,
-                    lowestShownMin: lowestEtaMin,
-                    emergencyActive: Boolean(queue.emergency_active),
-                  });
-                  if (!queue.emergency_active && (lowestEtaMin === null || eta.minMins < lowestEtaMin)) {
-                    setTimeout(() => setLowestEtaMin(eta.minMins), 0);
-                  }
-                  const phaseLabel =
-                    myStatus === "called" || myStatus === "serving"
-                      ? t.enterCabin
-                      : ahead <= 2
-                      ? t.headToClinic
-                      : t.waitingCalm;
-                  return (
-                    <div className="w-full max-w-md rounded-2xl border border-primary/25 bg-card/80 p-3.5 text-left space-y-2">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div>
-                          <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                            {t.yourPass}
-                          </p>
-                          <p className="text-2xl font-black font-mono text-primary">
-                            {formatDisplayCode({ pass_code: myPassCode, token_number: myToken })}
-                          </p>
-                        </div>
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                            myStatus === "called" || myStatus === "serving"
-                              ? "bg-success-soft text-success"
-                              : ahead <= 2
-                              ? "bg-primary/15 text-primary"
-                              : "bg-muted text-muted-foreground"
-                          }`}
-                        >
-                          {phaseLabel}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {t.estimatedWindow}: <span className="font-semibold text-foreground">{eta.label}</span>
-                      </p>
-                      {(queue.emergency_active || hasPriorityAhead) && myStatus === "waiting" && (
-                        <p className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning font-medium">
-                          {t.emergencyBanner}
-                        </p>
-                      )}
-                      {queue.break_active && myStatus === "waiting" && (
-                        <p className="rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs text-foreground font-medium flex items-center gap-2">
-                          <Coffee className="w-3.5 h-3.5 text-warning shrink-0" />
-                          <span>{t.breakBanner}</span>
-                        </p>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
@@ -1457,29 +1325,6 @@ const JoinQueue = () => {
                         locked={sizeLocked}
                       />
                     )}
-                    {queue.calm_flow_enabled && (queue as any).queue_type !== "restaurant" && (
-                      <div className="mb-4">
-                        <p className="text-xs font-semibold text-muted-foreground mb-2">
-                          Patients with you today
-                        </p>
-                        <div className="grid grid-cols-3 gap-2">
-                          {([1, 2, 3] as const).map((n) => (
-                            <button
-                              key={n}
-                              type="button"
-                              onClick={() => setPatientsCount(n)}
-                              className={`min-h-[40px] rounded-xl border text-xs font-semibold transition-colors ${
-                                patientsCount === n
-                                  ? "bg-primary text-primary-foreground border-primary"
-                                  : "bg-background border-border text-foreground hover:bg-muted"
-                              }`}
-                            >
-                              {n === 1 ? "1 patient" : `${n} patients`}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                     <SpecularButton
                       type="button"
                       onClick={handleJoin}
@@ -1543,29 +1388,6 @@ const JoinQueue = () => {
                         locked={sizeLocked}
                       />
                     )}
-                    {queue.calm_flow_enabled && (queue as any).queue_type !== "restaurant" && (
-                      <div className="mb-4">
-                        <p className="text-xs font-semibold text-muted-foreground mb-2">
-                          Patients with you today
-                        </p>
-                        <div className="grid grid-cols-3 gap-2">
-                          {([1, 2, 3] as const).map((n) => (
-                            <button
-                              key={n}
-                              type="button"
-                              onClick={() => setPatientsCount(n)}
-                              className={`min-h-[40px] rounded-xl border text-xs font-semibold transition-colors ${
-                                patientsCount === n
-                                  ? "bg-primary text-primary-foreground border-primary"
-                                  : "bg-background border-border text-foreground hover:bg-muted"
-                              }`}
-                            >
-                              {n === 1 ? "1 patient" : `${n} patients`}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                     <SpecularButton
                       type="button"
                       onClick={handleJoin}
@@ -1606,9 +1428,7 @@ const JoinQueue = () => {
                       <CheckCircle className="w-10 h-10 text-success" />
                     </div>
                     <h2 className="text-2xl font-bold text-success mb-2">It's Your Turn!</h2>
-                    <p className="text-5xl font-extrabold text-foreground mb-2">
-                      {formatDisplayCode({ pass_code: myPassCode, token_number: myToken })}
-                    </p>
+                    <p className="text-5xl font-extrabold text-foreground mb-2">#{myToken}</p>
                     <p className="text-sm text-muted-foreground">Please proceed to the counter.</p>
                     <button
                       type="button"
