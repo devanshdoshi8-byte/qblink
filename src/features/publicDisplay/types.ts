@@ -15,7 +15,9 @@ export interface PublicDisplayState {
   queueType: "standard" | "restaurant" | "appointment";
   counterLabel: string | null;
   currentToken: number | null;
+  currentPassCode?: string | null;
   nextTokens: number[];
+  nextDisplayCodes?: string[];
   waitingCount: number;
   connectionStatus: DisplayConnectionStatus;
   lastUpdatedAt: string;

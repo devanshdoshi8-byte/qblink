@@ -168,14 +168,7 @@ const SignIn = () => {
     }
 
     try {
-      const requireRoleChoice = (() => {
-        try {
-          return localStorage.getItem("qblink:require_role_choice") === "1";
-        } catch {
-          return false;
-        }
-      })();
-      const shouldChoosePanel = requireRoleChoice || (!selectedRole && !safeNext);
+      const shouldChoosePanel = !safeNext;
       if (shouldChoosePanel) {
         setChosenPortalRole(null);
         signingInRef.current = true;
@@ -211,24 +204,17 @@ const SignIn = () => {
           });
         } catch {}
         toast.success("Welcome back!");
-        if (selectedRole && !shouldChoosePanel) {
-          setLastActiveMode(selectedRole);
-          // Keep loading while useEffect routes; safety fallback if routing lags
-          setTimeout(() => {
-            if (window.location.pathname.includes("/auth/signin")) {
-              navigate(
-                safeNext ||
-                  (selectedRole === "customer"
-                    ? "/customer-dashboard"
-                    : resolveUserDashboard(roles, isAdmin))
-              );
-            }
-          }, 2000);
-        } else if (shouldChoosePanel) {
+        if (shouldChoosePanel) {
           setLoading(false);
           const params = new URLSearchParams({ choose: "1" });
-          if (safeNext) params.set("next", safeNext);
           navigate(`/auth/signin?${params.toString()}`, { replace: true });
+        } else {
+          // Explicit ?next=... redirect
+          setTimeout(() => {
+            if (window.location.pathname.includes("/auth/signin")) {
+              navigate(safeNext || resolveUserDashboard(roles, isAdmin), { replace: true });
+            }
+          }, 1500);
         }
       }
     } catch (err: any) {

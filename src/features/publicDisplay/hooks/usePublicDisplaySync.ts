@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PublicDisplayState } from "../types";
 import { announceTokenChange } from "../utils/audioAnnouncer";
+import { formatDisplayCode } from "@/lib/calmFlow";
 
 const isUuid = (v?: string) =>
   !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -70,13 +71,26 @@ export function usePublicDisplaySync(queueId?: string, audioEnabled = false) {
       // 2. Fetch public next tokens (queue_visitors_public view with zero PII)
       const { data: publicVisitors, error: vErr } = await (supabase as any)
         .from("queue_visitors_public")
-        .select("token_number, status")
+        .select("token_number, status, is_priority, pass_code")
         .eq("queue_id", queueId)
         .eq("status", "waiting")
+        .order("is_priority", { ascending: false })
         .order("token_number", { ascending: true })
         .limit(5);
 
       if (vErr) throw vErr;
+
+      // Also fetch current serving visitor's pass_code (zero PII) if current_token is set
+      let currentPassCode: string | null = null;
+      if (q?.current_token) {
+        const { data: currRow } = await (supabase as any)
+          .from("queue_visitors_public")
+          .select("pass_code")
+          .eq("queue_id", queueId)
+          .eq("token_number", q.current_token)
+          .maybeSingle();
+        currentPassCode = currRow?.pass_code ?? null;
+      }
 
       // 3. Exact count of total waiting
       const { count } = await (supabase as any)
@@ -86,6 +100,9 @@ export function usePublicDisplaySync(queueId?: string, audioEnabled = false) {
         .eq("status", "waiting");
 
       const nextList = (publicVisitors || []).map((v: any) => v.token_number).filter(Boolean);
+      const nextDisplayCodes = (publicVisitors || [])
+        .filter((v: any) => v.token_number || v.pass_code)
+        .map((v: any) => formatDisplayCode(v));
       const current = q?.current_token ?? null;
 
       // Trigger audio if token changed
@@ -108,7 +125,9 @@ export function usePublicDisplaySync(queueId?: string, audioEnabled = false) {
         queueType: ((q as any)?.queue_type as any) || "standard",
         counterLabel: q?.note || null,
         currentToken: current,
+        currentPassCode,
         nextTokens: nextList,
+        nextDisplayCodes,
         waitingCount: count ?? nextList.length,
         connectionStatus: "live",
         lastUpdatedAt: new Date().toISOString(),

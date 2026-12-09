@@ -9,7 +9,8 @@ interface NowServingHeroProps {
 }
 
 export const NowServingHero: React.FC<NowServingHeroProps> = ({ displayData }) => {
-  const { currentToken, counterLabel, status, waitingCount, queueType } = displayData;
+  const { currentToken, currentPassCode, counterLabel, status, waitingCount, queueType } = displayData;
+  const heroCode = currentPassCode || (currentToken ? `#${currentToken}` : "");
 
   const isPaused = status === "paused";
   const isClosed = status === "closed";
@@ -97,9 +98,9 @@ export const NowServingHero: React.FC<NowServingHeroProps> = ({ displayData }) =
 
           {/* Giant Split-Flap Departure Board Token Display */}
           <div className="py-2 flex justify-center">
-            {currentToken ? (
+            {heroCode ? (
               <SplitFlapText
-                text={`#${currentToken}`}
+                text={heroCode}
                 padTo={5}
                 charset="alphanumeric"
                 tileColor="#0e1e34"

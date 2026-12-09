@@ -28,6 +28,32 @@ export const PublicQueueDisplay: React.FC<PublicQueueDisplayProps> = ({ queueId:
 
   const { displayData, refresh } = usePublicDisplaySync(activeQueueId, audioEnabled);
 
+  // Screen Wake Lock API for always-on clinic TV / kiosk screens
+  useEffect(() => {
+    let sentinel: any = null;
+    const requestWakeLock = async () => {
+      try {
+        const nav = navigator as any;
+        if (nav?.wakeLock?.request && document.visibilityState === "visible") {
+          sentinel = await nav.wakeLock.request("screen");
+        }
+      } catch {
+        // Wake lock unsupported or blocked by power-saver policy; silent fallback
+      }
+    };
+    requestWakeLock();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") requestWakeLock();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      try {
+        sentinel?.release?.();
+      } catch {}
+    };
+  }, []);
+
   // Fullscreen management
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -92,6 +118,7 @@ export const PublicQueueDisplay: React.FC<PublicQueueDisplayProps> = ({ queueId:
           {/* Up Next Tokens In Line */}
           <NextInLineStrip
             nextTokens={displayData.nextTokens}
+            nextDisplayCodes={displayData.nextDisplayCodes}
             waitingCount={displayData.waitingCount}
             estimatedWaitMinutes={displayData.estimatedWaitMinutes}
           />
