@@ -3,6 +3,7 @@ import { Sparkles, X, Send, Copy, Check, RotateCcw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
+import { evaluateAiFirewall } from "@/lib/aiFirewall";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -331,10 +332,31 @@ export default function AIAssistant({ mode, businessId, suggestions, queueContex
       ? rankFollowUps(mode, lastUser, lastAssistant)
       : null;
 
+  const sendTimestampsRef = useRef<number[]>([]);
+
   const send = async (text: string) => {
     if (!text.trim() || loading) return;
-    const userMsg: Msg = { role: "user", content: text };
+    const now = Date.now();
+    sendTimestampsRef.current = sendTimestampsRef.current.filter((t) => now - t < 15_000);
+    if (sendTimestampsRef.current.length >= 4) {
+      const waitSec = Math.max(1, Math.ceil((sendTimestampsRef.current[0] + 15_000 - now) / 1000));
+      setMessages((m) => [
+        ...m,
+        { role: "assistant", content: `⏳ Rate limit: please wait ${waitSec}s before sending another message.` },
+      ]);
+      return;
+    }
+
+    const userMsg: Msg = { role: "user", content: text.trim() };
     const next = [...messages, userMsg];
+    const verdict = evaluateAiFirewall(next);
+    if (!verdict.allowed) {
+      setMessages([...next, { role: "assistant", content: verdict.refusalMessage || "Please ask a Qblink-related question." }]);
+      setInput("");
+      return;
+    }
+
+    sendTimestampsRef.current.push(now);
     setMessages(next);
     setInput("");
     setLoading(true);
@@ -355,7 +377,11 @@ export default function AIAssistant({ mode, businessId, suggestions, queueContex
 
       if (!resp.ok || !resp.body) {
         const err = await resp.json().catch(() => ({ error: "Failed" }));
-        setMessages((m) => [...m, { role: "assistant", content: `⚠️ ${err.error || "Something went wrong"}` }]);
+        const msg =
+          resp.status === 429 && err.retryAfterSeconds
+            ? `⏳ Rate limit reached. Try again in ${err.retryAfterSeconds}s.`
+            : `⚠️ ${err.error || "Something went wrong"}`;
+        setMessages((m) => [...m, { role: "assistant", content: msg }]);
         setLoading(false);
         return;
       }

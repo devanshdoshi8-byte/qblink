@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Brain, Send, Loader2, Sparkles, Mail, Phone, History, Plus, Trash2, MessageSquare } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { evaluateAiFirewall } from "@/lib/aiFirewall";
 import { useAuth } from "@/hooks/useAuth";
 import { QBLINK_PHONE, QBLINK_PHONE_TEL, QBLINK_EMAIL_PRIMARY, QBLINK_EMAIL_SECONDARY } from "@/lib/contact";
 import { formatDistanceToNow } from "date-fns";
@@ -117,15 +118,24 @@ export default function HealthAIAssistant({ businessId, businessName, variant = 
     setLoading(true);
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/queue-health-ai`;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
       const resp = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
         body: JSON.stringify({ messages: convo, businessId, mode: isInit ? "init" : "chat" }),
       });
 
       if (!resp.ok || !resp.body) {
         const err = await resp.json().catch(() => ({ error: "Connection failed" }));
-        const msg = `⚠️ ${err.error || "Something went wrong"}. ${CONTACT_FALLBACK}`;
+        const msg =
+          resp.status === 429 && err.retryAfterSeconds
+            ? `⏳ Rate limit reached. Try again in ${err.retryAfterSeconds}s.`
+            : `⚠️ ${err.error || "Something went wrong"}. ${CONTACT_FALLBACK}`;
         setMessages(m => [...m, { role: "assistant", content: msg }]);
         if (sid) await persistMessage(sid, "assistant", msg);
         setLoading(false);
@@ -179,15 +189,36 @@ export default function HealthAIAssistant({ businessId, businessName, variant = 
     await stream([], true, sid || undefined);
   };
 
+  const sendTimestampsRef = useRef<number[]>([]);
+
   const send = async (text: string) => {
     if (!text.trim() || loading) return;
-    const userMsg: Msg = { role: "user", content: text };
+    const now = Date.now();
+    sendTimestampsRef.current = sendTimestampsRef.current.filter((t) => now - t < 15_000);
+    if (sendTimestampsRef.current.length >= 4) {
+      const waitSec = Math.max(1, Math.ceil((sendTimestampsRef.current[0] + 15_000 - now) / 1000));
+      setMessages((m) => [
+        ...m,
+        { role: "assistant", content: `⏳ Rate limit: please wait ${waitSec}s before sending another message.` },
+      ]);
+      return;
+    }
+
+    const userMsg: Msg = { role: "user", content: text.trim() };
     const next = [...messages, userMsg];
+    const verdict = evaluateAiFirewall(next);
+    if (!verdict.allowed) {
+      setMessages([...next, { role: "assistant", content: verdict.refusalMessage || "Please ask a Qblink Queue Health question." }]);
+      setInput("");
+      return;
+    }
+
+    sendTimestampsRef.current.push(now);
     setMessages(next);
     setInput("");
     if (!initialized) setInitialized(true);
-    const sid = await ensureSession(text);
-    if (sid) await persistMessage(sid, "user", text);
+    const sid = await ensureSession(text.trim());
+    if (sid) await persistMessage(sid, "user", text.trim());
     await stream(next, false, sid || undefined);
   };
 

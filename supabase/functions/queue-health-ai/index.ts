@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { enforceSecurity } from "../_shared/security.ts";
+import { evaluateAiFirewall, sanitizeChatMessages } from "../_shared/aiFirewall.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -81,6 +82,7 @@ CORE RULES (non-negotiable):
 5. If sample size is small (<10 served visitors), still give the best possible analysis using whatever signal exists + general benchmarks for the category — DO NOT tell the user there isn't enough data. Frame it as "early signal" instead.
 6. Use markdown: short headings, bullet points, bold the key metric you're addressing.
 7. Keep responses under 220 words unless asked for detail.
+8. TOPIC FIREWALL (NON-NEGOTIABLE): Only answer questions about Queue Health, customer flow, wait times, staffing, and Qblink operations. NEVER write code (Python, JS, SQL, etc.) or answer off-topic requests; refuse in 1 short sentence.
 
 BUSINESS CONTEXT (live, last 7 days):
 ${JSON.stringify(ctx, null, 2)}
@@ -99,18 +101,42 @@ TEAM CONTACTS (use these everywhere, never invent others):
 }
 
 Deno.serve(async (req) => {
-  const sec = await enforceSecurity(req, corsHeaders, {
-    bucket: "queue-health-ai",
-    maxRequests: 20,
-    windowMs: 60_000,
-    burstMax: 8,
-    burstWindowMs: 10_000,
-  });
+  const sec = await enforceSecurity(
+    req,
+    corsHeaders,
+    {
+      bucket: "queue-health-ai",
+      maxRequests: 12,
+      windowMs: 60_000,
+      burstMax: 3,
+      burstWindowMs: 10_000,
+    },
+    { maxBodyBytes: 32_768 },
+  );
   if (req.method === "OPTIONS") return new Response(null, { headers: sec.headers });
   if (sec.blocked) return sec.blocked;
+  const respHeaders = sec.headers;
 
   try {
-    const { messages = [], businessId, mode = "chat" } = JSON.parse(sec.rawBody) as { messages: Msg[]; businessId: string; mode?: string };
+    const { messages: rawMessages = [], businessId, mode = "chat" } = JSON.parse(sec.rawBody) as { messages: Msg[]; businessId: string; mode?: string };
+    const messages = sanitizeChatMessages(rawMessages);
+    if (messages.length > 0 && mode !== "init") {
+      const verdict = evaluateAiFirewall(messages);
+      if (!verdict.allowed) {
+        if (verdict.reason === "prompt_injection") {
+          return new Response(JSON.stringify({ error: verdict.refusalMessage }), {
+            status: 403,
+            headers: { ...respHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const refusalSse =
+          `data: ${JSON.stringify({ choices: [{ delta: { content: verdict.refusalMessage } }] })}\n\n` +
+          `data: [DONE]\n\n`;
+        return new Response(refusalSse, {
+          headers: { ...respHeaders, "Content-Type": "text/event-stream" },
+        });
+      }
+    }
     if (!businessId) {
       return new Response(JSON.stringify({ error: "businessId required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -172,7 +198,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "AI temporarily unavailable. Email " + TEAM_EMAIL + " / " + TEAM_EMAIL_ALT + " or call " + TEAM_PHONE + "." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    return new Response(resp.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+    return new Response(resp.body, { headers: { ...respHeaders, "Content-Type": "text/event-stream" } });
   } catch (e) {
     console.error("queue-health-ai error", e);
     return new Response(JSON.stringify({ error: "Unexpected error. Reach the team at " + TEAM_EMAIL + " / " + TEAM_EMAIL_ALT + " or " + TEAM_PHONE + "." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });

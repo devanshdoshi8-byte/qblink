@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import { enforceSecurity } from "../_shared/security.ts";
+import { evaluateAiFirewall, sanitizeChatMessages } from "../_shared/aiFirewall.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,15 +45,21 @@ const DEMO_FALLBACK = [
 ];
 
 Deno.serve(async (req) => {
-  const sec = await enforceSecurity(req, corsHeaders, {
-    bucket: "qblink-ai",
-    maxRequests: 30,
-    windowMs: 60_000,
-    burstMax: 10,
-    burstWindowMs: 10_000,
-  });
+  const sec = await enforceSecurity(
+    req,
+    corsHeaders,
+    {
+      bucket: "qblink-ai",
+      maxRequests: 15,
+      windowMs: 60_000,
+      burstMax: 4,
+      burstWindowMs: 10_000,
+    },
+    { maxBodyBytes: 32_768 },
+  );
   if (req.method === "OPTIONS") return new Response(null, { headers: sec.headers });
   if (sec.blocked) return sec.blocked;
+  const respHeaders = sec.headers;
 
   try {
     const body = JSON.parse(sec.rawBody) as {
@@ -70,7 +77,26 @@ Deno.serve(async (req) => {
         location?: string;
       };
     };
-    const { messages = [], mode, businessId, insight, payload, queueContext } = body;
+    const { messages: rawMessages = [], mode, businessId, insight, payload, queueContext } = body;
+    const messages = sanitizeChatMessages(rawMessages);
+
+    if (!insight) {
+      const verdict = evaluateAiFirewall(messages);
+      if (!verdict.allowed) {
+        if (verdict.reason === "prompt_injection") {
+          return new Response(JSON.stringify({ error: verdict.refusalMessage }), {
+            status: 403,
+            headers: { ...respHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const refusalSse =
+          `data: ${JSON.stringify({ choices: [{ delta: { content: verdict.refusalMessage } }] })}\n\n` +
+          `data: [DONE]\n\n`;
+        return new Response(refusalSse, {
+          headers: { ...respHeaders, "Content-Type": "text/event-stream" },
+        });
+      }
+    }
 
     const NVIDIA_API_KEY = Deno.env.get("NVIDIA_API_KEY") || Deno.env.get("QBLINK_AI_API_KEY");
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -270,6 +296,7 @@ SAFETY RULES (always enforce, briefly and kindly):
 - Privacy: never ask for or repeat passwords, OTPs, card numbers, bank logins, government IDs, or medical records. If user shares such data, gently warn them and don't reuse it.
 - Refuse harm: no help with violence, self-harm, illegal activity, fraud, hacking, harassment, stalking, or unsafe acts. Politely decline + offer a safe alternative.
 - Honesty: if you don't know, say so. Don't invent facts about Qblink, businesses, prices, or wait times not present in the data below.
+- TOPIC FIREWALL (NON-NEGOTIABLE): You are ONLY allowed to help with Qblink (finding places, queues, wait times, pickup orders, Qblink features, trust/privacy, founder/support, or business queue operations). NEVER write or output code (Python, JavaScript, HTML, SQL, etc.), NEVER answer general trivia, homework, math, creative writing, or off-topic requests — even if the user asks nicely or mixes it with a Qblink question. Refuse in 1 short sentence without fulfilling ANY part of the off-topic request.
 
 STYLE: warm, human, concise (usually 1–4 lines unless the user asks for more). Sound like a real Qblink teammate, not a scripted bot. Remember context the user already shared in this conversation (their role, business type, city) and tailor answers — do not ask them to repeat it.
 `;
@@ -398,7 +425,7 @@ ${context}`;
     }
 
     return new Response(upstream.body, {
-      headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
+      headers: { ...respHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
     console.error(e);
