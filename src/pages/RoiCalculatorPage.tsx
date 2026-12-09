@@ -7,7 +7,7 @@ import { BusinessRoiCalculator } from "@/components/business/BusinessRoiCalculat
 
 export const RoiCalculatorPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between pb-24 selection:bg-primary selection:text-white">
+    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between pb-24 selection:bg-primary selection:text-primary-foreground">
       <SEO
         title="Illustrative Business ROI Calculator — Qblink"
         description="Estimate the revenue, footfall recovery, and wait-time reduction of deploying QBlink's zero-hardware virtual queue system at your counter."

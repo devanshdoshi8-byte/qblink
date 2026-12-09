@@ -89,12 +89,20 @@ export async function ensureRoleAndProfile(explicitRole?: AuthRole): Promise<voi
   const { data: existing } = await supabase
     .from("user_roles")
     .select("role")
-    .eq("user_id", user.id)
-    .limit(1);
+    .eq("user_id", user.id);
 
-  if (!existing || existing.length === 0) {
+  const existingRoles = (existing ?? []).map((r) => r.role);
+  if (!existingRoles.includes(role)) {
     await supabase.from("user_roles").insert({ user_id: user.id, role });
-    if (role === "customer") {
+  }
+
+  if (role === "customer") {
+    const { data: existingProfile } = await supabase
+      .from("customer_profiles")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!existingProfile?.id) {
       await supabase.from("customer_profiles").insert({
         user_id: user.id,
         full_name: (user.user_metadata?.full_name as string) || user.email?.split("@")[0] || "Customer",

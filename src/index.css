@@ -246,7 +246,7 @@ html, body {
     --input:  213 30% 28%;
     --ring:   180 48% 54%;
 
-    --radius: 0.25rem;
+    --radius: 0.75rem;
 
     --sidebar-background: 215 58% 11%;
     --sidebar-foreground: 44 30% 93%;
@@ -279,6 +279,11 @@ html, body {
     font-family: 'DM Sans', system-ui, sans-serif;
     font-feature-settings: "ss01", "cv11";
     overflow-x: clip;
+  }
+
+  select option {
+    background-color: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
   }
 
   h1, h2, h3, h4, h5, h6 {

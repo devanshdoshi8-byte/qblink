@@ -118,7 +118,7 @@ const RestaurantTableConfig = ({
               <button
                 type="button"
                 onClick={() => remove(i)}
-                className="mt-4 px-2.5 py-2 rounded-lg bg-danger-soft text-danger hover:bg-danger-soft transition-colors"
+                className="mt-4 px-2.5 py-2 rounded-lg bg-danger-soft text-danger hover:opacity-85 transition-opacity"
                 aria-label="Remove table size"
               >
                 <Trash2 className="w-4 h-4" />

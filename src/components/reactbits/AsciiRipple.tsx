@@ -15,7 +15,7 @@ export interface AsciiRippleProps extends HTMLAttributes<HTMLDivElement> {
  * backgrounds. Safe in headless/jsdom environments where 2D canvas is unavailable.
  */
 export function AsciiRipple({
-  troughColor = "#2f00ff",
+  troughColor = "#10637f",
   crestColor = "#51c2c2",
   characters = " .:-=+*#%@",
   cellSize = 20,

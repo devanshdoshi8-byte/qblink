@@ -7,7 +7,7 @@ import { IndustryMorphingExperience } from "@/features/industryMorphing/Industry
 
 export const IndustryMorphPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between pb-24 selection:bg-primary selection:text-white">
+    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between pb-24 selection:bg-primary selection:text-primary-foreground">
       <SEO
         title="One Platform. Every Queue. — Qblink Industry Solutions"
         description="See how QBlink adapts across Indian clinics, hospitals, cafés, salons, and government desks with one zero-hardware customer flow platform."

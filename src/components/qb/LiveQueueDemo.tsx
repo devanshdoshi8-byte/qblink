@@ -311,7 +311,7 @@ export const LiveQueueDemo = () => {
 
                         {phase === "done" ? (
                           <div
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-success text-white text-xs font-bold shadow-md shadow-success/30"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-success text-success-foreground text-xs font-bold shadow-md shadow-success/30"
                           >
                             <Bell className="w-3.5 h-3.5" /> Check-in Confirmed
                           </div>

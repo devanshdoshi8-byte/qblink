@@ -1,4 +1,4 @@
-import { setChosenPortalRole, type PortalRole } from "./authService";
+import { getChosenPortalRole, setChosenPortalRole, type PortalRole } from "./authService";
 
 const LAST_MODE_KEY = "qblink:last_active_mode";
 
@@ -27,6 +27,11 @@ export function getLastActiveMode(): PortalRole | null {
 }
 
 export function resolveUserDashboard(roles: string[], isAdmin?: boolean): string {
+  const chosen = getChosenPortalRole();
+  if (chosen === "customer") return "/customer-dashboard";
+  if (chosen === "business") return "/dashboard";
+  if (chosen === "admin" && (isAdmin || roles.includes("admin"))) return "/admin";
+
   if (isAdmin || roles.includes("admin")) {
     return "/admin";
   }
@@ -37,5 +42,5 @@ export function resolveUserDashboard(roles: string[], isAdmin?: boolean): string
   }
   if (hasBusiness) return "/dashboard";
   if (hasCustomer) return "/customer-dashboard";
-  return "/role-selection";
+  return "/auth";
 }

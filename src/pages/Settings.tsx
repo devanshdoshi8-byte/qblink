@@ -388,7 +388,7 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
         {/* Danger Zone */}
         <Card icon={<Trash2 className="w-5 h-5 text-danger" />} title="Danger Zone" danger>
           <p className="text-sm text-muted-foreground">Permanently delete your business account, all queues and customer data. This cannot be undone.</p>
-          <button onClick={deleteAccount} className="bg-danger-soft text-danger hover:bg-danger-soft py-2.5 rounded-xl text-sm font-semibold transition-colors">
+          <button onClick={deleteAccount} className="bg-danger-soft text-danger hover:opacity-85 py-2.5 rounded-xl text-sm font-semibold transition-colors">
             Delete Account
           </button>
         </Card>

@@ -170,7 +170,7 @@ export const ClinicIllustration: React.FC<ClinicIllustrationProps> = ({
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={onScanQR}
-                className="px-4 py-2.5 rounded-xl bg-primary text-white font-extrabold text-xs shadow-lg shadow-primary/30 flex items-center gap-1.5 shrink-0"
+                className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-extrabold text-xs shadow-lg shadow-primary/30 flex items-center gap-1.5 shrink-0"
               >
                 <span>SCAN TO JOIN</span>
                 <ArrowRight className="w-3.5 h-3.5" />

@@ -126,7 +126,7 @@ export const PitchDemo: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between pb-28 selection:bg-primary selection:text-white">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between pb-28 selection:bg-primary selection:text-primary-foreground">
       {/* Top Pitch Navigation & Control Strip */}
       <header className="border-b border-[hsl(var(--brand-cream)/0.1)] bg-[hsl(var(--brand-navy)/0.92)] backdrop-blur-xl px-4 sm:px-8 py-3 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-3">
@@ -167,7 +167,7 @@ export const PitchDemo: React.FC = () => {
                   onClick={() => handleIndustryChange(key)}
                   className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     isSelected
-                      ? "bg-primary text-white shadow-xs"
+                      ? "bg-primary text-primary-foreground shadow-xs"
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >

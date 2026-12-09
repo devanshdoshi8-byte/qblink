@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import { enforceSecurity } from "../_shared/security.ts";
 import { evaluateAiFirewall, sanitizeChatMessages } from "../_shared/aiFirewall.ts";
 
@@ -138,13 +138,13 @@ Deno.serve(async (req) => {
       }
     }
     if (!businessId) {
-      return new Response(JSON.stringify({ error: "businessId required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "businessId required" }), { status: 400, headers: { ...respHeaders, "Content-Type": "application/json" } });
     }
 
     // Require authentication and verify ownership of the requested business.
     const authHeader = req.headers.get("Authorization") || "";
     if (!authHeader.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...respHeaders, "Content-Type": "application/json" } });
     }
     const userClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -152,27 +152,28 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } },
     );
     const token = authHeader.replace("Bearer ", "");
-    const { data: claims, error: claimsErr } = await userClient.auth.getClaims(token);
-    if (claimsErr || !claims?.claims?.sub) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { data: userData, error: userErr } = await userClient.auth.getUser(token);
+    if (userErr || !userData?.user?.id) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...respHeaders, "Content-Type": "application/json" } });
     }
-    const { data: ownedBiz } = await userClient.from("businesses").select("id").eq("id", businessId).eq("owner_id", claims.claims.sub).maybeSingle();
+    const { data: ownedBiz } = await userClient.from("businesses").select("id").eq("id", businessId).eq("owner_id", userData.user.id).maybeSingle();
     if (!ownedBiz) {
       // allow admins via has_role check
       const { data: isAdmin } = await userClient.rpc("is_admin");
       if (!isAdmin) {
-        return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...respHeaders, "Content-Type": "application/json" } });
       }
     }
 
     const ctx = await buildContext(businessId);
     if ((ctx as any).error) {
-      return new Response(JSON.stringify({ error: "Business not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "Business not found" }), { status: 404, headers: { ...respHeaders, "Content-Type": "application/json" } });
     }
 
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!apiKey) {
-      return new Response(JSON.stringify({ error: "LOVABLE_API_KEY not configured" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const nvidiaKey = Deno.env.get("NVIDIA_API_KEY") || Deno.env.get("QBLINK_AI_API_KEY");
+    const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+    if (!nvidiaKey && !lovableKey) {
+      return new Response(JSON.stringify({ error: "AI API key not configured" }), { status: 500, headers: { ...respHeaders, "Content-Type": "application/json" } });
     }
 
     // Seed first message with a proactive recommendation if no user messages yet
@@ -180,27 +181,39 @@ Deno.serve(async (req) => {
       ? [{ role: "user", content: "Give me a proactive Queue Health assessment for my business right now: top 2 issues to fix this week, the single highest-leverage action I can take today, and an industry benchmark I should aim for. Be specific to my numbers." }]
       : messages;
 
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [{ role: "system", content: systemPrompt(ctx) }, ...convo],
-        stream: true,
-      }),
-    });
+    const resp = nvidiaKey
+      ? await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${nvidiaKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+            messages: [{ role: "system", content: systemPrompt(ctx) }, ...convo],
+            max_tokens: 1024,
+            chat_template_kwargs: { enable_thinking: false },
+            stream: true,
+          }),
+        })
+      : await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${lovableKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [{ role: "system", content: systemPrompt(ctx) }, ...convo],
+            stream: true,
+          }),
+        });
 
     if (!resp.ok) {
-      if (resp.status === 429) return new Response(JSON.stringify({ error: "Rate limit reached. Try again in a moment." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      if (resp.status === 402) return new Response(JSON.stringify({ error: "AI credits exhausted. Add credits in workspace settings." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (resp.status === 429) return new Response(JSON.stringify({ error: "Rate limit reached. Try again in a moment." }), { status: 429, headers: { ...respHeaders, "Content-Type": "application/json" } });
+      if (resp.status === 402) return new Response(JSON.stringify({ error: "AI credits exhausted. Add credits in workspace settings." }), { status: 402, headers: { ...respHeaders, "Content-Type": "application/json" } });
       const t = await resp.text();
       console.error("AI gateway error", resp.status, t);
-      return new Response(JSON.stringify({ error: "AI temporarily unavailable. Email " + TEAM_EMAIL + " / " + TEAM_EMAIL_ALT + " or call " + TEAM_PHONE + "." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "AI temporarily unavailable. Email " + TEAM_EMAIL + " / " + TEAM_EMAIL_ALT + " or call " + TEAM_PHONE + "." }), { status: 500, headers: { ...respHeaders, "Content-Type": "application/json" } });
     }
 
     return new Response(resp.body, { headers: { ...respHeaders, "Content-Type": "text/event-stream" } });
   } catch (e) {
     console.error("queue-health-ai error", e);
-    return new Response(JSON.stringify({ error: "Unexpected error. Reach the team at " + TEAM_EMAIL + " / " + TEAM_EMAIL_ALT + " or " + TEAM_PHONE + "." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: "Unexpected error. Reach the team at " + TEAM_EMAIL + " / " + TEAM_EMAIL_ALT + " or " + TEAM_PHONE + "." }), { status: 500, headers: { ...respHeaders, "Content-Type": "application/json" } });
   }
 });

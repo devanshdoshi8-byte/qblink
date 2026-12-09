@@ -288,7 +288,7 @@ export const SpatialClinicScene: React.FC<SpatialClinicSceneProps> = ({
 
               <button
                 onClick={(e) => { e.stopPropagation(); onTriggerScan(); }}
-                className="mt-1 px-3 py-1 rounded-xl bg-primary text-white text-[10px] font-bold hover:opacity-90 pointer-events-auto transition-all flex items-center gap-1 shadow-sm"
+                className="mt-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground text-[10px] font-bold hover:opacity-90 pointer-events-auto transition-all flex items-center gap-1 shadow-sm"
               >
                 <span>Simulate Scan</span>
                 <ArrowRight className="w-3 h-3" />
@@ -404,7 +404,7 @@ export const SpatialClinicScene: React.FC<SpatialClinicSceneProps> = ({
                   onMouseLeave={() => setHoveredHotspot(null)}
                   className={`w-7 h-7 rounded-full flex items-center justify-center shadow-lg transition-all ${
                     isTargeted
-                      ? "bg-primary text-white scale-110 ring-4 ring-primary/40"
+                      ? "bg-primary text-primary-foreground scale-110 ring-4 ring-primary/40"
                       : "bg-slate-900 border border-slate-700 text-slate-300 hover:scale-110 hover:border-primary hover:text-white"
                   }`}
                   aria-label={hotspot.label}

@@ -83,18 +83,26 @@ const SignIn = () => {
   useEffect(() => {
     if (isChoosingRole || pendingChooser || signingInRef.current) return;
     if (user && !authLoading && !roleLoading && !adminLoading) {
-      if (safeNext) {
-        navigate(safeNext, { replace: true });
-        return;
-      }
       if (selectedRole === "customer") {
         setLastActiveMode("customer");
-        navigate("/customer-dashboard", { replace: true });
+        const customerNext =
+          safeNext && !safeNext.startsWith("/admin") && !safeNext.startsWith("/dashboard")
+            ? safeNext
+            : "/customer-dashboard";
+        navigate(customerNext, { replace: true });
         return;
       }
       if (selectedRole === "business" && roles.includes("business")) {
         setLastActiveMode("business");
-        navigate("/dashboard", { replace: true });
+        const bizNext =
+          safeNext && !safeNext.startsWith("/admin") && !safeNext.startsWith("/customer-dashboard")
+            ? safeNext
+            : "/dashboard";
+        navigate(bizNext, { replace: true });
+        return;
+      }
+      if (safeNext) {
+        navigate(safeNext, { replace: true });
         return;
       }
       const target = resolveUserDashboard(roles, isAdmin);
@@ -125,7 +133,11 @@ const SignIn = () => {
       await ensureRoleAndProfile(chosen);
 
       if (chosen === "customer") {
-        navigate(safeNext ?? "/customer-dashboard", { replace: true });
+        const customerNext =
+          safeNext && !safeNext.startsWith("/admin") && !safeNext.startsWith("/dashboard")
+            ? safeNext
+            : "/customer-dashboard";
+        navigate(customerNext, { replace: true });
         return;
       }
 
@@ -494,16 +506,16 @@ const SignIn = () => {
               </button>
             </div>
             <div className="mt-2 text-right">
-              <Link to="/auth/forgot-password" className="text-xs font-semibold text-primary hover:underline">
+              <Link to={`/auth/forgot-password?mode=${mode}`} className="text-xs font-semibold text-primary hover:underline">
                 Forgot password?
               </Link>
             </div>
           </div>
 
           {errorMsg && (
-            <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/15 p-3 flex gap-2.5">
-              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
-              <p className="text-sm text-red-700 dark:text-red-200 font-medium leading-snug">{errorMsg}</p>
+            <div role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-3 flex gap-2.5">
+              <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+              <p className="text-sm text-danger font-medium leading-snug">{errorMsg}</p>
             </div>
           )}
 

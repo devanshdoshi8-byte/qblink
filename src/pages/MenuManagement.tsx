@@ -201,7 +201,7 @@ const MenuBoard = ({ businessId, businessName }: { businessId: string; businessN
                 <button onClick={() => startEdit(it)} className="w-8 h-8 rounded-lg bg-muted hover:bg-muted/70 flex items-center justify-center" aria-label="Edit">
                   <Pencil className="w-3.5 h-3.5 text-foreground" />
                 </button>
-                <button onClick={() => remove(it)} className="w-8 h-8 rounded-lg bg-danger-soft hover:bg-danger-soft flex items-center justify-center" aria-label="Delete">
+                <button onClick={() => remove(it)} className="w-8 h-8 rounded-lg bg-danger-soft hover:opacity-85 flex items-center justify-center transition-opacity" aria-label="Delete">
                   <Trash2 className="w-3.5 h-3.5 text-danger" />
                 </button>
               </li>

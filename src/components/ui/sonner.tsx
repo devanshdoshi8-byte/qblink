@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { useTheme } from "next-themes";
+import { useOptionalTheme } from "@/hooks/useTheme";
 import { Toaster as Sonner, toast } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
+  const theme = useOptionalTheme()?.theme ?? "dark";
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches : false,
   );

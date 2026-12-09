@@ -7,7 +7,7 @@ import { ChaosToClarityExperience } from "@/features/chaosToClarity/ChaosToClari
 
 export const ChaosToClarityPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between pb-24 selection:bg-primary selection:text-white">
+    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between pb-24 selection:bg-primary selection:text-primary-foreground">
       <SEO
         title="From Waiting Chaos to Customer Flow — Qblink Simulation"
         description="Experience the interactive transformation from physical waiting room chaos to calm, synchronized digital customer flow with Qblink."

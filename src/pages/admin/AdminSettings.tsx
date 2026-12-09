@@ -60,7 +60,7 @@ const AdminSettings = () => {
             <input type="password" value={newPass} onChange={e => setNewPass(e.target.value)} placeholder="At least 6 characters" className="input" />
           </div>
           <button onClick={changePassword} className="bg-card border border-border text-foreground py-2.5 rounded-xl text-sm font-semibold hover:bg-muted">Update Password</button>
-          <button onClick={signOut} className="bg-danger-soft text-danger py-2.5 rounded-xl text-sm font-semibold hover:bg-danger-soft">Sign Out</button>
+          <button onClick={signOut} className="bg-danger-soft text-danger py-2.5 rounded-xl text-sm font-semibold hover:opacity-85 transition-opacity">Sign Out</button>
         </Card>
 
         <Card icon={<ShieldCheck className="w-5 h-5 text-primary" />} title="Admin Access Control" wide>

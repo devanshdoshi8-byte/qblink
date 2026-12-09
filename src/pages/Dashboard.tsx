@@ -766,8 +766,8 @@ const QueueManager = ({
               onClick={toggleQueueStatus}
               className={`min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors ${
                 selectedQueue.status === "active"
-                  ? "bg-warning-soft text-warning hover:bg-warning-soft"
-                  : "bg-success-soft text-success hover:bg-success-soft"
+                  ? "bg-warning-soft text-warning hover:opacity-85"
+                  : "bg-success-soft text-success hover:opacity-85"
               }`}
             >
               {selectedQueue.status === "active" ? (
@@ -875,7 +875,7 @@ const QueueManager = ({
 
             <button
               onClick={stopQueue}
-              className="bg-danger-soft text-danger hover:bg-danger-soft px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 sm:ml-auto"
+              className="bg-danger-soft text-danger hover:opacity-85 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 sm:ml-auto"
             >
               <Trash2 className="w-4 h-4" /> Stop Queue
             </button>

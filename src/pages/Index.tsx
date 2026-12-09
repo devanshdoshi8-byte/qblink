@@ -119,7 +119,7 @@ const Index = () => {
           clickEffect="none"
         />
         <div className="absolute inset-0">
-          <AsciiRipple troughColor={"#2f00ff"} opacity={isLight ? 0.14 : 0.24} />
+          <AsciiRipple troughColor={"#10637f"} opacity={isLight ? 0.14 : 0.24} />
         </div>
       </div>
       <SEO

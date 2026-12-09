@@ -102,7 +102,7 @@ const SaveBusinessButton = ({ businessId, businessName, className = "", variant 
       aria-pressed={saved}
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
         saved
-          ? "bg-warning-soft border-warning/30 text-warning hover:bg-warning-soft"
+          ? "bg-warning-soft border-warning/30 text-warning hover:opacity-85"
           : "bg-card border-border text-foreground hover:bg-muted"
       } ${className}`}
     >

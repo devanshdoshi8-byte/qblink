@@ -50,9 +50,9 @@ Deno.serve(async (req) => {
     corsHeaders,
     {
       bucket: "qblink-ai",
-      maxRequests: 15,
+      maxRequests: 30,
       windowMs: 60_000,
-      burstMax: 4,
+      burstMax: 10,
       burstWindowMs: 10_000,
     },
     { maxBodyBytes: 32_768 },

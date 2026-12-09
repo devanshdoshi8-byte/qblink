@@ -96,7 +96,7 @@ export const StaffTerminalModal: React.FC<StaffTerminalModalProps> = ({
           <div className="mt-5 text-center">
             <button
               onClick={onClose}
-              className="w-full py-2.5 rounded-xl bg-primary text-white font-bold text-xs hover:opacity-90 transition-opacity"
+              className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:opacity-90 transition-opacity"
             >
               Back to 360° Scene
             </button>
