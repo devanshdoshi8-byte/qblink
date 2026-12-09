@@ -78,16 +78,16 @@ const RoleSelection = () => {
 
         <Link
           to="/auth/business"
-          className="group bg-card rounded-3xl p-8 card-shadow hover:elevated-shadow transition-all border border-border hover:border-secondary/40"
+          className="group bg-card rounded-3xl p-8 card-shadow hover:elevated-shadow transition-all border border-border hover:border-info/40"
         >
-          <div className="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center mb-6">
-            <Building2 className="w-7 h-7 text-secondary" />
+          <div className="w-14 h-14 rounded-2xl bg-info-soft flex items-center justify-center mb-6">
+            <Building2 className="w-7 h-7 text-info" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-3">Business</h2>
           <p className="text-sm text-muted-foreground leading-relaxed mb-6">
             Manage your customer queue digitally, reduce crowding, and provide a better experience.
           </p>
-          <span className="inline-flex items-center gap-2 text-secondary font-semibold text-sm group-hover:gap-3 transition-all">
+          <span className="inline-flex items-center gap-2 text-info font-semibold text-sm group-hover:gap-3 transition-all">
             Register Business <ArrowRight className="w-4 h-4" />
           </span>
         </Link>
