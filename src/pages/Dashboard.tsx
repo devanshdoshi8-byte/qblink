@@ -288,6 +288,15 @@ const QueueManager = ({
 
   const addWalkin = async () => {
     if (!selectedQueue) return;
+    if (selectedQueue.status !== "active") {
+      const { error: resumeErr } = await supabase
+        .from("queues")
+        .update({ status: "active", updated_at: new Date().toISOString() })
+        .eq("id", selectedQueue.id);
+      if (!resumeErr) {
+        toast.success("Queue resumed");
+      }
+    }
     const isRestaurant = (selectedQueue as any).queue_type === "restaurant";
     const rpcArgs: any = {
       p_queue_id: selectedQueue.id,
