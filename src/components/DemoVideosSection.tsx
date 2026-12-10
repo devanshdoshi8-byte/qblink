@@ -1,6 +1,5 @@
-import { useRef, useState, useId } from "react";
+import { useEffect, useRef, useState, useId } from "react";
 import { Play, Pause, Volume2, VolumeX, RotateCcw, Captions, CaptionsOff } from "lucide-react";
-import AnimatedSection from "./AnimatedSection";
 import { Skeleton } from "./ui/skeleton";
 
 type DemoVideo = {
@@ -23,24 +22,64 @@ const videos: DemoVideo[] = [
   },
 ];
 
-const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
+const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const userPausedRef = useRef(false);
   const captionsId = useId();
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [captionsOn, setCaptionsOn] = useState(false);
 
-  const pause = () => {
+  const pause = (byUser = false) => {
+    if (byUser) userPausedRef.current = true;
     videoRef.current?.pause();
     setIsPlaying(false);
   };
-  const play = () => {
+
+  const play = (byUser = false) => {
+    if (byUser) userPausedRef.current = false;
     const el = videoRef.current;
     if (!el) return;
-    el.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    el.play()
+      .then(() => {
+        setIsPlaying(true);
+        setIsBuffering(false);
+      })
+      .catch(() => setIsPlaying(false));
   };
-  const toggle = () => (isPlaying ? pause() : play());
+
+  const toggle = () => (isPlaying ? pause(true) : play(true));
+
+  useEffect(() => {
+    const node = containerRef.current;
+    const video = videoRef.current;
+    if (!node || !video || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          if (!userPausedRef.current) {
+            video
+              .play()
+              .then(() => setIsPlaying(true))
+              .catch(() => {});
+          }
+        } else {
+          if (!video.paused) {
+            video.pause();
+            setIsPlaying(false);
+          }
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const toggleMute = () => {
     const el = videoRef.current;
     if (!el) return;
@@ -52,7 +91,7 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
     const el = videoRef.current;
     if (!el) return;
     el.currentTime = 0;
-    play();
+    play(true);
   };
   const toggleCaptions = () => {
     const el = videoRef.current;
@@ -65,30 +104,27 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
   };
 
   return (
-    <AnimatedSection delay={i * 0.1} className="h-full">
-      <div className="group relative h-full flex flex-col rounded-3xl overflow-hidden bg-card border border-slate-800/80 elevated-shadow focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-background">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={isPlaying ? `Pause ${v.title} demo` : `Play ${v.title} demo`}
-          aria-pressed={isPlaying}
-          aria-describedby={v.captions ? captionsId : undefined}
-          className="relative block w-full aspect-video bg-slate-950 border-b border-slate-800/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-inset"
-        >
+    <div ref={containerRef} className="h-full">
+      <div className="group relative h-full flex flex-col rounded-3xl overflow-hidden bg-card border border-border shadow-xl focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-background">
+        <div className="relative w-full aspect-video bg-[hsl(var(--brand-navy))] border-b border-border overflow-hidden">
           <video
             ref={videoRef}
-            className="w-full h-full object-contain pointer-events-none"
-            autoPlay
+            className="no-theme-transition w-full h-full object-contain block [transform:translateZ(0)]"
             muted
             loop
             playsInline
-            preload="auto"
+            preload="metadata"
             aria-label={`${v.title} demo video`}
             crossOrigin={v.captions ? "anonymous" : undefined}
-            onCanPlay={() => setIsReady(true)}
             onLoadedData={() => setIsReady(true)}
+            onCanPlay={() => {
+              setIsReady(true);
+              setIsBuffering(false);
+            }}
+            onWaiting={() => setIsBuffering(true)}
             onPlaying={() => {
               setIsReady(true);
+              setIsBuffering(false);
               setIsPlaying(true);
             }}
             onPlay={() => setIsPlaying(true)}
@@ -105,9 +141,10 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
               />
             )}
           </video>
-          {!isReady && (
-            <div className="absolute inset-0 flex items-center justify-center bg-muted">
-              <Skeleton className="absolute inset-0 rounded-none" />
+
+          {(!isReady || isBuffering) && (
+            <div className="absolute inset-0 flex items-center justify-center bg-muted/60 pointer-events-none">
+              {!isReady && <Skeleton className="absolute inset-0 rounded-none" />}
               <span
                 className="relative w-10 h-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin"
                 aria-label="Loading video"
@@ -115,21 +152,26 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
               />
             </div>
           )}
-          <div
-            className={`absolute inset-0 flex items-center justify-center bg-foreground/15 transition-opacity duration-200 ${
+
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={isPlaying ? `Pause ${v.title} demo` : `Play ${v.title} demo`}
+            aria-pressed={isPlaying}
+            aria-describedby={v.captions ? captionsId : undefined}
+            className={`absolute inset-0 flex items-center justify-center bg-background/15 transition-opacity duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-inset ${
               !isReady ? "opacity-0" : isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100"
             }`}
-            aria-hidden="true"
           >
-            <span className="flex items-center justify-center w-14 h-14 rounded-full bg-background/95 shadow-lg">
+            <span className="flex items-center justify-center w-14 h-14 rounded-full bg-background/95 shadow-lg pointer-events-none">
               {isPlaying ? (
                 <Pause className="w-6 h-6 text-foreground" />
               ) : (
                 <Play className="w-6 h-6 text-foreground translate-x-0.5" />
               )}
             </span>
-          </div>
-        </button>
+          </button>
+        </div>
         <div
           role="toolbar"
           aria-label={`${v.title} video controls`}
@@ -183,7 +225,7 @@ const DemoCard = ({ v, i }: { v: DemoVideo; i: number }) => {
           </p>
         </div>
       </div>
-    </AnimatedSection>
+    </div>
   );
 };
 
