@@ -74,7 +74,7 @@ export const StageDemoSwitcher = () => {
       sessionStorage.removeItem("qblink:pitch_sim_state");
       localStorage.removeItem("qblink:demo_state");
       window.dispatchEvent(new CustomEvent("qblink:reset_pitch_demo"));
-    } catch {}
+    } catch { /* ignore */ }
 
     toast.success("Stage Demo State Reset!", {
       description: "Pruned synthetic traffic. Ready for the next judge or pitch run.",

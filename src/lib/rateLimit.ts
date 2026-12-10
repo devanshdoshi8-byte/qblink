@@ -140,7 +140,7 @@ class PersistentRateLimiter {
       if (typeof window !== "undefined" && window.localStorage) {
         localStorage.clear();
       }
-    } catch {}
+    } catch { /* ignore */ }
   }
 }
 

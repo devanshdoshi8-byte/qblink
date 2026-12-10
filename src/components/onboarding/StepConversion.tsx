@@ -74,7 +74,7 @@ const StepConversion = ({ data, onChange, onNext }: Props) => {
       try {
         const { trackEarlyAccessSubmitted } = await import("@/lib/trustAnalytics");
         void trackEarlyAccessSubmitted("onboarding", { role: data.role, type: isBusiness ? "business" : "customer" });
-      } catch {}
+      } catch { /* ignore */ }
       setScreen("done");
     } catch (e: any) {
       toast.error(e?.message || "Could not submit. Please try again.");

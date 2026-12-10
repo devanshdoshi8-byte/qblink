@@ -13,12 +13,12 @@ const videos: DemoVideo[] = [
   {
     title: "Customer Experience",
     sub: "Scan, join, and track your spot with no app and no waiting in line.",
-    src: "/videos/qblink-customer-demo.mp4",
+    src: "/videos/qblink-customer-demo.mp4?v=2",
   },
   {
     title: "Business Dashboard",
     sub: "Manage your live queue, call the next customer, and watch flow in real time.",
-    src: "/videos/qblink-business-demo.mp4",
+    src: "/videos/qblink-business-demo.mp4?v=2",
   },
 ];
 
@@ -29,8 +29,16 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
   const captionsId = useId();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [captionsOn, setCaptionsOn] = useState(false);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (el && el.readyState >= 1) {
+      setIsReady(true);
+    }
+  }, []);
 
   const pause = (byUser = false) => {
     if (byUser) userPausedRef.current = true;
@@ -118,6 +126,10 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
             onLoadedMetadata={() => setIsReady(true)}
             onLoadedData={() => setIsReady(true)}
             onCanPlay={() => setIsReady(true)}
+            onError={() => {
+              setHasError(true);
+              setIsReady(true);
+            }}
             onPlaying={() => {
               setIsReady(true);
               setIsPlaying(true);
@@ -137,39 +149,58 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
             )}
           </video>
 
-          {!isReady && (
-            <div className="absolute inset-0 flex items-center justify-center bg-muted/40 pointer-events-none">
-              <Skeleton className="absolute inset-0 rounded-none" />
-              <span
-                className="relative w-10 h-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin"
-                aria-label="Loading video"
-                role="status"
-              />
+          {hasError ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card/95 p-4 text-center">
+              <p className="text-sm text-muted-foreground">Unable to load demo video.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setHasError(false);
+                  setIsReady(false);
+                  videoRef.current?.load();
+                }}
+                className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90"
+              >
+                Retry
+              </button>
             </div>
-          )}
-
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={isPlaying ? `Pause ${v.title} demo` : `Play ${v.title} demo`}
-            aria-pressed={isPlaying}
-            aria-describedby={v.captions ? captionsId : undefined}
-            className={`no-theme-transition absolute inset-0 flex items-center justify-center transition-opacity duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-inset ${
-              !isReady
-                ? "opacity-0"
-                : isPlaying
-                  ? "opacity-0 group-hover:opacity-100"
-                  : "bg-background/20 opacity-100"
-            }`}
-          >
-            <span className="flex items-center justify-center w-14 h-14 rounded-full bg-background/95 shadow-lg pointer-events-none">
-              {isPlaying ? (
-                <Pause className="w-6 h-6 text-foreground" />
-              ) : (
-                <Play className="w-6 h-6 text-foreground translate-x-0.5" />
+          ) : (
+            <>
+              {!isReady && (
+                <div className="absolute inset-0 flex items-center justify-center bg-muted/40 pointer-events-none">
+                  <Skeleton className="absolute inset-0 rounded-none" />
+                  <span
+                    className="relative w-10 h-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin"
+                    aria-label="Loading video"
+                    role="status"
+                  />
+                </div>
               )}
-            </span>
-          </button>
+
+              <button
+                type="button"
+                onClick={toggle}
+                aria-label={isPlaying ? `Pause ${v.title} demo` : `Play ${v.title} demo`}
+                aria-pressed={isPlaying}
+                aria-describedby={v.captions ? captionsId : undefined}
+                className={`no-theme-transition absolute inset-0 flex items-center justify-center transition-opacity duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-inset ${
+                  !isReady
+                    ? "opacity-0"
+                    : isPlaying
+                      ? "opacity-0 group-hover:opacity-100"
+                      : "bg-background/20 opacity-100"
+                }`}
+              >
+                <span className="flex items-center justify-center w-14 h-14 rounded-full bg-background/95 shadow-lg pointer-events-none">
+                  {isPlaying ? (
+                    <Pause className="w-6 h-6 text-foreground" />
+                  ) : (
+                    <Play className="w-6 h-6 text-foreground translate-x-0.5" />
+                  )}
+                </span>
+              </button>
+            </>
+          )}
         </div>
         <div
           role="toolbar"
@@ -229,7 +260,7 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
 };
 
 const DemoVideosSection = () => (
-  <section id="demo" className="relative w-full max-w-full overflow-hidden">
+  <section id="demo" className="relative w-full max-w-full overflow-hidden bg-background">
     <div className="absolute inset-0 soft-bg opacity-50" />
     <div className="section-container px-4 sm:px-6 lg:px-8 py-12 sm:py-24 relative z-10">
       <div className="mb-8 sm:mb-12">

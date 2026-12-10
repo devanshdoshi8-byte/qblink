@@ -107,7 +107,7 @@ const JoinQueue = () => {
         });
       }
       sessionStorage.removeItem("qblink:switchedQueue");
-    } catch {}
+    } catch { /* ignore */ }
   }, [queueId]);
 
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -220,7 +220,7 @@ const JoinQueue = () => {
           p_action: "arrival_grace_requested",
           p_meta: { expires_at: new Date(expiry).toISOString(), duration_minutes: 2 },
         });
-      } catch {}
+      } catch { /* ignore */ }
     }
   };
 
@@ -257,7 +257,7 @@ const JoinQueue = () => {
       if (n) setVisitorName(n);
       if (p) setPhone(p);
       if (n || p) setPrefilled(true);
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   // Override with URL query params (highest priority — from QR / shared links)
@@ -469,7 +469,7 @@ const JoinQueue = () => {
           body: `${queue?.name ?? "Queue"} is calling token #${myToken}. Please proceed to the counter.`,
           icon: logo,
         });
-      } catch {}
+      } catch { /* ignore */ }
     }
     setTimeout(() => setCelebrate(false), 6000);
   };
@@ -684,7 +684,7 @@ const JoinQueue = () => {
           delete map[bizId];
           localStorage.setItem("qblink:selectedQueueByBiz", JSON.stringify(map));
         }
-      } catch {}
+      } catch { /* ignore */ }
     };
     const isRestaurant = (queue as any).queue_type === "restaurant";
     if (isRestaurant) {
@@ -717,7 +717,7 @@ const JoinQueue = () => {
         localStorage.setItem("qb_visitor_name", visitorName.trim());
         localStorage.setItem("qb_visitor_phone", phone.trim());
       }
-    } catch {}
+    } catch { /* ignore */ }
     setJoining(true);
 
     const tokenNum = queue.next_token || 1;

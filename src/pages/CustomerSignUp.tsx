@@ -35,7 +35,7 @@ const CustomerSignUp = () => {
       if (saved.name) setFullName(saved.name);
       if (saved.phone) setPhone(saved.phone);
       if (saved.email) setEmail(saved.email);
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ const CustomerSignUp = () => {
         phone: mode === "phone" ? phone.trim() : undefined,
         email: mode === "email" ? email.trim() : undefined,
       });
-    } catch {}
+    } catch { /* ignore */ }
     if (mode === "phone") {
       if (!isValidPhone(phone)) { setFormError("Enter a valid WhatsApp number (at least 7 digits)."); return; }
       createAccount(phoneToEmail(fullDigits), `+${fullDigits}`);

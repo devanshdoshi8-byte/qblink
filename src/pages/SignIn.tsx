@@ -71,7 +71,7 @@ const SignIn = () => {
       const saved = getSavedCustomerDetails();
       if (saved.phone) setPhone(saved.phone);
       if (saved.email) setEmail(saved.email);
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   useEffect(() => {
@@ -116,7 +116,7 @@ const SignIn = () => {
     try {
       try {
         localStorage.removeItem("qblink:require_role_choice");
-      } catch {}
+      } catch { /* ignore */ }
       if (chosen === "admin") {
         if (!isAdmin) {
           toast.error("Admin access is not available for this account.");
@@ -221,7 +221,7 @@ const SignIn = () => {
             phone: mode === "phone" ? phone.trim() : undefined,
             email: mode === "email" ? email.trim() : undefined,
           });
-        } catch {}
+        } catch { /* ignore */ }
         toast.success("Welcome back!");
         if (selectedRole && !shouldChoosePanel) {
           setLastActiveMode(selectedRole);

@@ -61,14 +61,14 @@ class NotificationService {
           this.dispatchedCache = new Set(arr);
         }
       }
-    } catch {}
+    } catch { /* ignore */ }
   }
 
   private persistCache() {
     if (typeof sessionStorage === "undefined") return;
     try {
       sessionStorage.setItem(this.storageKey, JSON.stringify(Array.from(this.dispatchedCache)));
-    } catch {}
+    } catch { /* ignore */ }
   }
 
   private getDeduplicationKey(visitorId: string, eventType: NotificationEventType): string {

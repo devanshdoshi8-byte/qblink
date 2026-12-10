@@ -18,7 +18,7 @@ export const isStaffAudioEnabled = (): boolean => {
 export const setStaffAudioEnabled = (enabled: boolean): void => {
   try {
     localStorage.setItem(AUDIO_STORAGE_KEY, String(enabled));
-  } catch {}
+  } catch { /* ignore */ }
 };
 
 /**
@@ -60,7 +60,7 @@ export const playArrivalChime = (): void => {
     setTimeout(() => {
       ctx.close().catch(() => {});
     }, 700);
-  } catch {}
+  } catch { /* ignore */ }
 };
 
 /**
@@ -93,5 +93,5 @@ export const playCallNextChime = (): void => {
     setTimeout(() => {
       ctx.close().catch(() => {});
     }, 700);
-  } catch {}
+  } catch { /* ignore */ }
 };

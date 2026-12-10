@@ -83,7 +83,7 @@ const PickupOrder = () => {
       if (n) setName(n);
       if (p) setPhone(p);
       if (n || p) setPrefilled(true);
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   const items = useMemo(() => menu.filter(m => (qty[m.id] ?? 0) > 0).map(m => ({ ...m, qty: qty[m.id] })), [qty, menu]);

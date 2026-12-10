@@ -30,7 +30,7 @@ export async function trackTrustModalOpen(source = "join_queue") {
   const now = Date.now();
   try {
     localStorage.setItem(VIEWED_AT_KEY, String(now));
-  } catch {}
+  } catch { /* ignore */ }
   try {
     await (supabase as any).from("trust_privacy_events").insert({
       event_type: "modal_opened",

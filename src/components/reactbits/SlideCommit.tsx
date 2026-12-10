@@ -257,7 +257,7 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
     setHeld(true);
     try {
       trackRef.current?.setPointerCapture(pid);
-    } catch {}
+    } catch { /* ignore */ }
     unwatch.current?.();
     const onMove = (ev: PointerEvent) => live.current.move(ev);
     const onUp = (ev: PointerEvent) => live.current.up(ev);
@@ -292,7 +292,7 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
     unwatch.current?.();
     try {
       trackRef.current?.releasePointerCapture(pid);
-    } catch {}
+    } catch { /* ignore */ }
     setHeld(false);
     if (x.get() >= TRAVEL * 0.85) commit(false);
     else if (g.moved) goHome(velocityOf(g.hist));

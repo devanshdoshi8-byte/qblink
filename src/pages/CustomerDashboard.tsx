@@ -227,7 +227,7 @@ const CustomerDashboard = () => {
       const next = { ...prev, [businessId]: queueId };
       try {
         localStorage.setItem("qblink:selectedQueueByBiz", JSON.stringify(next));
-      } catch {}
+      } catch { /* ignore */ }
       return next;
     });
   };
@@ -260,7 +260,7 @@ const CustomerDashboard = () => {
     setSelectedQueueByBiz(prev => {
       const next = { ...prev };
       stale.forEach(id => delete next[id]);
-      try { localStorage.setItem("qblink:selectedQueueByBiz", JSON.stringify(next)); } catch {}
+      try { localStorage.setItem("qblink:selectedQueueByBiz", JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
     stale.forEach(bizId => {
@@ -969,7 +969,7 @@ const CustomerDashboard = () => {
                       rememberQueue(pickerBiz.id, qq.id);
                       try {
                         sessionStorage.setItem("qblink:switchedQueue", JSON.stringify({ queueId: qq.id, queueName: qq.name }));
-                      } catch {}
+                      } catch { /* ignore */ }
                       toast.success(`Switched to ${qq.name}`, {
                         description: `Taking you to ${pickerBiz.name}'s ${qq.name}…`,
                       });

@@ -56,7 +56,7 @@ const AffiliatePage = () => {
       const p = localStorage.getItem("qb_visitor_phone");
       setForm(f => ({ ...f, name: n || f.name, phone: p || f.phone }));
       if (n || p) setPrefilled(true);
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -67,7 +67,7 @@ const AffiliatePage = () => {
         localStorage.setItem("qb_visitor_name", form.name.trim());
         localStorage.setItem("qb_visitor_phone", form.phone.trim());
       }
-    } catch {}
+    } catch { /* ignore */ }
     setLoading(true);
 
     const { data, error } = await supabase.from("affiliate_signups").insert({
