@@ -61,31 +61,39 @@ const Content = ({ businessId, businessName }: { businessId: string; businessNam
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
-      // Trigger snapshot
-      await supabase.rpc("snapshot_queue_health", { p_business_id: businessId });
+      try {
+        // Trigger snapshot
+        await supabase.rpc("snapshot_queue_health", { p_business_id: businessId });
 
-      const [{ data: bData }, { data: hData }, { data: qList }, { data: branchData }] = await Promise.all([
-        supabase.rpc("get_business_health", { p_business_id: businessId, p_days: 7 }),
-        supabase.from("queue_health_daily").select("*").eq("business_id", businessId).is("queue_id", null).order("day", { ascending: true }).limit(30),
-        supabase.from("queues").select("id, name").eq("business_id", businessId),
-        supabase.rpc("get_owner_health_branches", { p_days: 7 }),
-      ]);
+        const [{ data: bData }, { data: hData }, { data: qList }, { data: branchData }] = await Promise.all([
+          supabase.rpc("get_business_health", { p_business_id: businessId, p_days: 7 }),
+          supabase.from("queue_health_daily").select("*").eq("business_id", businessId).is("queue_id", null).order("day", { ascending: true }).limit(30),
+          supabase.from("queues").select("id, name").eq("business_id", businessId),
+          supabase.rpc("get_owner_health_branches", { p_days: 7 }),
+        ]);
 
-      setBiz(Array.isArray(bData) ? bData[0] : bData);
-      setHistory((hData as any) || []);
-      setBranches((branchData as any) || []);
+        if (cancelled) return;
+        setBiz(Array.isArray(bData) ? bData[0] : bData);
+        setHistory((hData as any) || []);
+        setBranches((branchData as any) || []);
 
-      if (qList && qList.length) {
-        const perQueue = await Promise.all(qList.map(async (q: any) => {
-          const { data } = await supabase.rpc("get_queue_health", { p_queue_id: q.id, p_days: 7 });
-          const row: any = Array.isArray(data) ? data[0] : data;
-          return { ...q, health: row };
-        }));
-        setQueues(perQueue);
+        if (qList && qList.length) {
+          const perQueue = await Promise.all(qList.map(async (q: any) => {
+            const { data } = await supabase.rpc("get_queue_health", { p_queue_id: q.id, p_days: 7 });
+            const row: any = Array.isArray(data) ? data[0] : data;
+            return { ...q, health: row };
+          }));
+          if (!cancelled) setQueues(perQueue);
+        }
+      } catch {
+        // Keep page usable instead of infinite skeleton on error.
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     })();
+    return () => { cancelled = true; };
   }, [businessId]);
 
   const meta = biz ? bandMeta[biz.band] || bandMeta.good : null;
@@ -159,7 +167,11 @@ const Content = ({ businessId, businessName }: { businessId: string; businessNam
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                   <YAxis domain={[0, 100]} stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+                  <Tooltip
+                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                    labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                    itemStyle={{ color: "hsl(var(--foreground))" }}
+                  />
                   <Line type="monotone" dataKey="score" stroke={CHART_COLORS.primary} strokeWidth={2.5} dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>

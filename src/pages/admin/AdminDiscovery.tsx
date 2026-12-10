@@ -49,18 +49,23 @@ const AdminDiscovery = () => {
   }, []);
 
   const fetchAll = async () => {
-    const { data: biz } = await (supabase
-      .from("businesses")
-      .select("id, name, category, is_recommended, rating, total_reviews, is_featured, is_sponsored, display_rank") as any)
-      .order("display_rank", { ascending: false })
-      .order("created_at", { ascending: false });
-    setRows((biz as any) || []);
-    const { data: revs } = await (supabase as any)
-      .from("business_reviews")
-      .select("*")
-      .order("created_at", { ascending: false });
-    setReviews((revs as any) || []);
-    setLoading(false);
+    try {
+      const { data: biz } = await (supabase
+        .from("businesses")
+        .select("id, name, category, is_recommended, rating, total_reviews, is_featured, is_sponsored, display_rank") as any)
+        .order("display_rank", { ascending: false })
+        .order("created_at", { ascending: false });
+      setRows((biz as any) || []);
+      const { data: revs } = await (supabase as any)
+        .from("business_reviews")
+        .select("*")
+        .order("created_at", { ascending: false });
+      setReviews((revs as any) || []);
+    } catch {
+      // Keep prior rows on transient network error.
+    } finally {
+      setLoading(false);
+    }
   };
 
   const filtered = rows.filter(r => {

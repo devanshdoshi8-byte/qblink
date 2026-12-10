@@ -37,13 +37,14 @@ const PeakHourHeatmap = ({ visitors }: Props) => {
       }
     });
     const max = Math.max(1, ...g.flat());
-    const bdIdx = dayTotals.indexOf(Math.max(...dayTotals));
-    const bhIdx = hourTotals.indexOf(Math.max(...hourTotals));
+    const hasData = visitors.length > 0;
+    const bdIdx = hasData ? dayTotals.indexOf(Math.max(...dayTotals)) : -1;
+    const bhIdx = hasData ? hourTotals.indexOf(Math.max(...hourTotals)) : -1;
     const avg = computeActiveAvgWaitMinutes(visitors);
     return {
       grid: g,
       max,
-      busiestDay: DAYS[bdIdx] ?? "—",
+      busiestDay: bdIdx >= 0 ? (DAYS[bdIdx] ?? "—") : "—",
       busiestHour: bhIdx >= 0 ? `${HOURS[bhIdx]}:00` : "—",
       avgWait: avg,
     };

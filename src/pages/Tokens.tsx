@@ -40,15 +40,20 @@ const TokensContent = ({ businessId }: { businessId: string }) => {
   }, [businessId]);
 
   const fetchTokens = async () => {
-    const { data: queues } = await supabase.from("queues").select("id").eq("business_id", businessId);
-    const ids = queues?.map(q => q.id) || [];
-    let data: any[] = [];
-    if (ids.length > 0) {
-      const res = await supabase.from("queue_visitors").select("*").in("queue_id", ids).order("joined_at", { ascending: false });
-      data = res.data || [];
+    try {
+      const { data: queues } = await supabase.from("queues").select("id").eq("business_id", businessId);
+      const ids = queues?.map(q => q.id) || [];
+      let data: any[] = [];
+      if (ids.length > 0) {
+        const res = await supabase.from("queue_visitors").select("*").in("queue_id", ids).order("joined_at", { ascending: false }).limit(5000);
+        data = res.data || [];
+      }
+      setTokens(data);
+    } catch {
+      // Keep UI responsive instead of hanging on skeleton.
+    } finally {
+      setLoading(false);
     }
-    setTokens(data);
-    setLoading(false);
   };
 
   const filtered = tokens.filter(t => {
@@ -66,7 +71,7 @@ const TokensContent = ({ businessId }: { businessId: string }) => {
       t.served_at ? format(new Date(t.served_at), "yyyy-MM-dd HH:mm") : "",
       t.status,
     ]));
-    const csv = rows.map(r => r.map(c => `"${c}"`).join(",")).join("\n");
+    const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

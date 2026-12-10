@@ -44,75 +44,82 @@ const CustomerAnalyticsBento = ({ userId }: CustomerAnalyticsBentoProps) => {
 
   const fetchCustomerAnalytics = useCallback(async () => {
     setLoading(true);
-    const days = range === "week" ? 7 : range === "month" ? 30 : 90;
-    const since = startOfDay(subDays(new Date(), days)).toISOString();
+    try {
+      const days = range === "week" ? 7 : range === "month" ? 30 : 90;
+      const since = startOfDay(subDays(new Date(), days)).toISOString();
 
-    const { data: visitors } = await (supabase as any)
-      .from("queue_visitors")
-      .select("queue_id, status, joined_at, served_at")
-      .eq("customer_user_id", userId)
-      .gte("joined_at", since);
+      const { data: visitors } = await (supabase as any)
+        .from("queue_visitors")
+        .select("queue_id, status, joined_at, served_at")
+        .eq("customer_user_id", userId)
+        .gte("joined_at", since)
+        .limit(5000);
 
-    const all = (visitors || []) as VisitorRow[];
-    if (all.length === 0) {
-      setStats({ total: 0, served: 0, avgWait: 0, uniquePlaces: 0, activeNow: 0 });
-      setWeekly([]);
-      setHourly([]);
-      setLoading(false);
-      return;
-    }
+      const all = (visitors || []) as VisitorRow[];
+      if (all.length === 0) {
+        setStats({ total: 0, served: 0, avgWait: 0, uniquePlaces: 0, activeNow: 0 });
+        setWeekly([]);
+        setHourly([]);
+        return;
+      }
 
-    const queueIds = Array.from(new Set(all.map((v) => v.queue_id)));
-    const { data: queues } = await supabase
-      .from("queues")
-      .select("id, business_id")
-      .in("id", queueIds);
+      const queueIds = Array.from(new Set(all.map((v) => v.queue_id)));
+      const { data: queues } = await supabase
+        .from("queues")
+        .select("id, business_id")
+        .in("id", queueIds);
 
-    const queueToBiz = new Map((queues || []).map((q) => [q.id, q.business_id]));
-    const served = all.filter((v) => v.status === "served");
-    const activeNow = all.filter((v) => v.status === "waiting" || v.status === "called").length;
-    const avgWait = computeActiveAvgWaitMinutes(served);
+      const queueToBiz = new Map((queues || []).map((q) => [q.id, q.business_id]));
+      const served = all.filter((v) => v.status === "served");
+      const activeNow = all.filter((v) => v.status === "waiting" || v.status === "called").length;
+      const avgWait = computeActiveAvgWaitMinutes(served);
 
-    const visitedBizIds = new Set(
-      all.map((v) => queueToBiz.get(v.queue_id)).filter((id): id is string => Boolean(id))
-    );
+      const visitedBizIds = new Set(
+        all.map((v) => queueToBiz.get(v.queue_id)).filter((id): id is string => Boolean(id))
+      );
 
-    setStats({
-      total: all.length,
-      served: served.length,
-      avgWait,
-      uniquePlaces: visitedBizIds.size,
-      activeNow,
-    });
-
-    const dayBuckets: Record<string, { served: number; skipped: number }> = {};
-    for (let i = 6; i >= 0; i--) {
-      const d = format(subDays(new Date(), i), "EEE");
-      dayBuckets[d] = { served: 0, skipped: 0 };
-    }
-    const cutoff7 = startOfDay(subDays(new Date(), 6)).getTime();
-    all
-      .filter((v) => new Date(v.joined_at).getTime() >= cutoff7)
-      .forEach((v) => {
-        const d = format(new Date(v.joined_at), "EEE");
-        if (!dayBuckets[d]) return;
-        if (v.status === "served") dayBuckets[d].served++;
-        if (v.status === "skipped" || v.status === "removed" || v.status === "no_show") {
-          dayBuckets[d].skipped++;
-        }
+      setStats({
+        total: all.length,
+        served: served.length,
+        avgWait,
+        uniquePlaces: visitedBizIds.size,
+        activeNow,
       });
-    setWeekly(Object.entries(dayBuckets).map(([day, val]) => ({ day, ...val })));
 
-    const hourBuckets: Record<string, number> = {};
-    for (let h = 9; h <= 20; h++) hourBuckets[`${h}:00`] = 0;
-    all.forEach((v) => {
-      const h = new Date(v.joined_at).getHours();
-      const key = `${h}:00`;
-      if (hourBuckets[key] !== undefined) hourBuckets[key]++;
-    });
-    setHourly(Object.entries(hourBuckets).map(([hour, visitorsCount]) => ({ hour, visitors: visitorsCount })));
+      const dayBuckets: Record<string, { served: number; skipped: number }> = {};
+      for (let i = 6; i >= 0; i--) {
+        const d = format(subDays(new Date(), i), "EEE");
+        dayBuckets[d] = { served: 0, skipped: 0 };
+      }
+      const cutoff7 = startOfDay(subDays(new Date(), 6)).getTime();
+      all
+        .filter((v) => new Date(v.joined_at).getTime() >= cutoff7)
+        .forEach((v) => {
+          const d = format(new Date(v.joined_at), "EEE");
+          if (!dayBuckets[d]) return;
+          if (v.status === "served") dayBuckets[d].served++;
+          if (v.status === "skipped" || v.status === "removed" || v.status === "no_show") {
+            dayBuckets[d].skipped++;
+          }
+        });
+      setWeekly(Object.entries(dayBuckets).map(([day, val]) => ({ day, ...val })));
 
-    setLoading(false);
+      const hourBuckets: Record<number, number> = {};
+      for (let h = 8; h <= 21; h++) hourBuckets[h] = 0;
+      all.forEach((v) => {
+        const h = new Date(v.joined_at).getHours();
+        hourBuckets[h] = (hourBuckets[h] || 0) + 1;
+      });
+      setHourly(
+        Object.entries(hourBuckets)
+          .sort(([a], [b]) => Number(a) - Number(b))
+          .map(([h, visitorsCount]) => ({ hour: `${h}:00`, visitors: visitorsCount }))
+      );
+    } catch {
+      // Keep prior state on transient error; never trap component on loading skeleton.
+    } finally {
+      setLoading(false);
+    }
   }, [userId, range]);
 
   useEffect(() => {
@@ -234,7 +241,10 @@ const CustomerAnalyticsBento = ({ userId }: CustomerAnalyticsBentoProps) => {
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "0.75rem",
                     fontSize: "12px",
+                    color: "hsl(var(--foreground))",
                   }}
+                  labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                  itemStyle={{ color: "hsl(var(--foreground))" }}
                 />
                 <Line type="monotone" dataKey="served" name="Served" stroke={CHART_COLORS.primary} strokeWidth={2} dot={false} />
                 <Line type="monotone" dataKey="skipped" name="Skipped" stroke={CHART_COLORS.secondary} strokeWidth={2} dot={false} />
@@ -258,7 +268,10 @@ const CustomerAnalyticsBento = ({ userId }: CustomerAnalyticsBentoProps) => {
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "0.75rem",
                     fontSize: "12px",
+                    color: "hsl(var(--foreground))",
                   }}
+                  labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                  itemStyle={{ color: "hsl(var(--foreground))" }}
                 />
                 <Bar dataKey="visitors" name="Visits" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} />
               </BarChart>

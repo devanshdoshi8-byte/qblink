@@ -289,99 +289,103 @@ const CustomerDashboard = () => {
   }, [queuesByBiz, pickerBiz]);
 
   const fetchData = async () => {
-    const { data: bizRaw } = await supabase
-      .from("businesses")
-      .select("*")
-      .order("is_sponsored" as any, { ascending: false })
-      .order("is_featured" as any, { ascending: false })
-      .order("is_recommended", { ascending: false })
-      .order("display_rank" as any, { ascending: false })
-      .order("created_at", { ascending: false });
-    // Respect Customer Discovery: hide businesses that have opted out.
-    const biz = (bizRaw || []).filter((b: any) => b.discovery_enabled !== false);
-    const { data: queues } = await supabase
-      .from("queues")
-      .select("id, business_id, name, status, estimated_service_time, parent_queue_id, queue_type, table_size" as any);
-    const { data: visitors } = await (supabase as any).from("queue_visitors_public").select("queue_id, status").eq("status", "waiting");
+    try {
+      const { data: bizRaw } = await supabase
+        .from("businesses")
+        .select("*")
+        .order("is_sponsored" as any, { ascending: false })
+        .order("is_featured" as any, { ascending: false })
+        .order("is_recommended", { ascending: false })
+        .order("display_rank" as any, { ascending: false })
+        .order("created_at", { ascending: false });
+      // Respect Customer Discovery: hide businesses that have opted out.
+      const biz = (bizRaw || []).filter((b: any) => b.discovery_enabled !== false);
+      const { data: queues } = await supabase
+        .from("queues")
+        .select("id, business_id, name, status, estimated_service_time, parent_queue_id, queue_type, table_size" as any);
+      const { data: visitors } = await (supabase as any).from("queue_visitors_public").select("queue_id, status").eq("status", "waiting");
 
-    const map: Record<string, QueueInfo> = {};
-    const byBiz: Record<string, QueueOption[]> = {};
-    // Queues are an internal concept. Customers only see COUNTERS (parent queues).
-    // Restaurant table-size sub-queues (parent_queue_id != null) are hidden here
-    // and their waiting counts roll up into their parent counter.
-    const waitingByQueue: Record<string, number> = {};
-    (visitors || []).forEach((v: any) => {
-      waitingByQueue[v.queue_id] = (waitingByQueue[v.queue_id] || 0) + 1;
-    });
-    const parents = (queues || []).filter((q: any) => !q.parent_queue_id);
-    const childrenByParent: Record<string, any[]> = {};
-    (queues || []).forEach((q: any) => {
-      if (q.parent_queue_id) {
-        (childrenByParent[q.parent_queue_id] = childrenByParent[q.parent_queue_id] || []).push(q);
-      }
-    });
-    parents.forEach((q: any) => {
-      const ownWaiting = waitingByQueue[q.id] || 0;
-      const childWaiting = (childrenByParent[q.id] || []).reduce(
-        (sum, c) => sum + (waitingByQueue[c.id] || 0),
-        0,
-      );
-      const waiting = ownWaiting + childWaiting;
-      (byBiz[q.business_id] = byBiz[q.business_id] || []).push({
-        id: q.id,
-        name: (q as any).name || "Counter",
-        status: q.status,
-        est_time: q.estimated_service_time || 5,
-        waiting,
+      const map: Record<string, QueueInfo> = {};
+      const byBiz: Record<string, QueueOption[]> = {};
+      // Queues are an internal concept. Customers only see COUNTERS (parent queues).
+      // Restaurant table-size sub-queues (parent_queue_id != null) are hidden here
+      // and their waiting counts roll up into their parent counter.
+      const waitingByQueue: Record<string, number> = {};
+      (visitors || []).forEach((v: any) => {
+        waitingByQueue[v.queue_id] = (waitingByQueue[v.queue_id] || 0) + 1;
       });
-      if (!map[q.business_id] || q.status === "active") {
-        map[q.business_id] = {
-          business_id: q.business_id,
-          queue_id: q.id,
+      const parents = (queues || []).filter((q: any) => !q.parent_queue_id);
+      const childrenByParent: Record<string, any[]> = {};
+      (queues || []).forEach((q: any) => {
+        if (q.parent_queue_id) {
+          (childrenByParent[q.parent_queue_id] = childrenByParent[q.parent_queue_id] || []).push(q);
+        }
+      });
+      parents.forEach((q: any) => {
+        const ownWaiting = waitingByQueue[q.id] || 0;
+        const childWaiting = (childrenByParent[q.id] || []).reduce(
+          (sum, c) => sum + (waitingByQueue[c.id] || 0),
+          0,
+        );
+        const waiting = ownWaiting + childWaiting;
+        (byBiz[q.business_id] = byBiz[q.business_id] || []).push({
+          id: q.id,
+          name: (q as any).name || "Counter",
           status: q.status,
           est_time: q.estimated_service_time || 5,
           waiting,
-        };
-      }
-    });
-
-    setBusinesses(biz);
-    setQueueMap(map);
-    setQueuesByBiz(byBiz);
-
-    if (user?.id) {
-      const { data: myTickets } = await (supabase as any)
-        .from("queue_visitors")
-        .select("id, queue_id, token_number, status, joined_at, served_at")
-        .eq("customer_user_id", user.id)
-        .order("joined_at", { ascending: false })
-        .limit(50);
-
-      const qLookup = new Map<string, any>((queues || []).map((q: any) => [q.id, q]));
-      const bLookup = new Map<string, any>((bizRaw || []).map((b: any) => [b.id, b]));
-      const resolvedAll: ActiveTicket[] = (myTickets || []).map((t: any) => {
-        const qRow = qLookup.get(t.queue_id);
-        const bRow = qRow ? bLookup.get(qRow.business_id) : null;
-        return {
-          id: t.id,
-          queue_id: t.queue_id,
-          business_id: qRow?.business_id || "",
-          business_name: bRow?.name || "Business",
-          queue_name: qRow?.name || "Queue",
-          token_number: t.token_number,
-          status: t.status,
-          joined_at: t.joined_at ?? null,
-          served_at: t.served_at ?? null,
-        };
+        });
+        if (!map[q.business_id] || q.status === "active") {
+          map[q.business_id] = {
+            business_id: q.business_id,
+            queue_id: q.id,
+            status: q.status,
+            est_time: q.estimated_service_time || 5,
+            waiting,
+          };
+        }
       });
-      setActiveTickets(resolvedAll.filter((t) => t.status === "waiting" || t.status === "called"));
-      setPastTickets(resolvedAll.filter((t) => t.status !== "waiting" && t.status !== "called"));
-    } else {
-      setActiveTickets([]);
-      setPastTickets([]);
-    }
 
-    setLoading(false);
+      setBusinesses(biz);
+      setQueueMap(map);
+      setQueuesByBiz(byBiz);
+
+      if (user?.id) {
+        const { data: myTickets } = await (supabase as any)
+          .from("queue_visitors")
+          .select("id, queue_id, token_number, status, joined_at, served_at")
+          .eq("customer_user_id", user.id)
+          .order("joined_at", { ascending: false })
+          .limit(50);
+
+        const qLookup = new Map<string, any>((queues || []).map((q: any) => [q.id, q]));
+        const bLookup = new Map<string, any>((bizRaw || []).map((b: any) => [b.id, b]));
+        const resolvedAll: ActiveTicket[] = (myTickets || []).map((t: any) => {
+          const qRow = qLookup.get(t.queue_id);
+          const bRow = qRow ? bLookup.get(qRow.business_id) : null;
+          return {
+            id: t.id,
+            queue_id: t.queue_id,
+            business_id: qRow?.business_id || "",
+            business_name: bRow?.name || "Business",
+            queue_name: qRow?.name || "Queue",
+            token_number: t.token_number,
+            status: t.status,
+            joined_at: t.joined_at ?? null,
+            served_at: t.served_at ?? null,
+          };
+        });
+        setActiveTickets(resolvedAll.filter((t) => t.status === "waiting" || t.status === "called"));
+        setPastTickets(resolvedAll.filter((t) => t.status !== "waiting" && t.status !== "called"));
+      } else {
+        setActiveTickets([]);
+        setPastTickets([]);
+      }
+    } catch {
+      // Preserve prior state on transient failure; never stall on skeleton loader.
+    } finally {
+      setLoading(false);
+    }
   };
 
   const activeTicketByBiz = useMemo(() => {

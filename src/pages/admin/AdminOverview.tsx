@@ -49,149 +49,153 @@ const AdminOverview = () => {
   const [hourly, setHourly] = useState<{ hour: string; visitors: number }[]>([]);
 
   const load = async () => {
-    const today0 = startOfDay(new Date()).toISOString();
-    const last90 = subDays(new Date(), 90).toISOString();
-    const [
-      { count: bizCount },
-      { count: custCount },
-      { data: queues },
-      { data: visitorsToday },
-      { data: visitors90 },
-      { data: bizAll },
-      { data: custAll },
-    ] = await Promise.all([
-      supabase.from("businesses").select("*", { count: "exact", head: true }),
-      supabase.from("customer_profiles").select("*", { count: "exact", head: true }),
-      supabase.from("queues").select("id, name, status, business_id, updated_at"),
-      supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at").gte("joined_at", today0),
-      supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at").gte("joined_at", last90),
-      supabase.from("businesses").select("id, name, category, created_at"),
-      supabase.from("customer_profiles").select("created_at"),
-    ]);
+    try {
+      const today0 = startOfDay(new Date()).toISOString();
+      const last90 = subDays(new Date(), 90).toISOString();
+      const [
+        { count: bizCount },
+        { count: custCount },
+        { data: queues },
+        { data: visitorsToday },
+        { data: visitors90 },
+        { data: bizAll },
+        { data: custAll },
+      ] = await Promise.all([
+        supabase.from("businesses").select("*", { count: "exact", head: true }),
+        supabase.from("customer_profiles").select("*", { count: "exact", head: true }),
+        supabase.from("queues").select("id, name, status, business_id, updated_at").limit(10000),
+        supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at").gte("joined_at", today0).limit(10000),
+        supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at").gte("joined_at", last90).limit(10000),
+        supabase.from("businesses").select("id, name, category, created_at").limit(10000),
+        supabase.from("customer_profiles").select("created_at").limit(10000),
+      ]);
 
-    const qs = queues || [];
-    const vToday = visitorsToday || [];
-    const v90 = visitors90 || [];
-    const bizMap = new Map((bizAll || []).map(b => [b.id, b]));
-    const queueBiz = new Map(qs.map(q => [q.id, q.business_id]));
-    const queueName = new Map(qs.map(q => [q.id, q.name]));
+      const qs = queues || [];
+      const vToday = visitorsToday || [];
+      const v90 = visitors90 || [];
+      const bizMap = new Map((bizAll || []).map(b => [b.id, b]));
+      const queueBiz = new Map(qs.map(q => [q.id, q.business_id]));
+      const queueName = new Map(qs.map(q => [q.id, q.name]));
 
-    const nowMs = Date.now();
-    const staleIds: string[] = [];
-    const normalizedQueues = qs.map((q) => {
-      const qRows = vToday.filter((v) => v.queue_id === q.id);
-      const inactive = isQueueInactiveForPause(q, qRows, nowMs);
-      if (inactive) staleIds.push(q.id);
-      return { ...q, status: inactive ? "paused" : q.status };
-    });
+      const nowMs = Date.now();
+      const staleIds: string[] = [];
+      const normalizedQueues = qs.map((q) => {
+        const qRows = vToday.filter((v) => v.queue_id === q.id);
+        const inactive = isQueueInactiveForPause(q, qRows, nowMs);
+        if (inactive) staleIds.push(q.id);
+        return { ...q, status: inactive ? "paused" : q.status };
+      });
 
-    if (staleIds.length > 0) {
-      supabase.from("queues").update({ status: "paused" }).in("id", staleIds).then(() => {});
-    }
-
-    const active = normalizedQueues.filter(q => q.status === "active").length;
-    const served = vToday.filter(v => v.status === "served").length;
-    const total = vToday.length;
-    const dropped = vToday.filter(v => v.status === "skipped" || v.status === "removed" || v.status === "no_show").length;
-    const avgWait = computeActiveAvgWaitMinutes(vToday);
-
-    setTotals({
-      businesses: bizCount || 0,
-      customers: custCount || 0,
-      activeQueues: active,
-      visitorsToday: total,
-      tokensToday: total,
-      avgWait,
-      servedToday: served,
-      dropOffRate: total ? Math.round((dropped / total) * 1000) / 10 : 0,
-    });
-
-    // Insights
-    const tokensByBiz: Record<string, number> = {};
-    vToday.forEach(v => {
-      const bId = queueBiz.get(v.queue_id);
-      if (bId) tokensByBiz[bId] = (tokensByBiz[bId] || 0) + 1;
-    });
-    const mostActiveEntry = Object.entries(tokensByBiz).sort((a, b) => b[1] - a[1])[0];
-
-    const waitByQueue: Record<string, number[]> = {};
-    vToday.forEach(v => {
-      const [mins] = getActiveWaitMinutes([v]);
-      if (mins !== undefined) {
-        (waitByQueue[v.queue_id] = waitByQueue[v.queue_id] || []).push(mins);
+      if (staleIds.length > 0) {
+        supabase.from("queues").update({ status: "paused" }).in("id", staleIds).then(() => {});
       }
-    });
-    const queueAvgs = Object.entries(waitByQueue).map(([qid, arr]) => ({
-      qid, avg: arr.reduce((a, b) => a + b, 0) / arr.length,
-    })).sort((a, b) => b.avg - a.avg);
-    const slowest = queueAvgs[0];
-    const fastest = queueAvgs[queueAvgs.length - 1];
 
-    const catCount: Record<string, number> = {};
-    (bizAll || []).forEach(b => {
-      const c = b.category || "Other";
-      catCount[c] = (catCount[c] || 0) + 1;
-    });
-    const catTotal = Object.values(catCount).reduce((a, b) => a + b, 0) || 1;
-    const topCat = Object.entries(catCount).sort((a, b) => b[1] - a[1])[0];
+      const active = normalizedQueues.filter(q => q.status === "active").length;
+      const served = vToday.filter(v => v.status === "served").length;
+      const total = vToday.length;
+      const dropped = vToday.filter(v => v.status === "skipped" || v.status === "removed" || v.status === "no_show").length;
+      const avgWait = computeActiveAvgWaitMinutes(vToday);
 
-    const dropByBiz: Record<string, { total: number; dropped: number }> = {};
-    vToday.forEach(v => {
-      const bId = queueBiz.get(v.queue_id);
-      if (!bId) return;
-      const e = dropByBiz[bId] = dropByBiz[bId] || { total: 0, dropped: 0 };
-      e.total++;
-      if (v.status === "skipped" || v.status === "removed" || v.status === "no_show") e.dropped++;
-    });
-    const dropRanked = Object.entries(dropByBiz)
-      .filter(([, x]) => x.total >= 3)
-      .map(([bId, x]) => ({ bId, rate: (x.dropped / x.total) * 100 }))
-      .sort((a, b) => b.rate - a.rate)[0];
+      setTotals({
+        businesses: bizCount || 0,
+        customers: custCount || 0,
+        activeQueues: active,
+        visitorsToday: total,
+        tokensToday: total,
+        avgWait,
+        servedToday: served,
+        dropOffRate: total ? Math.round((dropped / total) * 1000) / 10 : 0,
+      });
 
-    setInsights({
-      mostActive: mostActiveEntry ? { name: bizMap.get(mostActiveEntry[0])?.name || "—", count: mostActiveEntry[1] } : undefined,
-      highestWait: slowest ? { name: queueName.get(slowest.qid) || "—", wait: Math.round(slowest.avg) } : undefined,
-      fastestQueue: fastest && fastest !== slowest ? { name: queueName.get(fastest.qid) || "—", wait: Math.round(fastest.avg) } : undefined,
-      topCategory: topCat ? { name: topCat[0], share: Math.round((topCat[1] / catTotal) * 100) } : undefined,
-      topDropOff: dropRanked ? { name: bizMap.get(dropRanked.bId)?.name || "—", rate: Math.round(dropRanked.rate * 10) / 10 } : undefined,
-    });
+      // Insights
+      const tokensByBiz: Record<string, number> = {};
+      vToday.forEach(v => {
+        const bId = queueBiz.get(v.queue_id);
+        if (bId) tokensByBiz[bId] = (tokensByBiz[bId] || 0) + 1;
+      });
+      const mostActiveEntry = Object.entries(tokensByBiz).sort((a, b) => b[1] - a[1])[0];
 
-    // Growth — last 7 weeks of cumulative businesses + customers
-    const weeks: { week: string; businesses: number; customers: number; weekStart: Date }[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const weekEnd = endOfDay(subDays(new Date(), i * 7));
-      const bCount = (bizAll || []).filter(b => new Date(b.created_at) <= weekEnd).length;
-      const cCount = (custAll || []).filter(c => new Date(c.created_at) <= weekEnd).length;
-      weeks.push({ week: `W${7 - i}`, businesses: bCount, customers: cCount, weekStart: weekEnd });
+      const waitByQueue: Record<string, number[]> = {};
+      vToday.forEach(v => {
+        const [mins] = getActiveWaitMinutes([v]);
+        if (mins !== undefined) {
+          (waitByQueue[v.queue_id] = waitByQueue[v.queue_id] || []).push(mins);
+        }
+      });
+      const queueAvgs = Object.entries(waitByQueue).map(([qid, arr]) => ({
+        qid, avg: arr.reduce((a, b) => a + b, 0) / arr.length,
+      })).sort((a, b) => b.avg - a.avg);
+      const slowest = queueAvgs[0];
+      const fastest = queueAvgs[queueAvgs.length - 1];
+
+      const catCount: Record<string, number> = {};
+      (bizAll || []).forEach(b => {
+        const c = b.category || "Other";
+        catCount[c] = (catCount[c] || 0) + 1;
+      });
+      const catTotal = Object.values(catCount).reduce((a, b) => a + b, 0) || 1;
+      const topCat = Object.entries(catCount).sort((a, b) => b[1] - a[1])[0];
+
+      const dropByBiz: Record<string, { total: number; dropped: number }> = {};
+      vToday.forEach(v => {
+        const bId = queueBiz.get(v.queue_id);
+        if (!bId) return;
+        const e = dropByBiz[bId] = dropByBiz[bId] || { total: 0, dropped: 0 };
+        e.total++;
+        if (v.status === "skipped" || v.status === "removed" || v.status === "no_show") e.dropped++;
+      });
+      const dropRanked = Object.entries(dropByBiz)
+        .filter(([, x]) => x.total >= 3)
+        .map(([bId, x]) => ({ bId, rate: (x.dropped / x.total) * 100 }))
+        .sort((a, b) => b.rate - a.rate)[0];
+
+      setInsights({
+        mostActive: mostActiveEntry ? { name: bizMap.get(mostActiveEntry[0])?.name || "—", count: mostActiveEntry[1] } : undefined,
+        highestWait: slowest ? { name: queueName.get(slowest.qid) || "—", wait: Math.round(slowest.avg) } : undefined,
+        fastestQueue: fastest && fastest !== slowest ? { name: queueName.get(fastest.qid) || "—", wait: Math.round(fastest.avg) } : undefined,
+        topCategory: topCat ? { name: topCat[0], share: Math.round((topCat[1] / catTotal) * 100) } : undefined,
+        topDropOff: dropRanked ? { name: bizMap.get(dropRanked.bId)?.name || "—", rate: Math.round(dropRanked.rate * 10) / 10 } : undefined,
+      });
+
+      // Growth — last 7 weeks of cumulative businesses + customers
+      const weeks: { week: string; businesses: number; customers: number; weekStart: Date }[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const weekEnd = endOfDay(subDays(new Date(), i * 7));
+        const bCount = (bizAll || []).filter(b => new Date(b.created_at) <= weekEnd).length;
+        const cCount = (custAll || []).filter(c => new Date(c.created_at) <= weekEnd).length;
+        weeks.push({ week: `W${7 - i}`, businesses: bCount, customers: cCount, weekStart: weekEnd });
+      }
+      setGrowth(weeks);
+
+      // Industry distribution (percent share)
+      setCategories(Object.entries(catCount).map(([name, count]) => ({
+        name, value: Math.round((count / catTotal) * 100),
+      })).sort((a, b) => b.value - a.value));
+
+      // Daily activity — last 7 days, from v90
+      const dayBuckets: Record<string, { served: number; queues: Set<string> }> = {};
+      for (let i = 6; i >= 0; i--) {
+        dayBuckets[format(subDays(new Date(), i), "EEE")] = { served: 0, queues: new Set() };
+      }
+      const cutoff7 = startOfDay(subDays(new Date(), 6)).getTime();
+      v90.filter(v => new Date(v.joined_at).getTime() >= cutoff7).forEach(v => {
+        const k = format(new Date(v.joined_at), "EEE");
+        if (!dayBuckets[k]) return;
+        if (v.status === "served") dayBuckets[k].served++;
+        dayBuckets[k].queues.add(v.queue_id);
+      });
+      setDaily(Object.entries(dayBuckets).map(([day, x]) => ({ day, served: x.served, queues: x.queues.size })));
+
+      // Hourly peak (last 90 days)
+      const hourBuckets: Record<number, number> = {};
+      for (let h = 0; h < 24; h++) hourBuckets[h] = 0;
+      v90.forEach(v => { hourBuckets[new Date(v.joined_at).getHours()]++; });
+      setHourly(Object.entries(hourBuckets)
+        .filter(([h]) => Number(h) >= 8 && Number(h) <= 21)
+        .map(([h, v]) => ({ hour: h, visitors: v })));
+    } catch {
+      // Keep prior state if transient network error occurs
     }
-    setGrowth(weeks);
-
-    // Industry distribution (percent share)
-    setCategories(Object.entries(catCount).map(([name, count]) => ({
-      name, value: Math.round((count / catTotal) * 100),
-    })).sort((a, b) => b.value - a.value));
-
-    // Daily activity — last 7 days, from v90
-    const dayBuckets: Record<string, { served: number; queues: Set<string> }> = {};
-    for (let i = 6; i >= 0; i--) {
-      dayBuckets[format(subDays(new Date(), i), "EEE")] = { served: 0, queues: new Set() };
-    }
-    const cutoff7 = startOfDay(subDays(new Date(), 6)).getTime();
-    v90.filter(v => new Date(v.joined_at).getTime() >= cutoff7).forEach(v => {
-      const k = format(new Date(v.joined_at), "EEE");
-      if (!dayBuckets[k]) return;
-      if (v.status === "served") dayBuckets[k].served++;
-      dayBuckets[k].queues.add(v.queue_id);
-    });
-    setDaily(Object.entries(dayBuckets).map(([day, x]) => ({ day, served: x.served, queues: x.queues.size })));
-
-    // Hourly peak (last 90 days)
-    const hourBuckets: Record<number, number> = {};
-    for (let h = 0; h < 24; h++) hourBuckets[h] = 0;
-    v90.forEach(v => { hourBuckets[new Date(v.joined_at).getHours()]++; });
-    setHourly(Object.entries(hourBuckets)
-      .filter(([h]) => Number(h) >= 8 && Number(h) <= 21)
-      .map(([h, v]) => ({ hour: h, visitors: v })));
   };
 
   useEffect(() => {
@@ -315,7 +319,11 @@ const AdminOverview = () => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={12} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+              <Tooltip
+                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                itemStyle={{ color: "hsl(var(--foreground))" }}
+              />
               <Area type="monotone" dataKey="customers" stroke={CHART_COLORS.primary} fill="url(#g1)" strokeWidth={2} />
               <Area type="monotone" dataKey="businesses" stroke={CHART_COLORS.secondary} fill="url(#g2)" strokeWidth={2} />
             </AreaChart>
@@ -330,7 +338,11 @@ const AdminOverview = () => {
                   <Pie data={categories} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={3}>
                     {categories.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+                  <Tooltip
+                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                itemStyle={{ color: "hsl(var(--foreground))" }}
+              />
                 </PieChart>
               </ResponsiveContainer>
               <div className="space-y-1.5 mt-3 text-xs">
@@ -355,7 +367,11 @@ const AdminOverview = () => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+              <Tooltip
+                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                itemStyle={{ color: "hsl(var(--foreground))" }}
+              />
               <Bar dataKey="served" fill={CHART_COLORS.primary} radius={[8, 8, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -367,7 +383,11 @@ const AdminOverview = () => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} minTickGap={16} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+              <Tooltip
+                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                itemStyle={{ color: "hsl(var(--foreground))" }}
+              />
               <Line type="monotone" dataKey="visitors" stroke={CHART_COLORS.secondary} strokeWidth={2.5} dot={{ r: 3 }} />
             </LineChart>
           </ResponsiveContainer>

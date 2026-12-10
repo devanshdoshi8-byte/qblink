@@ -39,6 +39,12 @@ vi.mock("@/integrations/supabase/client", () => {
     return ch;
   };
 
+  const withLimit = <T,>(res: T) => {
+    const p = Promise.resolve(res) as Promise<T> & { limit: () => Promise<T> };
+    p.limit = () => p;
+    return p;
+  };
+
   return {
     supabase: {
       channel: createChannel,
@@ -49,7 +55,7 @@ vi.mock("@/integrations/supabase/client", () => {
             select: (_cols: string, opts?: { count?: string; head?: boolean }) =>
               opts?.head
                 ? Promise.resolve({ count: mockBusinesses.length, data: null })
-                : Promise.resolve({ data: mockBusinesses }),
+                : withLimit({ data: mockBusinesses }),
           };
         }
         if (table === "customer_profiles") {
@@ -57,23 +63,23 @@ vi.mock("@/integrations/supabase/client", () => {
             select: (_cols: string, opts?: { count?: string; head?: boolean }) =>
               opts?.head
                 ? Promise.resolve({ count: mockCustomers.length, data: null })
-                : Promise.resolve({ data: mockCustomers }),
+                : withLimit({ data: mockCustomers }),
           };
         }
         if (table === "queues") {
           return {
-            select: () => Promise.resolve({ data: mockQueues }),
+            select: () => withLimit({ data: mockQueues }),
             update: () => ({ in: () => Promise.resolve({ data: null }) }),
           };
         }
         if (table === "queue_visitors") {
           return {
             select: () => ({
-              gte: () => Promise.resolve({ data: mockVisitors }),
+              gte: () => withLimit({ data: mockVisitors }),
             }),
           };
         }
-        return { select: () => Promise.resolve({ data: [] }) };
+        return { select: () => withLimit({ data: [] }) };
       },
     },
   };

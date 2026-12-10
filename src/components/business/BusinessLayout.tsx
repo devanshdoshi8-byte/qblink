@@ -62,13 +62,24 @@ const BusinessLayout = ({ children }: Props) => {
   }, [user, role, roles, authLoading, roleLoading, navigate]);
 
   useEffect(() => {
-    if (user) {
-      supabase.from("businesses").select("*").eq("owner_id", user.id).limit(1).maybeSingle()
-        .then(({ data }) => {
-          setBusiness(data as Business);
-          setLoading(false);
-        });
+    if (!user) {
+      setBusiness(null);
+      setLoading(false);
+      return;
     }
+    let cancelled = false;
+    supabase.from("businesses").select("*").eq("owner_id", user.id).limit(1).maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setBusiness((data as Business) ?? null);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setBusiness(null);
+        setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, [user]);
 
   if (authLoading || loading) return <SkeletonAppShell />;

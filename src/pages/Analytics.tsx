@@ -28,6 +28,7 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
   const [stats, setStats] = useState({ total: 0, served: 0, avgWait: 0 });
   const [rating, setRating] = useState<{ avg: number; count: number }>({ avg: 0, count: 0 });
   const [weekly, setWeekly] = useState<{ day: string; served: number; skipped: number }[]>([]);
+  const [trend, setTrend] = useState<{ date: string; value: number }[]>([]);
   const [hourly, setHourly] = useState<{ hour: string; visitors: number }[]>([]);
   const [byQueue, setByQueue] = useState<{ name: string; value: number }[]>([]);
   const [rawVisitors, setRawVisitors] = useState<{ queue_id: string; joined_at: string; status: string; served_at: string | null }[]>([]);
@@ -37,71 +38,96 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
 
   const fetchAnalytics = async () => {
     setLoading(true);
-    const days = range === "week" ? 7 : range === "month" ? 30 : 90;
-    const since = startOfDay(subDays(new Date(), days)).toISOString();
+    try {
+      const days = range === "week" ? 7 : range === "month" ? 30 : 90;
+      const since = startOfDay(subDays(new Date(), days)).toISOString();
 
-    const { data: queues } = await supabase.from("queues").select("id, name").eq("business_id", businessId);
-    const queueIds = queues?.map(q => q.id) || [];
+      const { data: queues } = await supabase.from("queues").select("id, name").eq("business_id", businessId);
+      const queueIds = queues?.map(q => q.id) || [];
 
-    const { data: reviews } = await supabase
-      .from("business_reviews").select("rating").eq("business_id", businessId);
-    const rs = (reviews || []).map((r: any) => Number(r.rating)).filter((n) => !Number.isNaN(n));
-    setRating({
-      avg: rs.length ? Math.round((rs.reduce((a, b) => a + b, 0) / rs.length) * 10) / 10 : 0,
-      count: rs.length,
-    });
+      const { data: reviews } = await supabase
+        .from("business_reviews").select("rating").eq("business_id", businessId);
+      const rs = (reviews || []).map((r: any) => Number(r.rating)).filter((n) => !Number.isNaN(n));
+      setRating({
+        avg: rs.length ? Math.round((rs.reduce((a, b) => a + b, 0) / rs.length) * 10) / 10 : 0,
+        count: rs.length,
+      });
 
-    if (queueIds.length === 0) {
-      setStats({ total: 0, served: 0, avgWait: 0 });
-      setWeekly([]); setHourly([]); setByQueue([]); setRawVisitors([]);
-      setLoading(false);
-      return;
-    }
-
-    const { data: visitors } = await supabase
-      .from("queue_visitors").select("*").in("queue_id", queueIds).gte("joined_at", since);
-
-    const all = visitors || [];
-    setRawVisitors(all.map((v: any) => ({ queue_id: v.queue_id, joined_at: v.joined_at, status: v.status, served_at: v.served_at })));
-    const served = all.filter(v => v.status === "served");
-    const skipped = all.filter(v => v.status === "skipped");
-
-    const avgWait = computeActiveAvgWaitMinutes(served);
-
-    setStats({ total: all.length, served: served.length, avgWait });
-
-    // Weekly
-    const dayBuckets: Record<string, { served: number; skipped: number }> = {};
-    for (let i = 6; i >= 0; i--) {
-      const d = format(subDays(new Date(), i), "EEE");
-      dayBuckets[d] = { served: 0, skipped: 0 };
-    }
-    const cutoff7 = startOfDay(subDays(new Date(), 6)).getTime();
-    all.filter(v => new Date(v.joined_at).getTime() >= cutoff7).forEach(v => {
-      const d = format(new Date(v.joined_at), "EEE");
-      if (dayBuckets[d]) {
-        if (v.status === "served") dayBuckets[d].served++;
-        if (v.status === "skipped") dayBuckets[d].skipped++;
+      if (queueIds.length === 0) {
+        setStats({ total: 0, served: 0, avgWait: 0 });
+        setWeekly([]); setTrend([]); setHourly([]); setByQueue([]); setRawVisitors([]);
+        return;
       }
-    });
-    setWeekly(Object.entries(dayBuckets).map(([day, v]) => ({ day, ...v })));
 
-    // Hourly
-    const hourBuckets: Record<string, number> = {};
-    for (let h = 9; h <= 20; h++) hourBuckets[`${h}:00`] = 0;
-    all.forEach(v => {
-      const h = new Date(v.joined_at).getHours();
-      const key = `${h}:00`;
-      if (hourBuckets[key] !== undefined) hourBuckets[key]++;
-    });
-    setHourly(Object.entries(hourBuckets).map(([hour, visitors]) => ({ hour, visitors })));
+      const { data: visitors } = await supabase
+        .from("queue_visitors").select("*").in("queue_id", queueIds).gte("joined_at", since).limit(10000);
 
-    // By queue
-    const queueCounts: Record<string, number> = {};
-    queues?.forEach(q => { queueCounts[q.name] = all.filter(v => v.queue_id === q.id).length; });
-    setByQueue(Object.entries(queueCounts).map(([name, value]) => ({ name, value })).filter(q => q.value > 0));
+      const all = visitors || [];
+      setRawVisitors(all.map((v: any) => ({ queue_id: v.queue_id, joined_at: v.joined_at, status: v.status, served_at: v.served_at })));
+      const served = all.filter(v => v.status === "served");
 
-    setLoading(false);
+      const avgWait = computeActiveAvgWaitMinutes(served);
+
+      setStats({ total: all.length, served: served.length, avgWait });
+
+      // Weekly (last 7 days)
+      const dayBuckets: Record<string, { served: number; skipped: number }> = {};
+      for (let i = 6; i >= 0; i--) {
+        const d = format(subDays(new Date(), i), "EEE");
+        dayBuckets[d] = { served: 0, skipped: 0 };
+      }
+      const cutoff7 = startOfDay(subDays(new Date(), 6)).getTime();
+      all.filter(v => new Date(v.joined_at).getTime() >= cutoff7).forEach(v => {
+        const d = format(new Date(v.joined_at), "EEE");
+        if (dayBuckets[d]) {
+          if (v.status === "served") dayBuckets[d].served++;
+          if (v.status === "skipped") dayBuckets[d].skipped++;
+        }
+      });
+      const weeklyArr = Object.entries(dayBuckets).map(([day, v]) => ({ day, ...v }));
+      setWeekly(weeklyArr);
+
+      // Range-scoped trend for ProgressMetricCard
+      if (range === "week") {
+        setTrend(weeklyArr.map((w) => ({ date: w.day, value: w.served })));
+      } else {
+        const buckets = range === "month" ? 4 : 12;
+        const sinceMs = startOfDay(subDays(new Date(), days)).getTime();
+        const nowMs = Date.now();
+        const bucketMs = Math.max(1, (nowMs - sinceMs) / buckets);
+        setTrend(Array.from({ length: buckets }, (_, i) => {
+          const start = sinceMs + i * bucketMs;
+          const end = i === buckets - 1 ? nowMs : sinceMs + (i + 1) * bucketMs;
+          const count = served.filter(v => {
+            const t = new Date(v.joined_at).getTime();
+            return t >= start && (i === buckets - 1 ? t <= end : t < end);
+          }).length;
+          return { date: `W${i + 1}`, value: count };
+        }));
+      }
+
+      // Hourly (baseline 8:00-21:00 plus any active early/late hours)
+      const hourBuckets: Record<number, number> = {};
+      for (let h = 8; h <= 21; h++) hourBuckets[h] = 0;
+      all.forEach(v => {
+        const h = new Date(v.joined_at).getHours();
+        hourBuckets[h] = (hourBuckets[h] || 0) + 1;
+      });
+      setHourly(
+        Object.entries(hourBuckets)
+          .sort(([a], [b]) => Number(a) - Number(b))
+          .map(([h, visitorsCount]) => ({ hour: `${h}:00`, visitors: visitorsCount }))
+      );
+
+      // By queue
+      const queueCounts: Record<string, number> = {};
+      queues?.forEach(q => { queueCounts[q.name] = all.filter(v => v.queue_id === q.id).length; });
+      setByQueue(Object.entries(queueCounts).map(([name, value]) => ({ name, value })).filter(q => q.value > 0));
+    } catch {
+      // Keep prior state on transient network failure; always exit loading state.
+    } finally {
+      setLoading(false);
+    }
   };
 
   const isEmpty = stats.total === 0;
@@ -188,11 +214,12 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
         />
       </div>
 
-      {weekly.length >= 2 && (
+      {trend.length >= 2 && (
         <div className="mb-6">
           <ProgressMetricCard
             title="Served Visitors Trend"
-            deltaLabel="last day"
+            total={stats.served.toLocaleString()}
+            deltaLabel={range === "week" ? "last day" : "last bucket"}
             period={range === "week" ? "Past 7 days" : range === "month" ? "Past 30 days" : "Past 90 days"}
             periodOptions={[
               { label: "Past 7 days" },
@@ -204,7 +231,7 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
             }}
             size="sm"
             accent="teal"
-            data={weekly.map((w) => ({ date: w.day, value: w.served }))}
+            data={trend}
           />
         </div>
       )}
@@ -241,7 +268,11 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+              <Tooltip
+                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                itemStyle={{ color: "hsl(var(--foreground))" }}
+              />
               <Line type="monotone" dataKey="served" stroke={CHART_COLORS.primary} strokeWidth={2.5} dot={false} />
               <Line type="monotone" dataKey="skipped" stroke={CHART_COLORS.secondary} strokeWidth={2.5} dot={false} />
             </LineChart>
@@ -258,14 +289,20 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
             />
           </div>
           <p className="text-xs text-muted-foreground mb-4">Distribution by queue</p>
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie data={byQueue} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4}>
-                {byQueue.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-              </Pie>
-              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
-            </PieChart>
-          </ResponsiveContainer>
+          {byQueue.length > 0 && (
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie data={byQueue} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4}>
+                  {byQueue.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                </Pie>
+                <Tooltip
+                  contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                  labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                  itemStyle={{ color: "hsl(var(--foreground))" }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
           <div className="space-y-2 mt-3 text-xs">
             {byQueue.length === 0 && <p className="text-muted-foreground text-center py-4">No queue data yet</p>}
             {byQueue.map((s, i) => (
@@ -293,7 +330,11 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
             <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} minTickGap={16} />
             <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-            <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+            <Tooltip
+              contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+              labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+              itemStyle={{ color: "hsl(var(--foreground))" }}
+            />
             <Bar dataKey="visitors" fill={CHART_COLORS.primary} radius={[8, 8, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>

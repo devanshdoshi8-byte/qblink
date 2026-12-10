@@ -49,35 +49,44 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
-      const [{ data: biz }, { data: qs }, { data: ss }] = await Promise.all([
-        supabase.from("businesses").select("default_settings").eq("id", businessId).maybeSingle(),
-        supabase.from("queues").select("id, name").eq("business_id", businessId),
-        supabase.from("queue_sessions").select("*").eq("business_id", businessId).order("ended_at", { ascending: false }).limit(180),
-      ]);
-      const ds = (biz as any)?.default_settings;
-      const limitMins = clampInactivityMinutes(
-        ds?.inactivity_pause_minutes != null && Number.isFinite(Number(ds.inactivity_pause_minutes))
-          ? Number(ds.inactivity_pause_minutes)
-          : readStoredInactivityMinutes(businessId)
-      );
-      setInactivityMinutes(limitMins);
+      try {
+        const [{ data: biz }, { data: qs }, { data: ss }] = await Promise.all([
+          supabase.from("businesses").select("default_settings").eq("id", businessId).maybeSingle(),
+          supabase.from("queues").select("id, name").eq("business_id", businessId),
+          supabase.from("queue_sessions").select("*").eq("business_id", businessId).order("ended_at", { ascending: false }).limit(180),
+        ]);
+        if (cancelled) return;
+        const ds = (biz as any)?.default_settings;
+        const limitMins = clampInactivityMinutes(
+          ds?.inactivity_pause_minutes != null && Number.isFinite(Number(ds.inactivity_pause_minutes))
+            ? Number(ds.inactivity_pause_minutes)
+            : readStoredInactivityMinutes(businessId)
+        );
+        setInactivityMinutes(limitMins);
 
-      const qIds = (qs || []).map((q) => q.id);
-      if (qIds.length > 0) {
-        const { data: vs } = await supabase
-          .from("queue_visitors")
-          .select("queue_id, session_id, status, joined_at, served_at")
-          .in("queue_id", qIds);
-        setSessionVisitors((vs as SessionVisitor[]) || []);
-      } else {
-        setSessionVisitors([]);
+        const qIds = (qs || []).map((q) => q.id);
+        if (qIds.length > 0) {
+          const { data: vs } = await supabase
+            .from("queue_visitors")
+            .select("queue_id, session_id, status, joined_at, served_at")
+            .in("queue_id", qIds)
+            .limit(5000);
+          if (!cancelled) setSessionVisitors((vs as SessionVisitor[]) || []);
+        } else {
+          setSessionVisitors([]);
+        }
+
+        setQueues(Object.fromEntries((qs || []).map(q => [q.id, q.name])));
+        setSessions((ss as Session[]) || []);
+      } catch {
+        // Keep UI recoverable instead of infinite skeleton.
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-
-      setQueues(Object.fromEntries((qs || []).map(q => [q.id, q.name])));
-      setSessions((ss as Session[]) || []);
-      setLoading(false);
     })();
+    return () => { cancelled = true; };
   }, [businessId]);
 
   const visitorsBySession = sessionVisitors.reduce<Record<string, SessionVisitor[]>>((acc, v) => {

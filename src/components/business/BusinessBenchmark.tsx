@@ -28,11 +28,16 @@ export default function BusinessBenchmark({ businessId }: { businessId: string }
   const load = async () => {
     setLoading(true);
     setError(null);
-    const { data, error } = await (supabase as any).rpc("get_business_benchmark", { p_business_id: businessId });
-    if (error) { setError(error.message); setLoading(false); return; }
-    const row = Array.isArray(data) ? data[0] : data;
-    setData(row || null);
-    setLoading(false);
+    try {
+      const { data, error } = await (supabase as any).rpc("get_business_benchmark", { p_business_id: businessId });
+      if (error) { setError(error.message); return; }
+      const row = Array.isArray(data) ? data[0] : data;
+      setData(row || null);
+    } catch (e: any) {
+      setError(e?.message || "Failed to load benchmark");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [businessId]);

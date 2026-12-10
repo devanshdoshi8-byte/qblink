@@ -62,37 +62,44 @@ const InsightsContent = ({
   const [refreshedAt, setRefreshedAt] = useState<Date>(new Date());
 
   const fetchAll = useCallback(async () => {
-    const { data: queues } = await supabase
-      .from("queues").select("id").eq("business_id", businessId);
-    const queueIds = (queues || []).map((q: any) => q.id);
-    if (queueIds.length === 0) {
-      setVisitors([]); setHealth(null); setLoading(false); return;
+    try {
+      const { data: queues } = await supabase
+        .from("queues").select("id").eq("business_id", businessId);
+      const queueIds = (queues || []).map((q: any) => q.id);
+      if (queueIds.length === 0) {
+        setVisitors([]); setEngagement([]); setHealth(null); return;
+      }
+      const since = subDays(new Date(), 30).toISOString();
+      const { data: v } = await supabase
+        .from("queue_visitors")
+        .select("id,queue_id,status,joined_at,called_at,served_at,phone,checked_in_at")
+        .in("queue_id", queueIds)
+        .gte("joined_at", since)
+        .order("joined_at", { ascending: false })
+        .limit(10000);
+      setVisitors((v || []) as Visitor[]);
+
+      const { data: ev } = await (supabase as any)
+        .from("queue_engagement_events")
+        .select("event_type,created_at")
+        .eq("business_id", businessId)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(5000);
+      setEngagement((ev || []) as EngagementEvent[]);
+
+      const { data: h } = await (supabase as any).rpc("get_business_health", {
+        p_business_id: businessId, p_days: 7,
+      });
+      if (h && h.length) setHealth({ score: Number(h[0].score), band: h[0].band });
+      else setHealth(null);
+
+      setRefreshedAt(new Date());
+    } catch {
+      // Keep prior state if network fails; always release loading state.
+    } finally {
+      setLoading(false);
     }
-    const since = subDays(new Date(), 30).toISOString();
-    const { data: v } = await supabase
-      .from("queue_visitors")
-      .select("id,queue_id,status,joined_at,called_at,served_at,phone,checked_in_at")
-      .in("queue_id", queueIds)
-      .gte("joined_at", since)
-      .order("joined_at", { ascending: false });
-    setVisitors((v || []) as Visitor[]);
-
-    const { data: ev } = await (supabase as any)
-      .from("queue_engagement_events")
-      .select("event_type,created_at")
-      .eq("business_id", businessId)
-      .gte("created_at", since)
-      .order("created_at", { ascending: false });
-    setEngagement((ev || []) as EngagementEvent[]);
-
-    const { data: h } = await (supabase as any).rpc("get_business_health", {
-      p_business_id: businessId, p_days: 7,
-    });
-    if (h && h.length) setHealth({ score: Number(h[0].score), band: h[0].band });
-    else setHealth(null);
-
-    setRefreshedAt(new Date());
-    setLoading(false);
   }, [businessId]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
@@ -323,7 +330,11 @@ const InsightsContent = ({
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                   <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} allowDecimals={false} />
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+                  <Tooltip
+                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                    labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                    itemStyle={{ color: "hsl(var(--foreground))" }}
+                  />
                   <Line type="monotone" dataKey="joined" stroke={CHART_COLORS.primary} strokeWidth={2.5} dot={false} />
                   <Line type="monotone" dataKey="served" stroke={CHART_COLORS.positive} strokeWidth={2.5} dot={false} />
                 </LineChart>
@@ -338,7 +349,11 @@ const InsightsContent = ({
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                   <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} allowDecimals={false} />
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+                  <Tooltip
+                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                    labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                    itemStyle={{ color: "hsl(var(--foreground))" }}
+                  />
                   <Bar dataKey="visitors" fill={CHART_COLORS.primary} radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>

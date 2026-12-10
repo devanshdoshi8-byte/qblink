@@ -83,30 +83,35 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const { data: qs } = await supabase
-      .from("queues")
-      .select("id,table_size,parent_queue_id,queue_type,table_config,seating_policy")
-      .eq("business_id", businessId);
-    const rows = ((qs || []) as any[]) as QueueRow[];
-    setQueues(rows);
+    try {
+      const { data: qs } = await supabase
+        .from("queues")
+        .select("id,table_size,parent_queue_id,queue_type,table_config,seating_policy")
+        .eq("business_id", businessId);
+      const rows = ((qs || []) as any[]) as QueueRow[];
+      setQueues(rows);
 
-    const seatQueueIds = rows
-      .filter((q) => q.parent_queue_id !== null || q.queue_type === "restaurant")
-      .map((q) => q.id);
-    if (seatQueueIds.length === 0) {
-      setVisitors([]);
+      const seatQueueIds = rows
+        .filter((q) => q.parent_queue_id !== null || q.queue_type === "restaurant")
+        .map((q) => q.id);
+      if (seatQueueIds.length === 0) {
+        setVisitors([]);
+        return;
+      }
+      const { from } = rangeBounds("lastWeek"); // widest window, filtered client-side
+      const { data: vs } = await supabase
+        .from("queue_visitors")
+        .select("queue_id,status,joined_at,called_at,served_at,party_size,assigned_table_size")
+        .in("queue_id", seatQueueIds)
+        .gte("joined_at", from.toISOString())
+        .order("joined_at", { ascending: false })
+        .limit(5000);
+      setVisitors(((vs || []) as any[]) as VisitorRow[]);
+    } catch {
+      // Keep prior state on transient error.
+    } finally {
       setLoading(false);
-      return;
     }
-    const { from } = rangeBounds("lastWeek"); // widest window, filtered client-side
-    const { data: vs } = await supabase
-      .from("queue_visitors")
-      .select("queue_id,status,joined_at,called_at,served_at,party_size,assigned_table_size")
-      .in("queue_id", seatQueueIds)
-      .gte("joined_at", from.toISOString())
-      .order("joined_at", { ascending: false });
-    setVisitors(((vs || []) as any[]) as VisitorRow[]);
-    setLoading(false);
   }, [businessId]);
 
   useEffect(() => { load(); }, [load]);
@@ -398,7 +403,11 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                     <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} allowDecimals={false} />
-                    <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+                    <Tooltip
+                      contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
+                      labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                      itemStyle={{ color: "hsl(var(--foreground))" }}
+                    />
                     <Bar dataKey="parties" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
