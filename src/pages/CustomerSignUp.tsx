@@ -153,18 +153,18 @@ const CustomerSignUp = () => {
             <div className="flex-grow border-t border-border" />
           </div>
 
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted border border-border/60">
             <button
               type="button"
               onClick={() => { setMode("phone"); setFormError(null); }}
-              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "phone" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "phone" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               WhatsApp
             </button>
             <button
               type="button"
               onClick={() => { setMode("email"); setFormError(null); }}
-              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "email" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "email" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               Email
             </button>
@@ -257,7 +257,7 @@ const CustomerSignUp = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full gradient-bg text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {loading ? (
               <>

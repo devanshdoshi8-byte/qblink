@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import {
   ACCENTS,
@@ -91,6 +91,10 @@ export default function ProgressMetricCard({
   const periods = periodOptions ?? DEFAULT_PERIODS;
   const [selectedLabel, setSelectedLabel] = useState(period);
   const [view, setView] = useState<ChartView>(defaultView);
+
+  useEffect(() => {
+    setSelectedLabel(period);
+  }, [period]);
 
   const baseSeries: MetricSeries[] = useMemo(
     () => (series?.length ? series : [{ name: title, data: data ?? [], accent }]),

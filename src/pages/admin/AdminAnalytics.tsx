@@ -27,7 +27,7 @@ const AdminAnalytics = () => {
     const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
     const since = startOfDay(subDays(new Date(), days)).toISOString();
     const [v, b, q, c] = await Promise.all([
-      supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, visitor_name, phone").gte("joined_at", since),
+      supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, visitor_name, phone").gte("joined_at", since).limit(10000),
       supabase.from("businesses").select("id, name, category, created_at"),
       supabase.from("queues").select("id, business_id, status, updated_at"),
       supabase.from("customer_profiles").select("user_id, created_at"),
@@ -84,13 +84,15 @@ const AdminAnalytics = () => {
   const uniques = Object.keys(counts).length;
   const repeatPct = uniques ? Math.round((repeaters / uniques) * 100) : 0;
 
-  // Growth: weekly buckets across the selected range
+  // Growth: contiguous time buckets across the exact fetched window [since, now]
   const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
   const buckets = range === "7d" ? 7 : range === "30d" ? 4 : 12;
-  const bucketDays = days / buckets;
+  const sinceMs = startOfDay(subDays(new Date(), days)).getTime();
+  const nowMs = Date.now();
+  const bucketMs = (nowMs - sinceMs) / buckets;
   const growth = Array.from({ length: buckets }, (_, i) => {
-    const start = subDays(new Date(), days - i * bucketDays).getTime();
-    const end = subDays(new Date(), days - (i + 1) * bucketDays).getTime();
+    const start = sinceMs + i * bucketMs;
+    const end = i === buckets - 1 ? nowMs : sinceMs + (i + 1) * bucketMs;
     return {
       week: `W${i + 1}`,
       customers: customers.filter(c => new Date(c.created_at).getTime() < end).length,
@@ -232,6 +234,15 @@ const AdminAnalytics = () => {
             title="Customer Flow"
             total={scoped.length.toLocaleString()}
             deltaLabel="last bucket"
+            period={range === "7d" ? "Past 7 days" : range === "30d" ? "Past 30 days" : "Past 90 days"}
+            periodOptions={[
+              { label: "Past 7 days" },
+              { label: "Past 30 days" },
+              { label: "Past 90 days" },
+            ]}
+            onPeriodChange={(opt) => {
+              setRange(opt.label.includes("7") ? "7d" : opt.label.includes("30") ? "30d" : "90d");
+            }}
             size="sm"
             accent="teal"
             data={growth.map((g) => ({ date: g.week, value: g.visitors }))}

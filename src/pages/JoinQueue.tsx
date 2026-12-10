@@ -1202,7 +1202,7 @@ const JoinQueue = () => {
                   rating={intel.highlights?.rating}
                   totalReviews={intel.highlights?.total_reviews}
                   pulse={intel.pulse}
-                  loading={!intel.ready}
+                  loading={!isDemo && !intel.ready}
                 />
               )}
 
@@ -1492,9 +1492,9 @@ const JoinQueue = () => {
                           tokens={intel.tokens}
                           myToken={myToken}
                           nowServing={nowServingToken}
-                          loading={!intel.ready}
+                          loading={!isDemo && !intel.ready}
                         />
-                        <LiveActivityFeed events={intel.activity} loading={!intel.ready} />
+                        <LiveActivityFeed events={intel.activity} loading={!isDemo && !intel.ready} />
                       </div>
                     </div>
 

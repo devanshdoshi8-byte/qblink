@@ -109,6 +109,9 @@ const GlobalBackButton = () => {
     pathname === "/calculator" ||
     pathname === "/chaos-to-clarity" ||
     pathname === "/industries" ||
+    pathname.startsWith("/affiliate") ||
+    pathname.startsWith("/about") ||
+    pathname.startsWith("/compare") ||
     pathname.startsWith("/display/") ||
     pathname.startsWith("/customer-dashboard") ||
     pathname.startsWith("/dashboard") ||

@@ -193,6 +193,15 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
           <ProgressMetricCard
             title="Served Visitors Trend"
             deltaLabel="last day"
+            period={range === "week" ? "Past 7 days" : range === "month" ? "Past 30 days" : "Past 90 days"}
+            periodOptions={[
+              { label: "Past 7 days" },
+              { label: "Past 30 days" },
+              { label: "Past 90 days" },
+            ]}
+            onPeriodChange={(opt) => {
+              setRange(opt.label.includes("7") ? "week" : opt.label.includes("30") ? "month" : "90d");
+            }}
             size="sm"
             accent="teal"
             data={weekly.map((w) => ({ date: w.day, value: w.served }))}

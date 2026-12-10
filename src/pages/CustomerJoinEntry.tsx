@@ -231,7 +231,7 @@ const CustomerJoinEntry = () => {
                   <span>Sign in to continue</span>
                 </Link>
                 <Link
-                  to="/auth?next=%2Fjoin"
+                  to="/auth/customer?next=%2Fjoin"
                   className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-background text-foreground font-semibold py-3 text-sm hover:bg-muted transition-colors"
                 >
                   <UserPlus className="w-4 h-4" />

@@ -382,7 +382,7 @@ const SignIn = () => {
               }}
               className={`py-2 min-h-[38px] rounded-lg text-xs font-semibold transition ${
                 selectedRole === "customer"
-                  ? "bg-primary/15 text-primary border border-primary/30 shadow-sm"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -396,7 +396,7 @@ const SignIn = () => {
               }}
               className={`py-2 min-h-[38px] rounded-lg text-xs font-semibold transition ${
                 selectedRole === "business"
-                  ? "bg-primary/15 text-primary border border-primary/30 shadow-sm"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
