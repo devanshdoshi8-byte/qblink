@@ -29,7 +29,6 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
   const captionsId = useId();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [isBuffering, setIsBuffering] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [captionsOn, setCaptionsOn] = useState(false);
 
@@ -44,10 +43,7 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
     const el = videoRef.current;
     if (!el) return;
     el.play()
-      .then(() => {
-        setIsPlaying(true);
-        setIsBuffering(false);
-      })
+      .then(() => setIsPlaying(true))
       .catch(() => setIsPlaying(false));
   };
 
@@ -61,7 +57,7 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          if (!userPausedRef.current) {
+          if (!userPausedRef.current && video.paused) {
             video
               .play()
               .then(() => setIsPlaying(true))
@@ -74,7 +70,7 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
           }
         }
       },
-      { threshold: 0.25 }
+      { rootMargin: "200px 0px", threshold: 0.1 }
     );
 
     observer.observe(node);
@@ -109,22 +105,21 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
         <div className="relative w-full aspect-video bg-[hsl(var(--brand-navy))] border-b border-border overflow-hidden">
           <video
             ref={videoRef}
+            width={1920}
+            height={1080}
             className="no-theme-transition w-full h-full object-contain block [transform:translateZ(0)]"
             muted
             loop
             playsInline
-            preload="metadata"
+            disablePictureInPicture
+            preload="auto"
             aria-label={`${v.title} demo video`}
             crossOrigin={v.captions ? "anonymous" : undefined}
+            onLoadedMetadata={() => setIsReady(true)}
             onLoadedData={() => setIsReady(true)}
-            onCanPlay={() => {
-              setIsReady(true);
-              setIsBuffering(false);
-            }}
-            onWaiting={() => setIsBuffering(true)}
+            onCanPlay={() => setIsReady(true)}
             onPlaying={() => {
               setIsReady(true);
-              setIsBuffering(false);
               setIsPlaying(true);
             }}
             onPlay={() => setIsPlaying(true)}
@@ -142,9 +137,9 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
             )}
           </video>
 
-          {(!isReady || isBuffering) && (
-            <div className="absolute inset-0 flex items-center justify-center bg-muted/60 pointer-events-none">
-              {!isReady && <Skeleton className="absolute inset-0 rounded-none" />}
+          {!isReady && (
+            <div className="absolute inset-0 flex items-center justify-center bg-muted/40 pointer-events-none">
+              <Skeleton className="absolute inset-0 rounded-none" />
               <span
                 className="relative w-10 h-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin"
                 aria-label="Loading video"
@@ -159,8 +154,12 @@ const DemoCard = ({ v }: { v: DemoVideo; i: number }) => {
             aria-label={isPlaying ? `Pause ${v.title} demo` : `Play ${v.title} demo`}
             aria-pressed={isPlaying}
             aria-describedby={v.captions ? captionsId : undefined}
-            className={`absolute inset-0 flex items-center justify-center bg-background/15 transition-opacity duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-inset ${
-              !isReady ? "opacity-0" : isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100"
+            className={`no-theme-transition absolute inset-0 flex items-center justify-center transition-opacity duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-inset ${
+              !isReady
+                ? "opacity-0"
+                : isPlaying
+                  ? "opacity-0 group-hover:opacity-100"
+                  : "bg-background/20 opacity-100"
             }`}
           >
             <span className="flex items-center justify-center w-14 h-14 rounded-full bg-background/95 shadow-lg pointer-events-none">
