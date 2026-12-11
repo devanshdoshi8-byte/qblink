@@ -22,10 +22,14 @@ const AdminSupport = () => {
 
   useEffect(() => { fetchAll(); }, [tab]);
   const fetchAll = async () => {
-    let q = supabase.from("contact_submissions").select("*").order("created_at", { ascending: false });
-    if (tab !== "all") q = q.eq("category", tab);
-    const { data } = await q;
-    setRows(data || []);
+    try {
+      let q = supabase.from("contact_submissions").select("*").order("created_at", { ascending: false }).limit(500);
+      if (tab !== "all") q = q.eq("category", tab);
+      const { data } = await q;
+      setRows(data || []);
+    } catch {
+      // Keep prior tickets on transient failure.
+    }
   };
 
   const setCategory = async (id: string, category: string) => {

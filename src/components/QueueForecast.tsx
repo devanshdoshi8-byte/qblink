@@ -49,12 +49,19 @@ interface Props {
   audience: "business" | "customer";
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const QueueForecast = ({ queueId, audience }: Props) => {
   const [rows, setRows] = useState<ForecastRow[] | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
+    if (!UUID_RE.test(queueId)) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     supabase
       .rpc("get_queue_forecast", { p_queue_id: queueId })
@@ -66,6 +73,11 @@ const QueueForecast = ({ queueId, audience }: Props) => {
         } else {
           setRows((data as ForecastRow[]) || []);
         }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRows([]);
         setLoading(false);
       });
     return () => {
@@ -224,7 +236,10 @@ const QueueForecast = ({ queueId, audience }: Props) => {
                   border: "1px solid hsl(var(--border))",
                   borderRadius: 8,
                   fontSize: 12,
+                  color: "hsl(var(--foreground))",
                 }}
+                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
+                itemStyle={{ color: "hsl(var(--foreground))" }}
                 formatter={(v: number, name: string) => [Math.round(v * 10) / 10, name === "historical" ? "Historical" : "Predicted"]}
                 labelFormatter={(l) => `Hour ${l}`}
               />

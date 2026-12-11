@@ -55,40 +55,44 @@ const AdminBusinesses = () => {
   }, []);
 
   const fetchData = async () => {
-    const { data: bizs } = await supabase.from("businesses").select("id, name, category, owner_id, created_at").order("created_at", { ascending: false });
-    if (!bizs) { setRows([]); return; }
-    const { data: queues } = await supabase.from("queues").select("id, business_id, status");
-    const { data: visitors } = await supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at");
+    try {
+      const { data: bizs } = await supabase.from("businesses").select("id, name, category, owner_id, created_at").order("created_at", { ascending: false }).limit(10000);
+      if (!bizs) { setRows([]); return; }
+      const { data: queues } = await supabase.from("queues").select("id, business_id, status").limit(10000);
+      const { data: visitors } = await supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at").limit(10000);
 
-    const real: BizRow[] = bizs.map(b => {
-      const bQueues = queues?.filter(q => q.business_id === b.id) || [];
-      const qIds = bQueues.map(q => q.id);
-      const bVisitors = visitors?.filter(v => qIds.includes(v.queue_id)) || [];
-      const served = bVisitors.filter(v => v.status === "served");
-      return {
-        id: b.id,
-        name: b.name,
-        category: b.category || "Other",
-        ownerId: b.owner_id,
-        status: bQueues.some(q => q.status === "active") ? "active" : bQueues.length ? "inactive" : "no-queue",
-        queues: bQueues.length,
-        served: served.length,
-        avgWait: computeActiveAvgWaitMinutes(served),
-        createdAt: b.created_at,
-        healthScore: null,
-        healthBand: null,
-      };
-    });
-    setRows(real);
+      const real: BizRow[] = bizs.map(b => {
+        const bQueues = queues?.filter(q => q.business_id === b.id) || [];
+        const qIds = bQueues.map(q => q.id);
+        const bVisitors = visitors?.filter(v => qIds.includes(v.queue_id)) || [];
+        const served = bVisitors.filter(v => v.status === "served");
+        return {
+          id: b.id,
+          name: b.name,
+          category: b.category || "Other",
+          ownerId: b.owner_id,
+          status: bQueues.some(q => q.status === "active") ? "active" : bQueues.length ? "inactive" : "no-queue",
+          queues: bQueues.length,
+          served: served.length,
+          avgWait: computeActiveAvgWaitMinutes(served),
+          createdAt: b.created_at,
+          healthScore: null,
+          healthBand: null,
+        };
+      });
+      setRows(real);
 
-    // Fetch health scores in parallel (admin authorized via SECURITY DEFINER)
-    const health = await Promise.all(real.map(async (r) => {
-      const { data } = await supabase.rpc("get_business_health", { p_business_id: r.id, p_days: 7 });
-      const row: any = Array.isArray(data) ? data[0] : data;
-      return { id: r.id, score: row?.score != null ? Number(row.score) : null, band: row?.band ?? null };
-    }));
-    const map = new Map(health.map(h => [h.id, h]));
-    setRows(real.map(r => ({ ...r, healthScore: map.get(r.id)?.score ?? null, healthBand: map.get(r.id)?.band ?? null })));
+      // Fetch health scores in parallel (admin authorized via SECURITY DEFINER)
+      const health = await Promise.all(real.map(async (r) => {
+        const { data } = await supabase.rpc("get_business_health", { p_business_id: r.id, p_days: 7 });
+        const row: any = Array.isArray(data) ? data[0] : data;
+        return { id: r.id, score: row?.score != null ? Number(row.score) : null, band: row?.band ?? null };
+      }));
+      const map = new Map(health.map(h => [h.id, h]));
+      setRows(real.map(r => ({ ...r, healthScore: map.get(r.id)?.score ?? null, healthBand: map.get(r.id)?.band ?? null })));
+    } catch {
+      // Preserve prior rows on transient network error.
+    }
   };
 
   const filtered = rows.filter(r => {
@@ -102,7 +106,7 @@ const AdminBusinesses = () => {
     const head = ["Business", "Category", "Status", "Queues", "Served", "Avg Wait (min)", "Created"];
     const headFull = [...head, "Health Score", "Health Band"];
     const csv = [headFull, ...filtered.map(r => [r.name, r.category, r.status, r.queues, r.served, r.avgWait, new Date(r.createdAt).toISOString().slice(0, 10), r.healthScore ?? "", r.healthBand ?? ""])]
-      .map(row => row.map(c => `"${c}"`).join(",")).join("\n");
+      .map(row => row.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `qblink-businesses-${new Date().toISOString().slice(0, 10)}.csv`;

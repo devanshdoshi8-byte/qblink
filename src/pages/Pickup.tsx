@@ -38,14 +38,20 @@ const PickupBoard = ({ businessId, businessName }: { businessId: string; busines
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    const { data } = await supabase
-      .from("pickup_orders")
-      .select("*")
-      .eq("business_id", businessId)
-      .neq("status", "picked_up")
-      .order("created_at", { ascending: true });
-    setOrders((data ?? []) as unknown as Order[]);
-    setLoading(false);
+    try {
+      const { data } = await supabase
+        .from("pickup_orders")
+        .select("*")
+        .eq("business_id", businessId)
+        .neq("status", "picked_up")
+        .order("created_at", { ascending: true })
+        .limit(500);
+      setOrders((data ?? []) as unknown as Order[]);
+    } catch {
+      // Keep prior orders on transient network failure.
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {

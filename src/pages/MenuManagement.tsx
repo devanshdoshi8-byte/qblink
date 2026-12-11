@@ -50,14 +50,19 @@ const MenuBoard = ({ businessId, businessName }: { businessId: string; businessN
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase
-      .from("menu_items")
-      .select("*")
-      .eq("business_id", businessId)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
-    setItems((data ?? []) as MenuItem[]);
-    setLoading(false);
+    try {
+      const { data } = await supabase
+        .from("menu_items")
+        .select("*")
+        .eq("business_id", businessId)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+      setItems((data ?? []) as MenuItem[]);
+    } catch {
+      // Keep prior state on transient failure.
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, [businessId]);

@@ -353,45 +353,48 @@ const JoinQueue = () => {
     }
     let cancelled = false;
     (async () => {
-      const { data: activeRows } = await (supabase as any)
-        .from("queue_visitors")
-        .select("id, queue_id, token_number, status, joined_at")
-        .eq("customer_user_id", user.id)
-        .in("status", ["waiting", "called"])
-        .order("joined_at", { ascending: false });
+      try {
+        const { data: activeRows } = await (supabase as any)
+          .from("queue_visitors")
+          .select("id, queue_id, token_number, status, joined_at")
+          .eq("customer_user_id", user.id)
+          .in("status", ["waiting", "called"])
+          .order("joined_at", { ascending: false });
 
-      if (cancelled || !activeRows || activeRows.length === 0) {
-        setRestoring(false);
-        return;
-      }
-
-      let match = activeRows.find(
-        (r) => r.queue_id === activeQueueId || r.queue_id === queueId
-      );
-
-      // Also match child table-size queues whose parent_queue_id === queueId
-      if (!match) {
-        const candidateIds = activeRows.map((r) => r.queue_id);
-        const { data: qs } = await supabase
-          .from("queues")
-          .select("id, parent_queue_id")
-          .in("id", candidateIds);
-        const child = (qs || []).find((q: any) => q.parent_queue_id === queueId);
-        if (child) {
-          match = activeRows.find((r) => r.queue_id === child.id);
+        if (cancelled || !activeRows || activeRows.length === 0) {
+          return;
         }
-      }
 
-      if (cancelled) return;
-      if (!match) { setRestoring(false); return; }
-      setActiveQueueId(match.queue_id);
-      setMyToken(match.token_number);
-      setMyVisitorId(match.id);
-      setMyStatus(match.status);
-      setJoinedAt(new Date(match.joined_at).getTime());
-      setJoined(true);
-      setRestoring(false);
-      fetchLiveQueueState(match.token_number, match.id);
+        let match = activeRows.find(
+          (r) => r.queue_id === activeQueueId || r.queue_id === queueId
+        );
+
+        // Also match child table-size queues whose parent_queue_id === queueId
+        if (!match) {
+          const candidateIds = activeRows.map((r) => r.queue_id);
+          const { data: qs } = await supabase
+            .from("queues")
+            .select("id, parent_queue_id")
+            .in("id", candidateIds);
+          const child = (qs || []).find((q: any) => q.parent_queue_id === queueId);
+          if (child) {
+            match = activeRows.find((r) => r.queue_id === child.id);
+          }
+        }
+
+        if (cancelled || !match) return;
+        setActiveQueueId(match.queue_id);
+        setMyToken(match.token_number);
+        setMyVisitorId(match.id);
+        setMyStatus(match.status);
+        setJoinedAt(new Date(match.joined_at).getTime());
+        setJoined(true);
+        fetchLiveQueueState(match.token_number, match.id);
+      } catch {
+        // Never stall on restoring spinner if network fails.
+      } finally {
+        if (!cancelled) setRestoring(false);
+      }
     })();
     return () => {
       cancelled = true;

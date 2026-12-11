@@ -52,13 +52,14 @@ const AdminQueues = () => {
   }, []);
 
   const fetchQueues = async () => {
-    const [{ data: qs }, { data: bizs }, { data: visitors }, { data: recent }, { data: servedRows }] = await Promise.all([
-      supabase.from("queues").select("id, name, status, current_token, business_id, estimated_service_time, updated_at"),
-      supabase.from("businesses").select("id, name"),
-      supabase.from("queue_visitors").select("queue_id, status").eq("status", "waiting"),
-      supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at, token_number").order("joined_at", { ascending: false }).limit(40),
-      supabase.from("queue_visitors").select("queue_id, joined_at, served_at").eq("status", "served").not("served_at", "is", null),
-    ]);
+    try {
+      const [{ data: qs }, { data: bizs }, { data: visitors }, { data: recent }, { data: servedRows }] = await Promise.all([
+        supabase.from("queues").select("id, name, status, current_token, business_id, estimated_service_time, updated_at").limit(10000),
+        supabase.from("businesses").select("id, name").limit(10000),
+        supabase.from("queue_visitors").select("queue_id, status").eq("status", "waiting").limit(10000),
+        supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at, token_number").order("joined_at", { ascending: false }).limit(40),
+        supabase.from("queue_visitors").select("queue_id, joined_at, served_at").eq("status", "served").not("served_at", "is", null).limit(10000),
+      ]);
 
     const bizMap = new Map((bizs || []).map(b => [b.id, b.name]));
     const qNameMap = new Map((qs || []).map(q => [q.id, q.name]));
@@ -108,6 +109,9 @@ const AdminQueues = () => {
     });
     ev.sort((a, b) => b.ts - a.ts);
     setEvents(ev.slice(0, 20));
+    } catch {
+      // Keep prior queues and events on transient error.
+    }
   };
 
   const action = async (id: string, label: string, status?: string) => {
