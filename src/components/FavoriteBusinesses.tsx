@@ -110,16 +110,27 @@ const FavoriteBusinesses = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  // Live sync: refresh whenever queue or visitor data changes.
+  // Live sync: refresh whenever queue or visitor data changes (debounced).
   useEffect(() => {
     if (!user) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const schedule = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        load();
+      }, 1500);
+    };
     const ch = supabase
-      .channel("favorites-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "queues" }, () => load())
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, () => load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "customer_favorites", filter: `user_id=eq.${user.id}` }, () => load())
+      .channel(`favorites-live-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "queues" }, schedule)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, schedule)
+      .on("postgres_changes", { event: "*", schema: "public", table: "customer_favorites", filter: `user_id=eq.${user.id}` }, schedule)
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      if (timer) clearTimeout(timer);
+      supabase.removeChannel(ch);
+    };
   }, [user, load]);
 
   const remove = async (fav: FavBiz) => {

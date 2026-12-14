@@ -28,7 +28,7 @@ const AdminAnalytics = () => {
     const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
     const since = startOfDay(subDays(new Date(), days)).toISOString();
     const [v, b, q, c] = await Promise.all([
-      supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, visitor_name, phone").gte("joined_at", since).limit(2000),
+      supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at, visitor_name, phone").gte("joined_at", since).limit(2000),
       supabase.from("businesses").select("id, name, category, created_at").limit(1000),
       supabase.from("queues").select("id, business_id, status, updated_at").limit(1000),
       supabase.from("customer_profiles").select("user_id, created_at").limit(2000),

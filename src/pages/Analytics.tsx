@@ -74,7 +74,7 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
     }
 
     const all = visitors || [];
-    setRawVisitors(all.map((v: any) => ({ queue_id: v.queue_id, joined_at: v.joined_at, status: v.status, served_at: v.served_at })));
+    setRawVisitors(all.map((v: any) => ({ queue_id: v.queue_id, joined_at: v.joined_at, status: v.status, called_at: v.called_at, served_at: v.served_at })));
     const served = all.filter(v => v.status === "served");
     const skipped = all.filter(v => v.status === "skipped");
 

@@ -113,12 +113,24 @@ const RestaurantAnalytics = ({ businessId }: { businessId: string }) => {
 
   // Same realtime spine the rest of the app uses: PII-free live signals.
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const schedule = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        load();
+      }, 1200);
+    };
     const ch = supabase
       .channel(`restaurant-analytics-${businessId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, () => load())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, schedule)
       .subscribe();
     const poll = setInterval(load, 60000);
-    return () => { supabase.removeChannel(ch); clearInterval(poll); };
+    return () => {
+      if (timer) clearTimeout(timer);
+      supabase.removeChannel(ch);
+      clearInterval(poll);
+    };
   }, [businessId, load]);
 
   const sizeByQueue = useMemo(() => {

@@ -57,10 +57,21 @@ const AdminBusinesses = () => {
   }, []);
 
   const fetchData = async () => {
-    const { data: bizs } = await supabase.from("businesses").select("id, name, category, owner_id, created_at").order("created_at", { ascending: false });
+    const [
+      { data: bizs, error: e1 },
+      { data: queues, error: e2 },
+      { data: visitors, error: e3 },
+    ] = await Promise.all([
+      supabase.from("businesses").select("id, name, category, owner_id, created_at").order("created_at", { ascending: false }).limit(1000),
+      supabase.from("queues").select("id, business_id, status").limit(1000),
+      supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at").limit(2000),
+    ]);
+    const err = e1 || e2 || e3;
+    if (err) {
+      toast.error("Failed to load businesses: " + err.message);
+      return;
+    }
     if (!bizs) { setRows([]); return; }
-    const { data: queues } = await supabase.from("queues").select("id, business_id, status");
-    const { data: visitors } = await supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at");
 
     const real: BizRow[] = bizs.map(b => {
       const bQueues = queues?.filter(q => q.business_id === b.id) || [];

@@ -106,14 +106,26 @@ const InsightsContent = ({
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const schedule = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        fetchAll();
+      }, 1200);
+    };
     const channel = supabase
       .channel(`insights-${businessId}`)
       .on("postgres_changes",
         { event: "INSERT", schema: "public", table: "queue_live_signals" },
-        () => fetchAll())
+        schedule)
       .subscribe();
     const poll = setInterval(fetchAll, 30000);
-    return () => { supabase.removeChannel(channel); clearInterval(poll); };
+    return () => {
+      if (timer) clearTimeout(timer);
+      supabase.removeChannel(channel);
+      clearInterval(poll);
+    };
   }, [businessId, fetchAll]);
 
   const stats = useMemo(() => {

@@ -206,11 +206,16 @@ export const useQueueSync = ({
     if (!enabled || (!allQueues && !businessId && !queueId)) return;
     setRealtimeStatus("connecting");
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const refetchFromRealtime = (payload: any) => {
       const touchedQueueId = payload?.new?.queue_id || payload?.old?.queue_id || payload?.new?.id || payload?.old?.id;
       if (allQueues || !touchedQueueId || queueIdsRef.current.includes(touchedQueueId)) {
         setLastRealtimeEventAt(new Date().toISOString());
-        refresh();
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          debounceTimer = null;
+          refresh();
+        }, 250);
       }
     };
 
@@ -219,6 +224,10 @@ export const useQueueSync = ({
       channel = channel
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals", filter: `queue_id=eq.${queueId}` }, refetchFromRealtime)
         .on("postgres_changes", { event: "*", schema: "public", table: "queues", filter: `id=eq.${queueId}` }, refetchFromRealtime);
+    } else if (businessId) {
+      channel = channel
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, refetchFromRealtime)
+        .on("postgres_changes", { event: "*", schema: "public", table: "queues", filter: `business_id=eq.${businessId}` }, refetchFromRealtime);
     } else {
       channel = channel
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, refetchFromRealtime)
@@ -241,6 +250,7 @@ export const useQueueSync = ({
     const poll = setInterval(refresh, 15000);
     return () => {
       if (retryTimer) clearTimeout(retryTimer);
+      if (debounceTimer) clearTimeout(debounceTimer);
       clearInterval(poll);
       supabase.removeChannel(channel);
     };

@@ -66,8 +66,8 @@ const AdminOverview = () => {
       supabase.from("businesses").select("*", { count: "exact", head: true }),
       supabase.from("customer_profiles").select("*", { count: "exact", head: true }),
       supabase.from("queues").select("id, name, status, business_id, updated_at").limit(1000),
-      supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at").gte("joined_at", today0).limit(1000),
-      supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at").gte("joined_at", last90).limit(2000),
+      supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at").gte("joined_at", today0).limit(1000),
+      supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at").gte("joined_at", last90).limit(2000),
       supabase.from("businesses").select("id, name, category, created_at").limit(1000),
       supabase.from("customer_profiles").select("created_at").limit(2000),
     ]);

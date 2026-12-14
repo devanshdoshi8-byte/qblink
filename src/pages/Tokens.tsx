@@ -33,11 +33,22 @@ const TokensContent = ({ businessId }: { businessId: string }) => {
 
   useEffect(() => {
     fetchTokens();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const schedule = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        fetchTokens();
+      }, 1200);
+    };
     const channel = supabase
       .channel(`tokens-${businessId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, fetchTokens)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, schedule)
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      if (timer) clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
   }, [businessId]);
 
   const fetchTokens = async () => {

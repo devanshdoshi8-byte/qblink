@@ -6,6 +6,7 @@ interface VisitorRow {
   queue_id?: string;
   joined_at: string;
   status: string;
+  called_at?: string | null;
   served_at?: string | null;
 }
 
