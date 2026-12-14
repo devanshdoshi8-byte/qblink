@@ -107,7 +107,7 @@ const JoinQueue = () => {
         });
       }
       sessionStorage.removeItem("qblink:switchedQueue");
-    } catch { /* ignore */ }
+    } catch {}
   }, [queueId]);
 
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -220,7 +220,7 @@ const JoinQueue = () => {
           p_action: "arrival_grace_requested",
           p_meta: { expires_at: new Date(expiry).toISOString(), duration_minutes: 2 },
         });
-      } catch { /* ignore */ }
+      } catch {}
     }
   };
 
@@ -257,7 +257,7 @@ const JoinQueue = () => {
       if (n) setVisitorName(n);
       if (p) setPhone(p);
       if (n || p) setPrefilled(true);
-    } catch { /* ignore */ }
+    } catch {}
   }, []);
 
   // Override with URL query params (highest priority — from QR / shared links)
@@ -353,48 +353,45 @@ const JoinQueue = () => {
     }
     let cancelled = false;
     (async () => {
-      try {
-        const { data: activeRows } = await (supabase as any)
-          .from("queue_visitors")
-          .select("id, queue_id, token_number, status, joined_at")
-          .eq("customer_user_id", user.id)
-          .in("status", ["waiting", "called"])
-          .order("joined_at", { ascending: false });
+      const { data: activeRows } = await (supabase as any)
+        .from("queue_visitors")
+        .select("id, queue_id, token_number, status, joined_at")
+        .eq("customer_user_id", user.id)
+        .in("status", ["waiting", "called"])
+        .order("joined_at", { ascending: false });
 
-        if (cancelled || !activeRows || activeRows.length === 0) {
-          return;
-        }
-
-        let match = activeRows.find(
-          (r) => r.queue_id === activeQueueId || r.queue_id === queueId
-        );
-
-        // Also match child table-size queues whose parent_queue_id === queueId
-        if (!match) {
-          const candidateIds = activeRows.map((r) => r.queue_id);
-          const { data: qs } = await supabase
-            .from("queues")
-            .select("id, parent_queue_id")
-            .in("id", candidateIds);
-          const child = (qs || []).find((q: any) => q.parent_queue_id === queueId);
-          if (child) {
-            match = activeRows.find((r) => r.queue_id === child.id);
-          }
-        }
-
-        if (cancelled || !match) return;
-        setActiveQueueId(match.queue_id);
-        setMyToken(match.token_number);
-        setMyVisitorId(match.id);
-        setMyStatus(match.status);
-        setJoinedAt(new Date(match.joined_at).getTime());
-        setJoined(true);
-        fetchLiveQueueState(match.token_number, match.id);
-      } catch {
-        // Never stall on restoring spinner if network fails.
-      } finally {
-        if (!cancelled) setRestoring(false);
+      if (cancelled || !activeRows || activeRows.length === 0) {
+        setRestoring(false);
+        return;
       }
+
+      let match = activeRows.find(
+        (r) => r.queue_id === activeQueueId || r.queue_id === queueId
+      );
+
+      // Also match child table-size queues whose parent_queue_id === queueId
+      if (!match) {
+        const candidateIds = activeRows.map((r) => r.queue_id);
+        const { data: qs } = await supabase
+          .from("queues")
+          .select("id, parent_queue_id")
+          .in("id", candidateIds);
+        const child = (qs || []).find((q: any) => q.parent_queue_id === queueId);
+        if (child) {
+          match = activeRows.find((r) => r.queue_id === child.id);
+        }
+      }
+
+      if (cancelled) return;
+      if (!match) { setRestoring(false); return; }
+      setActiveQueueId(match.queue_id);
+      setMyToken(match.token_number);
+      setMyVisitorId(match.id);
+      setMyStatus(match.status);
+      setJoinedAt(new Date(match.joined_at).getTime());
+      setJoined(true);
+      setRestoring(false);
+      fetchLiveQueueState(match.token_number, match.id);
     })();
     return () => {
       cancelled = true;
@@ -472,7 +469,7 @@ const JoinQueue = () => {
           body: `${queue?.name ?? "Queue"} is calling token #${myToken}. Please proceed to the counter.`,
           icon: logo,
         });
-      } catch { /* ignore */ }
+      } catch {}
     }
     setTimeout(() => setCelebrate(false), 6000);
   };
@@ -687,7 +684,7 @@ const JoinQueue = () => {
           delete map[bizId];
           localStorage.setItem("qblink:selectedQueueByBiz", JSON.stringify(map));
         }
-      } catch { /* ignore */ }
+      } catch {}
     };
     const isRestaurant = (queue as any).queue_type === "restaurant";
     if (isRestaurant) {
@@ -720,7 +717,7 @@ const JoinQueue = () => {
         localStorage.setItem("qb_visitor_name", visitorName.trim());
         localStorage.setItem("qb_visitor_phone", phone.trim());
       }
-    } catch { /* ignore */ }
+    } catch {}
     setJoining(true);
 
     const tokenNum = queue.next_token || 1;
@@ -1205,7 +1202,7 @@ const JoinQueue = () => {
                   rating={intel.highlights?.rating}
                   totalReviews={intel.highlights?.total_reviews}
                   pulse={intel.pulse}
-                  loading={!isDemo && !intel.ready}
+                  loading={!intel.ready}
                 />
               )}
 
@@ -1495,9 +1492,9 @@ const JoinQueue = () => {
                           tokens={intel.tokens}
                           myToken={myToken}
                           nowServing={nowServingToken}
-                          loading={!isDemo && !intel.ready}
+                          loading={!intel.ready}
                         />
-                        <LiveActivityFeed events={intel.activity} loading={!isDemo && !intel.ready} />
+                        <LiveActivityFeed events={intel.activity} loading={!intel.ready} />
                       </div>
                     </div>
 

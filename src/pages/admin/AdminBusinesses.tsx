@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import { computeActiveAvgWaitMinutes } from "@/lib/queueInactivity";
 import { toast } from "sonner";
@@ -43,6 +44,7 @@ const AdminBusinesses = () => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<string>("All");
   const [selected, setSelected] = useState<BizRow | null>(null);
+  const [confirmDeleteBiz, setConfirmDeleteBiz] = useState<BizRow | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -55,44 +57,40 @@ const AdminBusinesses = () => {
   }, []);
 
   const fetchData = async () => {
-    try {
-      const { data: bizs } = await supabase.from("businesses").select("id, name, category, owner_id, created_at").order("created_at", { ascending: false }).limit(10000);
-      if (!bizs) { setRows([]); return; }
-      const { data: queues } = await supabase.from("queues").select("id, business_id, status").limit(10000);
-      const { data: visitors } = await supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at").limit(10000);
+    const { data: bizs } = await supabase.from("businesses").select("id, name, category, owner_id, created_at").order("created_at", { ascending: false });
+    if (!bizs) { setRows([]); return; }
+    const { data: queues } = await supabase.from("queues").select("id, business_id, status");
+    const { data: visitors } = await supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at");
 
-      const real: BizRow[] = bizs.map(b => {
-        const bQueues = queues?.filter(q => q.business_id === b.id) || [];
-        const qIds = bQueues.map(q => q.id);
-        const bVisitors = visitors?.filter(v => qIds.includes(v.queue_id)) || [];
-        const served = bVisitors.filter(v => v.status === "served");
-        return {
-          id: b.id,
-          name: b.name,
-          category: b.category || "Other",
-          ownerId: b.owner_id,
-          status: bQueues.some(q => q.status === "active") ? "active" : bQueues.length ? "inactive" : "no-queue",
-          queues: bQueues.length,
-          served: served.length,
-          avgWait: computeActiveAvgWaitMinutes(served),
-          createdAt: b.created_at,
-          healthScore: null,
-          healthBand: null,
-        };
-      });
-      setRows(real);
+    const real: BizRow[] = bizs.map(b => {
+      const bQueues = queues?.filter(q => q.business_id === b.id) || [];
+      const qIds = bQueues.map(q => q.id);
+      const bVisitors = visitors?.filter(v => qIds.includes(v.queue_id)) || [];
+      const served = bVisitors.filter(v => v.status === "served");
+      return {
+        id: b.id,
+        name: b.name,
+        category: b.category || "Other",
+        ownerId: b.owner_id,
+        status: bQueues.some(q => q.status === "active") ? "active" : bQueues.length ? "inactive" : "no-queue",
+        queues: bQueues.length,
+        served: served.length,
+        avgWait: computeActiveAvgWaitMinutes(served),
+        createdAt: b.created_at,
+        healthScore: null,
+        healthBand: null,
+      };
+    });
+    setRows(real);
 
-      // Fetch health scores in parallel (admin authorized via SECURITY DEFINER)
-      const health = await Promise.all(real.map(async (r) => {
-        const { data } = await supabase.rpc("get_business_health", { p_business_id: r.id, p_days: 7 });
-        const row: any = Array.isArray(data) ? data[0] : data;
-        return { id: r.id, score: row?.score != null ? Number(row.score) : null, band: row?.band ?? null };
-      }));
-      const map = new Map(health.map(h => [h.id, h]));
-      setRows(real.map(r => ({ ...r, healthScore: map.get(r.id)?.score ?? null, healthBand: map.get(r.id)?.band ?? null })));
-    } catch {
-      // Preserve prior rows on transient network error.
-    }
+    // Fetch health scores in parallel (admin authorized via SECURITY DEFINER)
+    const health = await Promise.all(real.map(async (r) => {
+      const { data } = await supabase.rpc("get_business_health", { p_business_id: r.id, p_days: 7 });
+      const row: any = Array.isArray(data) ? data[0] : data;
+      return { id: r.id, score: row?.score != null ? Number(row.score) : null, band: row?.band ?? null };
+    }));
+    const map = new Map(health.map(h => [h.id, h]));
+    setRows(real.map(r => ({ ...r, healthScore: map.get(r.id)?.score ?? null, healthBand: map.get(r.id)?.band ?? null })));
   };
 
   const filtered = rows.filter(r => {
@@ -106,7 +104,7 @@ const AdminBusinesses = () => {
     const head = ["Business", "Category", "Status", "Queues", "Served", "Avg Wait (min)", "Created"];
     const headFull = [...head, "Health Score", "Health Band"];
     const csv = [headFull, ...filtered.map(r => [r.name, r.category, r.status, r.queues, r.served, r.avgWait, new Date(r.createdAt).toISOString().slice(0, 10), r.healthScore ?? "", r.healthBand ?? ""])]
-      .map(row => row.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      .map(row => row.map(c => `"${c}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `qblink-businesses-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -128,10 +126,16 @@ const AdminBusinesses = () => {
       await Promise.all((qs || []).map(q => supabase.rpc("reset_queue_for_new_day", { p_queue_id: q.id })));
       toast.success(`${biz.name}: queues reset`);
     } else if (kind === "delete") {
-      if (!confirm(`Permanently delete ${biz.name}? This removes its queues and history.`)) return;
-      const { error } = await supabase.from("businesses").delete().eq("id", biz.id);
-      if (error) toast.error(error.message); else toast.success(`${biz.name} deleted`);
+      setConfirmDeleteBiz(biz);
     }
+  };
+
+  const confirmDeleteBusiness = async () => {
+    if (!confirmDeleteBiz) return;
+    const biz = confirmDeleteBiz;
+    setConfirmDeleteBiz(null);
+    const { error } = await supabase.from("businesses").delete().eq("id", biz.id);
+    if (error) toast.error(error.message); else toast.success(`${biz.name} deleted`);
   };
 
   return (
@@ -242,6 +246,12 @@ const AdminBusinesses = () => {
       </div>
 
       {selected && <Detail biz={selected} onClose={() => setSelected(null)} />}
+      <AdminConfirmDialog
+        open={Boolean(confirmDeleteBiz)}
+        onOpenChange={(open) => { if (!open) setConfirmDeleteBiz(null); }}
+        description={`Permanently delete ${confirmDeleteBiz?.name}? This removes its queues and history.`}
+        onConfirm={confirmDeleteBusiness}
+      />
     </AdminLayout>
   );
 };

@@ -23,7 +23,7 @@ export const Signature = () => {
 
   const handleCopyEmail = () => {
     try {
-      navigator.clipboard?.writeText("qblinkteam@gmail.com");
+      navigator.clipboard?.writeText("teamqblink@gmail.com");
     } catch {
       // ignore clipboard errors in restricted contexts
     }
@@ -130,6 +130,7 @@ export const Signature = () => {
         <div>
           <div className="font-mono-caps text-cream/30 mb-3 text-xs">Company</div>
           <div className="space-y-2">
+            <Link to="/about" className="block text-cream/60 hover:text-glow transition-colors">About us</Link>
             <a href="#faq" className="block text-cream/60 hover:text-glow transition-colors">FAQ</a>
             <Link to="/affiliate" className="block text-cream/60 hover:text-glow transition-colors">Affiliate</Link>
             <button
@@ -137,7 +138,7 @@ export const Signature = () => {
               onClick={handleCopyEmail}
               className="inline-flex items-center gap-1.5 text-cream/70 hover:text-glow transition-colors text-left"
             >
-              <span>qblinkteam@gmail.com</span>
+              <span>teamqblink@gmail.com</span>
               {copied ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-glow/20 px-2 py-0.5 text-[10px] font-mono-caps text-glow">
                   <Check className="w-2.5 h-2.5" /> Copied!

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -9,14 +10,26 @@ const empty = { audience: "all", category: "", question: "", answer: "", priorit
 const AdminAIKnowledge = () => {
   const [rows, setRows] = useState<any[]>([]);
   const [form, setForm] = useState<any>(empty);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   useEffect(() => { fetchAll(); }, []);
-  const fetchAll = async () => { const { data } = await supabase.from("ai_knowledge").select("*").order("priority", { ascending: false }); setRows(data || []); };
+  const fetchAll = async () => {
+    const { data, error } = await supabase.from("ai_knowledge").select("*").order("priority", { ascending: false }).limit(500);
+    if (error) return toast.error(error.message);
+    setRows(data || []);
+  };
   const create = async () => {
     if (!form.question || !form.answer) return toast.error("Question and answer required");
     const { error } = await supabase.from("ai_knowledge").insert(form);
     if (error) toast.error(error.message); else { toast.success("Added"); setForm(empty); fetchAll(); }
   };
-  const remove = async (id: string) => { if (!confirm("Delete entry?")) return; await supabase.from("ai_knowledge").delete().eq("id", id); fetchAll(); };
+  const remove = (id: string) => setDeleteId(id);
+  const confirmRemove = async () => {
+    if (!deleteId) return;
+    const id = deleteId;
+    setDeleteId(null);
+    const { error } = await supabase.from("ai_knowledge").delete().eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Deleted"); fetchAll(); }
+  };
   return (
     <AdminLayout>
       <div className="mb-6 flex items-center gap-3"><Sparkles className="w-6 h-6 text-primary" />
@@ -60,6 +73,12 @@ const AdminAIKnowledge = () => {
           )}
         </div>
       </div>
+      <AdminConfirmDialog
+        open={Boolean(deleteId)}
+        onOpenChange={(open) => { if (!open) setDeleteId(null); }}
+        description="Delete this AI knowledge entry permanently?"
+        onConfirm={confirmRemove}
+      />
       <style>{`.input{width:100%;padding:0.5rem 0.75rem;border-radius:0.75rem;background:hsl(var(--background));border:1px solid hsl(var(--border));font-size:0.875rem}`}</style>
     </AdminLayout>
   );

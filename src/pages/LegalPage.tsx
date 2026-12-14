@@ -71,7 +71,7 @@ const LegalPage = ({ type }: LegalPageProps) => {
             <section className="space-y-2">
               <h2 className="text-base font-semibold text-foreground">3. Contact</h2>
               <p>
-                For privacy questions or data deletion requests, reach the team at qblinkteam@gmail.com.
+                For privacy questions or data deletion requests, reach the team at teamqblink@gmail.com.
               </p>
             </section>
           </div>
@@ -96,7 +96,7 @@ const LegalPage = ({ type }: LegalPageProps) => {
             <section className="space-y-2">
               <h2 className="text-base font-semibold text-foreground">3. Contact</h2>
               <p>
-                Questions about these terms can be sent to qblinkteam@gmail.com.
+                Questions about these terms can be sent to teamqblink@gmail.com.
               </p>
             </section>
           </div>

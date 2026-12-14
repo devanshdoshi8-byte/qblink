@@ -31,10 +31,12 @@ const AdminLeads = () => {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("contact_submissions")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) toast({ title: "Failed to load leads", description: error.message, variant: "destructive" });
       setLeads((data as Lead[]) || []);
       setLoading(false);
     })();

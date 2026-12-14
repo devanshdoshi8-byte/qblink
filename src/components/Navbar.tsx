@@ -7,11 +7,12 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { ACTIVE_TOKEN_EVENT, getLatestActiveToken, type StoredActiveToken } from "@/lib/activeTokenStorage";
 
 const navLinks = [
-  { label: "How It Works", href: "/#how-it-works" },
-  { label: "Industries", href: "/#industries" },
-  { label: "Features", href: "/#features" },
+  { label: "How It Works", href: "/#product" },
+  { label: "Industries", href: "/industries" },
+  { label: "Demos", href: "/#demo" },
+  { label: "Pricing", href: "/#pricing" },
   { label: "Affiliate", href: "/affiliate" },
-  { label: "About", href: "/#about" },
+  { label: "About", href: "/about" },
   { label: "Contact", href: "/#contact" },
 ];
 

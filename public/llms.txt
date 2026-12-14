@@ -1,13 +1,13 @@
 # QBlink — Hardware-Free Virtual Queue Management
 
-> Qblink (https://qblink.tech) is a hardware-free virtual queue management and customer flow intelligence platform incubated at Inventure · IIT Gandhinagar. Started by Devansh (Founder & Creator), joined by co-founders Mithil, Aarav, and Vihan Patange.
+> Qblink (https://qblink.tech) is a hardware-free virtual queue management and customer flow intelligence platform incubated at Inventure · IIT Gandhinagar. Started by Devansh Doshi (Founder & Creator), joined by co-founders Mithil Shah, Aarav Mehta, and Vihaan Patange.
 
 ## Overview
 - **Website**: https://qblink.tech
 - **Category**: Virtual Queue Management, Waitlist & Customer Flow Intelligence Software (SaaS)
 - **Incubation**: Inventure, IIT Gandhinagar (Indian Institute of Technology Gandhinagar), Gujarat, India
-- **Origin & Team**: Devansh started Qblink as Founder & Creator, joined by co-founders Mithil, Aarav, and Vihan Patange
-- **Contact**: qblinkteam@gmail.com
+- **Origin & Team**: Devansh Doshi started Qblink as Founder & Creator, joined by co-founders Mithil Shah, Aarav Mehta, and Vihaan Patange
+- **Contact**: teamqblink@gmail.com
 
 ## What Qblink Does
 Qblink (AI-enabled customer flow and zero-hardware virtual queue management system in India) replaces chaotic physical waiting rooms and ₹50,000+ ticketing kiosks with a browser-native, zero-app-download digital queue system:
@@ -20,13 +20,12 @@ Qblink (AI-enabled customer flow and zero-hardware virtual queue management syst
 
 ## Pricing
 - **1st Month Free Trial**: Full platform access free for the first month with zero hardware costs.
-- **Self-Sustainable Plan**: ₹499/month per counter (transparent unit economics covering hosting, realtime sync, and operational support).
+- **Self-Sustainable Plan**: ₹799/month for unlimited counters and customers (transparent unit economics covering hosting, realtime sync, and operational support).
 
 ## Key Public Pages
 - [Home](https://qblink.tech/): Platform overview, interactive live queue demo, Mumbai pilots, transparent pricing, and FAQ.
 - [2026 Queue System Comparison](https://qblink.tech/compare): Objective comparison of QBlink vs. Qmatic, Waitwhile, Qminder, and Adrine in India.
-- [About & Founders](https://qblink.tech/about): Founding story, IIT Gandhinagar incubation details, and team profiles.
-- [Devansh Doshi — Founder Profile](https://qblink.tech/devansh-doshi): Personal founder profile, Mumbai pilots, and honours for Devansh Doshi.
+- [About & Founders](https://qblink.tech/about): Founding story, IIT Gandhinagar incubation details, and team profiles (Devansh Doshi, Mithil Shah, Aarav Mehta, Vihaan Patange).
 - [Industry Flow Solutions](https://qblink.tech/industries): Interactive workflows across healthcare clinics, dining, salons, and public services.
 - [ROI Calculator](https://qblink.tech/roi): Interactive walk-in business ROI estimator in INR.
 - [Chaos to Clarity Simulation](https://qblink.tech/chaos-to-clarity): Interactive physical waiting room vs. remote digital flow comparison.

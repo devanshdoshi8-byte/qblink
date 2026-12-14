@@ -1,6 +1,6 @@
 import { Helmet } from "react-helmet-async";
 
-const BASE = "https://qblink-real.lovable.app";
+const BASE = "https://qblink.tech";
 
 interface SEOProps {
   title: string;

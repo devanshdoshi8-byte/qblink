@@ -549,7 +549,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
     if (disabled || used || e.button !== 0 || s.id !== null || s.phase === 'drop') return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch { /* ignore */ }
+    } catch {}
     const p = local(e);
     s.id = e.pointerId;
     s.start = p;
@@ -600,7 +600,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
     s.id = null;
     try {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch { /* ignore */ }
+    } catch {}
     setGrabbing(false);
     if (s.phase === 'free') {
       const still = performance.now() - s.pt > 80;

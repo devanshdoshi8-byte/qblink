@@ -65,7 +65,7 @@ export class WebPushProvider {
       if (typeof navigator !== "undefined" && "vibrate" in navigator && vibrate) {
         try {
           navigator.vibrate(vibrate);
-        } catch { /* ignore */ }
+        } catch {}
       }
 
       // Try Service Worker registration showNotification first if available

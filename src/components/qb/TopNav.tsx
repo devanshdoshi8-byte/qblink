@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ChevronDown, Menu, Play, Activity, Tv, Layers, DollarSign, X, ArrowRight } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useOptionalTheme } from "@/hooks/useTheme";
@@ -46,6 +46,7 @@ const links = [
   { label: "Pricing", href: "#pricing" },
   { label: "FAQ", href: "#faq" },
   { label: "Demo Videos", href: "#demo" },
+  { label: "About", href: "/about" },
 ];
 
 /**
@@ -53,8 +54,6 @@ const links = [
  * Transparent over the hero stage, glass once scrolled.
  */
 export const TopNav = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
   const themeCtx = useOptionalTheme();
   const isDarkTheme = themeCtx ? themeCtx.theme === "dark" : true;
   const [scrolled, setScrolled] = useState(false);
@@ -172,14 +171,8 @@ export const TopNav = () => {
               <PillNav
                 items={links}
                 activeHref={activeHref}
-                onItemClick={(item, _idx, e) => {
-                  if (item.href) {
-                    setActiveHref(item.href);
-                    if (location.pathname !== "/" && item.href.startsWith("#")) {
-                      e.preventDefault();
-                      navigate(`/${item.href}`);
-                    }
-                  }
+                onItemClick={(item) => {
+                  if (item.href) setActiveHref(item.href);
                 }}
                 theme={pillTheme}
                 size="sm"
@@ -281,7 +274,7 @@ export const TopNav = () => {
                 {links.map((l) => (
                   <a
                     key={l.href}
-                    href={location.pathname === "/" ? l.href : `/${l.href}`}
+                    href={l.href}
                     onClick={() => setOpen(false)}
                     className="flex items-center min-h-[44px] py-2 text-sm text-foreground hover:text-primary transition-colors"
                   >

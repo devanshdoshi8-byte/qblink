@@ -10,7 +10,7 @@ const qa = [
   { q: "How does the wait estimate work?", a: "It's calculated from your average service time and their position, and it updates live as the queue moves." },
   { q: "Are walk-ins and digital joiners handled together?", a: "Yes. Staff can add walk-ins into the same queue — one honest flow, no favouritism." },
   { q: "Does it support multiple counters?", a: "Yes. Route customers across counters from a single dashboard." },
-  { q: "Is Qblink free to use?", a: "During early access, yes — a full free pilot. After launch, affordable plans with a permanent free tier." },
+  { q: "Is Qblink free to use?", a: "Yes — start with a full 1-month free trial (and free during early access). Afterward, one simple plan at ₹799/month for unlimited counters and customers." },
   { q: "How fast is setup?", a: "Under two minutes from account to first queue. No training, no onboarding call required." },
 ];
 

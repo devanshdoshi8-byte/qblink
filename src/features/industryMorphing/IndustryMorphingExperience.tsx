@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sparkles, ArrowRight, ShieldCheck, Layers, CheckCircle2 } from "lucide-react";
 import { MorphIndustryKey } from "./types";
@@ -14,7 +14,12 @@ interface IndustryMorphingExperienceProps {
 export const IndustryMorphingExperience: React.FC<IndustryMorphingExperienceProps> = ({
   className = "",
 }) => {
-  const [selectedIndustry, setSelectedIndustry] = useState<MorphIndustryKey>("clinic");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawInd = searchParams.get("industry") as MorphIndustryKey | null;
+  const selectedIndustry: MorphIndustryKey = rawInd && rawInd in MORPH_INDUSTRIES ? rawInd : "clinic";
+  const setSelectedIndustry = (next: MorphIndustryKey) => {
+    setSearchParams({ industry: next }, { replace: true });
+  };
   const currentIndustry = MORPH_INDUSTRIES[selectedIndustry];
 
   return (

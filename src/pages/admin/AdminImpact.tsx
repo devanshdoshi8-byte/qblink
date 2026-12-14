@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { getActiveWaitMinutes } from "@/lib/queueInactivity";
@@ -10,13 +11,18 @@ const AdminImpact = () => {
   useEffect(() => {
     (async () => {
       const [v, b, c, q, hc, gov] = await Promise.all([
-        supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, called_at", { count: "exact" }).eq("status", "served").not("served_at", "is", null),
+        supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, called_at", { count: "exact" }).eq("status", "served").not("served_at", "is", null).limit(2000),
         supabase.from("businesses").select("id", { count: "exact", head: true }),
         supabase.from("customer_profiles").select("id", { count: "exact", head: true }),
         supabase.from("queues").select("id", { count: "exact", head: true }),
         supabase.from("businesses").select("id", { count: "exact", head: true }).ilike("category", "%clinic%"),
         supabase.from("businesses").select("id", { count: "exact", head: true }).ilike("category", "%government%"),
       ]);
+      const err = v.error || b.error || c.error || q.error || hc.error || gov.error;
+      if (err) {
+        toast.error("Failed to load impact metrics: " + err.message);
+        return;
+      }
       const visitors = v.data || [];
       const activeWaits = getActiveWaitMinutes(visitors);
       const totalMinutes = activeWaits.reduce((sum, mins) => sum + mins, 0);

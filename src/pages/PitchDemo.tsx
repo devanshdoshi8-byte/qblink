@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import SEO from "@/components/SEO";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -127,6 +128,11 @@ export const PitchDemo: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between pb-28 selection:bg-primary selection:text-primary-foreground">
+      <SEO
+        title="Live Pitch Simulator — QBlink"
+        description="Interactive dual-device QBlink simulator showing real-time sync between staff counter terminal and customer mobile queue pass."
+        path="/pitch"
+      />
       {/* Top Pitch Navigation & Control Strip */}
       <header className="border-b border-[hsl(var(--brand-cream)/0.1)] bg-[hsl(var(--brand-navy)/0.92)] backdrop-blur-xl px-4 sm:px-8 py-3 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-3">
@@ -190,7 +196,7 @@ export const PitchDemo: React.FC = () => {
               }`}
             >
               <Play className="w-3.5 h-3.5" />
-              <span>{autoPlay ? "Tour in Progress…" : "60s Guided Tour"}</span>
+              <span>{autoPlay ? "Tour in Progress…" : "Guided Tour (~23s)"}</span>
             </button>
 
             <button

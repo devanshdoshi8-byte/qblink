@@ -37,30 +37,26 @@ const AdminCustomers = () => {
   }, []);
 
   const fetchData = async () => {
-    try {
-      const [{ data: profiles }, { data: visitors }] = await Promise.all([
-        supabase.from("customer_profiles").select("id, full_name, user_id, phone, created_at").limit(10000),
-        supabase.from("queue_visitors").select("phone, visitor_name, joined_at, queue_id, status").limit(10000),
-      ]);
-      const v = visitors || [];
-      const rowsFromProfiles: CustRow[] = (profiles || []).map(c => {
-        const myVisits = v.filter(x => (c.phone && x.phone === c.phone) || x.visitor_name === c.full_name);
-        const lastVisit = myVisits.reduce<number>((max, x) => Math.max(max, new Date(x.joined_at).getTime()), 0);
-        const queuesJoined = new Set(myVisits.map(x => x.queue_id)).size;
-        return {
-          id: c.id,
-          name: c.full_name,
-          email: c.phone || "—",
-          lastActive: lastVisit ? formatDistanceToNow(new Date(lastVisit), { addSuffix: true }) : new Date(c.created_at).toLocaleDateString(),
-          joined: queuesJoined,
-          visits: myVisits.length,
-          status: "active",
-        };
-      });
-      setRows(rowsFromProfiles);
-    } catch {
-      // Keep prior rows on transient network failure.
-    }
+    const [{ data: profiles }, { data: visitors }] = await Promise.all([
+      supabase.from("customer_profiles").select("id, full_name, user_id, phone, created_at").limit(2000),
+      supabase.from("queue_visitors").select("phone, visitor_name, joined_at, queue_id, status").limit(2000),
+    ]);
+    const v = visitors || [];
+    const rowsFromProfiles: CustRow[] = (profiles || []).map(c => {
+      const myVisits = v.filter(x => (c.phone && x.phone === c.phone) || x.visitor_name === c.full_name);
+      const lastVisit = myVisits.reduce<number>((max, x) => Math.max(max, new Date(x.joined_at).getTime()), 0);
+      const queuesJoined = new Set(myVisits.map(x => x.queue_id)).size;
+      return {
+        id: c.id,
+        name: c.full_name,
+        email: c.phone || "—",
+        lastActive: lastVisit ? formatDistanceToNow(new Date(lastVisit), { addSuffix: true }) : new Date(c.created_at).toLocaleDateString(),
+        joined: queuesJoined,
+        visits: myVisits.length,
+        status: "active",
+      };
+    });
+    setRows(rowsFromProfiles);
   };
 
   const filtered = rows.filter(r => {
@@ -73,7 +69,7 @@ const AdminCustomers = () => {
   const exportCSV = () => {
     const head = ["Name", "Email", "Last Active", "Queues Joined", "Visits", "Status"];
     const csv = [head, ...filtered.map(r => [r.name, r.email, r.lastActive, r.joined, r.visits, r.status])]
-      .map(row => row.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      .map(row => row.map(c => `"${c}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `qblink-customers-${new Date().toISOString().slice(0, 10)}.csv`;

@@ -45,44 +45,33 @@ const PickupOrder = () => {
     !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
   useEffect(() => {
-    if (!businessId) {
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
+    if (!businessId) return;
     (async () => {
-      try {
-        if (isUuid(businessId)) {
-          const { data } = await supabase.from("businesses").select("id,name,category,address").eq("id", businessId).maybeSingle();
-          if (cancelled) return;
-          if (data) {
-            setBusiness(data as Business);
-            if (!supportsPickup(data.category)) setPickupBlocked(true);
-          }
-          const { data: activeCount } = await (supabase as any).rpc("get_active_pickup_count", { p_business_id: businessId });
-          if (!cancelled) setActiveOrders(typeof activeCount === "number" ? activeCount : 0);
-
-          const { data: rows } = await supabase
-            .from("menu_items")
-            .select("id,name,price,prep_minutes,description,is_available,sort_order")
-            .eq("business_id", businessId)
-            .eq("is_available", true)
-            .order("sort_order", { ascending: true });
-          if (!cancelled && rows && rows.length > 0) {
-            setMenu(rows.map(r => ({ id: r.id, name: r.name, price: Number(r.price), prep: r.prep_minutes, description: r.description })));
-          }
-        } else {
-          // Demo business — synthesise a friendly state.
-          setBusiness({ id: businessId, name: "Demo Restaurant", category: "Restaurant", address: "Sample address" });
-          setActiveOrders(3);
+      if (isUuid(businessId)) {
+        const { data } = await supabase.from("businesses").select("id,name,category,address").eq("id", businessId).maybeSingle();
+        if (data) {
+          setBusiness(data as Business);
+          if (!supportsPickup(data.category)) setPickupBlocked(true);
         }
-      } catch {
-        // Leave not-found fallback renderable instead of infinite spinner.
-      } finally {
-        if (!cancelled) setLoading(false);
+        const { data: activeCount } = await (supabase as any).rpc("get_active_pickup_count", { p_business_id: businessId });
+        setActiveOrders(typeof activeCount === "number" ? activeCount : 0);
+
+        const { data: rows } = await supabase
+          .from("menu_items")
+          .select("id,name,price,prep_minutes,description,is_available,sort_order")
+          .eq("business_id", businessId)
+          .eq("is_available", true)
+          .order("sort_order", { ascending: true });
+        if (rows && rows.length > 0) {
+          setMenu(rows.map(r => ({ id: r.id, name: r.name, price: Number(r.price), prep: r.prep_minutes, description: r.description })));
+        }
+      } else {
+        // Demo business — synthesise a friendly state.
+        setBusiness({ id: businessId, name: "Demo Restaurant", category: "Restaurant", address: "Sample address" });
+        setActiveOrders(3);
       }
+      setLoading(false);
     })();
-    return () => { cancelled = true; };
   }, [businessId]);
 
   // Prefill name/phone from previous session — collect once, never repeat
@@ -94,7 +83,7 @@ const PickupOrder = () => {
       if (n) setName(n);
       if (p) setPhone(p);
       if (n || p) setPrefilled(true);
-    } catch { /* ignore */ }
+    } catch {}
   }, []);
 
   const items = useMemo(() => menu.filter(m => (qty[m.id] ?? 0) > 0).map(m => ({ ...m, qty: qty[m.id] })), [qty, menu]);

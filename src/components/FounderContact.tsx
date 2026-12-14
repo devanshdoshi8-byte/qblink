@@ -35,7 +35,7 @@ const FounderContact = () => {
     {
       label: "Contact Founder",
       icon: Send,
-      href: "mailto:devanshdoshi8@gmail.com?subject=Qblink%20-%20Connect",
+      href: "mailto:teamqblink@gmail.com?subject=Qblink%20-%20Connect",
     },
   ];
 
@@ -129,17 +129,17 @@ const FounderContact = () => {
                   <Mail className="w-4 h-4 text-primary" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Personal Email</p>
+                  <p className="text-xs text-muted-foreground">Contact Email</p>
                   <a
-                    href="mailto:devanshdoshi8@gmail.com"
+                    href="mailto:teamqblink@gmail.com"
                     className="text-sm font-semibold text-foreground hover:text-primary transition-colors truncate block"
                   >
-                    devanshdoshi8@gmail.com
+                    teamqblink@gmail.com
                   </a>
                 </div>
               </div>
               <button
-                onClick={() => handleCopy("devanshdoshi8@gmail.com", setCopiedEmail)}
+                onClick={() => handleCopy("teamqblink@gmail.com", setCopiedEmail)}
                 className="shrink-0 p-2 rounded-lg hover:bg-muted transition-colors"
                 title="Copy email"
               >

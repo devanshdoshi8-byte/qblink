@@ -35,7 +35,7 @@ const CustomerSignUp = () => {
       if (saved.name) setFullName(saved.name);
       if (saved.phone) setPhone(saved.phone);
       if (saved.email) setEmail(saved.email);
-    } catch { /* ignore */ }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ const CustomerSignUp = () => {
         phone: mode === "phone" ? phone.trim() : undefined,
         email: mode === "email" ? email.trim() : undefined,
       });
-    } catch { /* ignore */ }
+    } catch {}
     if (mode === "phone") {
       if (!isValidPhone(phone)) { setFormError("Enter a valid WhatsApp number (at least 7 digits)."); return; }
       createAccount(phoneToEmail(fullDigits), `+${fullDigits}`);
@@ -153,18 +153,18 @@ const CustomerSignUp = () => {
             <div className="flex-grow border-t border-border" />
           </div>
 
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted border border-border/60">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted">
             <button
               type="button"
               onClick={() => { setMode("phone"); setFormError(null); }}
-              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "phone" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "phone" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
             >
               WhatsApp
             </button>
             <button
               type="button"
               onClick={() => { setMode("email"); setFormError(null); }}
-              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "email" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              className={`py-2 rounded-lg text-sm font-medium transition ${mode === "email" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
             >
               Email
             </button>
@@ -257,7 +257,7 @@ const CustomerSignUp = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full gradient-bg text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {loading ? (
               <>

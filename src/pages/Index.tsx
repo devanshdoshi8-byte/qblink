@@ -31,7 +31,7 @@ const faqs = [
   { q: "How do business owners get started?", a: "Sign up for a free account, create your first queue, and share the QR code or link with your customers. That's it — you're live." },
 ];
 
-const SITE_URL = "https://qblink-real.lovable.app";
+const SITE_URL = "https://qblink.tech";
 
 const jsonLd = [
   {

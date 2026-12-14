@@ -196,7 +196,7 @@ export const StaffConsoleMockup: React.FC<StaffConsoleMockupProps> = ({
                       </span>
                       {isJudge && (
                         <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-extrabold uppercase tracking-wide">
-                          Judge Phone
+                          Your Phone
                         </span>
                       )}
                     </div>

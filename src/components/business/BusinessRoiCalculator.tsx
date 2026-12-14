@@ -21,6 +21,7 @@ import {
   IndustryPresetKey,
   CurrencyCode,
   ROI_INDUSTRY_PRESETS,
+  INR_PER_USD,
   calculateBusinessRoi,
   formatCurrencyOutput,
   RoiCalculatorInputs,
@@ -54,16 +55,26 @@ export const BusinessRoiCalculator: React.FC<BusinessRoiCalculatorProps> = ({
     setIndustry(newKey);
     const p = ROI_INDUSTRY_PRESETS[newKey];
     setDailyVisitors(p.defaultDailyVisitors);
-    setAvgCustomerValue(p.defaultAvgValue);
+    setAvgCustomerValue(currency === "USD" ? Math.max(1, Math.round(p.defaultAvgValue / INR_PER_USD)) : p.defaultAvgValue);
     setCurrentWalkawayRate(p.defaultWalkawayRate);
     setTargetWalkawayRate(p.defaultTargetRate);
     setOperatingDays(p.defaultOperatingDays);
   };
 
+  const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
+    if (nextCurrency === currency) return;
+    setCurrency(nextCurrency);
+    setAvgCustomerValue((prev) =>
+      nextCurrency === "USD"
+        ? Math.max(1, Math.round(prev / INR_PER_USD))
+        : Math.max(1, Math.round(prev * INR_PER_USD)),
+    );
+  };
+
   const handleReset = () => {
     const p = ROI_INDUSTRY_PRESETS[industry];
     setDailyVisitors(p.defaultDailyVisitors);
-    setAvgCustomerValue(p.defaultAvgValue);
+    setAvgCustomerValue(currency === "USD" ? Math.max(1, Math.round(p.defaultAvgValue / INR_PER_USD)) : p.defaultAvgValue);
     setCurrentWalkawayRate(p.defaultWalkawayRate);
     setTargetWalkawayRate(p.defaultTargetRate);
     setOperatingDays(p.defaultOperatingDays);
@@ -152,7 +163,7 @@ Potential Monthly Retained ${preset.visitorTerm}: ${outputs.monthlyCustomersReta
               {(["INR", "USD"] as const).map((curr) => (
                 <button
                   key={curr}
-                  onClick={() => setCurrency(curr)}
+                  onClick={() => handleCurrencyChange(curr)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
                     currency === curr ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                   }`}
@@ -387,9 +398,12 @@ Potential Monthly Retained ${preset.visitorTerm}: ${outputs.monthlyCustomersReta
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <span className="text-[11px] text-muted-foreground block">Potential Annual Opportunity</span>
+                  <span className="text-[11px] text-muted-foreground block">Net Annual Opportunity (after QBlink)</span>
                   <span className="font-mono font-extrabold text-xl text-success">
-                    {formatCurrencyOutput(outputs.annualOpportunityAddressed, currency)}
+                    {formatCurrencyOutput(outputs.netAnnualOpportunity, currency)}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground block mt-0.5">
+                    Gross {formatCurrencyOutput(outputs.annualOpportunityAddressed, currency)} − {formatCurrencyOutput(outputs.annualPlatformCost, currency)}/yr
                   </span>
                 </div>
                 <div>

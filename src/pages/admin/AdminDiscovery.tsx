@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { toast } from "sonner";
 import EmptyState from "@/components/EmptyState";
 import { SkeletonTable } from "@/components/skeletons/DashboardSkeletons";
@@ -38,6 +39,7 @@ const AdminDiscovery = () => {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [confirmReview, setConfirmReview] = useState<ReviewRow | null>(null);
 
   useEffect(() => {
     fetchAll();
@@ -49,23 +51,20 @@ const AdminDiscovery = () => {
   }, []);
 
   const fetchAll = async () => {
-    try {
-      const { data: biz } = await (supabase
-        .from("businesses")
-        .select("id, name, category, is_recommended, rating, total_reviews, is_featured, is_sponsored, display_rank") as any)
-        .order("display_rank", { ascending: false })
-        .order("created_at", { ascending: false });
-      setRows((biz as any) || []);
-      const { data: revs } = await (supabase as any)
-        .from("business_reviews")
-        .select("*")
-        .order("created_at", { ascending: false });
-      setReviews((revs as any) || []);
-    } catch {
-      // Keep prior rows on transient network error.
-    } finally {
-      setLoading(false);
-    }
+    const { data: biz } = await (supabase
+      .from("businesses")
+      .select("id, name, category, is_recommended, rating, total_reviews, is_featured, is_sponsored, display_rank") as any)
+      .order("display_rank", { ascending: false })
+      .order("created_at", { ascending: false });
+    setRows((biz as any) || []);
+    const { data: revs, error: revErr } = await (supabase as any)
+      .from("business_reviews")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (revErr) toast.error(revErr.message);
+    setReviews((revs as any) || []);
+    setLoading(false);
   };
 
   const filtered = rows.filter(r => {
@@ -114,8 +113,14 @@ const AdminDiscovery = () => {
     if (error) toast.error(error.message); else toast.success(r.is_hidden ? "Review visible" : "Review hidden");
   };
 
-  const deleteReview = async (r: ReviewRow) => {
-    if (!confirm("Delete this review permanently?")) return;
+  const deleteReview = (r: ReviewRow) => {
+    setConfirmReview(r);
+  };
+
+  const confirmDeleteReview = async () => {
+    if (!confirmReview) return;
+    const r = confirmReview;
+    setConfirmReview(null);
     const { error } = await (supabase as any).from("business_reviews").delete().eq("id", r.id);
     if (error) toast.error(error.message); else toast.success("Review deleted");
   };
@@ -278,6 +283,12 @@ const AdminDiscovery = () => {
           )}
         </div>
       )}
+      <AdminConfirmDialog
+        open={Boolean(confirmReview)}
+        onOpenChange={(open) => { if (!open) setConfirmReview(null); }}
+        description="Delete this review permanently?"
+        onConfirm={confirmDeleteReview}
+      />
     </AdminLayout>
   );
 };

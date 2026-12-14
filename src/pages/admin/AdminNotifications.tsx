@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -9,14 +10,26 @@ const empty = { channel: "email", key: "", subject: "", body: "", is_active: tru
 const AdminNotifications = () => {
   const [rows, setRows] = useState<any[]>([]);
   const [form, setForm] = useState<any>(empty);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   useEffect(() => { fetchAll(); }, []);
-  const fetchAll = async () => { const { data } = await supabase.from("notification_templates").select("*").order("channel"); setRows(data || []); };
+  const fetchAll = async () => {
+    const { data, error } = await supabase.from("notification_templates").select("*").order("channel").limit(500);
+    if (error) return toast.error(error.message);
+    setRows(data || []);
+  };
   const create = async () => {
     if (!form.key || !form.body) return toast.error("Key and body required");
     const { error } = await supabase.from("notification_templates").insert(form);
     if (error) toast.error(error.message); else { toast.success("Template saved"); setForm(empty); fetchAll(); }
   };
-  const remove = async (id: string) => { if (!confirm("Delete?")) return; await supabase.from("notification_templates").delete().eq("id", id); fetchAll(); };
+  const remove = (id: string) => setDeleteId(id);
+  const confirmRemove = async () => {
+    if (!deleteId) return;
+    const id = deleteId;
+    setDeleteId(null);
+    const { error } = await supabase.from("notification_templates").delete().eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Template deleted"); fetchAll(); }
+  };
   return (
     <AdminLayout>
       <div className="mb-6 flex items-center gap-3"><Bell className="w-6 h-6 text-primary" />
@@ -59,6 +72,12 @@ const AdminNotifications = () => {
           )}
         </div>
       </div>
+      <AdminConfirmDialog
+        open={Boolean(deleteId)}
+        onOpenChange={(open) => { if (!open) setDeleteId(null); }}
+        description="Delete this notification template permanently?"
+        onConfirm={confirmRemove}
+      />
       <style>{`.input{width:100%;padding:0.5rem 0.75rem;border-radius:0.75rem;background:hsl(var(--background));border:1px solid hsl(var(--border));font-size:0.875rem}`}</style>
     </AdminLayout>
   );

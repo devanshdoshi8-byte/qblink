@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,18 +23,22 @@ const AdminSupport = () => {
 
   useEffect(() => { fetchAll(); }, [tab]);
   const fetchAll = async () => {
-    try {
-      let q = supabase.from("contact_submissions").select("*").order("created_at", { ascending: false }).limit(500);
-      if (tab !== "all") q = q.eq("category", tab);
-      const { data } = await q;
-      setRows(data || []);
-    } catch {
-      // Keep prior tickets on transient failure.
+    let q = supabase.from("contact_submissions").select("*").order("created_at", { ascending: false }).limit(500);
+    if (tab !== "all") q = q.eq("category", tab);
+    const { data, error } = await q;
+    if (error) {
+      toast.error("Failed to load support submissions: " + error.message);
+      return;
     }
+    setRows(data || []);
   };
 
   const setCategory = async (id: string, category: string) => {
-    await supabase.from("contact_submissions").update({ category }).eq("id", id);
+    const { error } = await supabase.from("contact_submissions").update({ category }).eq("id", id);
+    if (error) {
+      toast.error("Failed to update category: " + error.message);
+      return;
+    }
     fetchAll();
   };
 

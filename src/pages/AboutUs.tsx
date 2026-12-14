@@ -28,12 +28,12 @@ const founders = [
     status: "Started Qblink",
     badge: "Founder & Creator",
     bio: "Devansh started Qblink to eliminate the massive waste of human time caused by physical waiting lines. Driven by a deep execution mindset, Devansh designed the original architecture of Qblink as a zero-hardware, zero-app customer flow platform where any phone browser could hold a spot in line. He leads overall product direction, company vision, and core system engineering.",
-    email: "devanshdoshi8@gmail.com",
+    email: "teamqblink@gmail.com",
     phone: "+91 93720 90507",
     primary: true,
   },
   {
-    name: "Mithil",
+    name: "Mithil Shah",
     role: "Co-founder",
     status: "Co-founder",
     badge: "Co-founder",
@@ -41,7 +41,7 @@ const founders = [
     primary: false,
   },
   {
-    name: "Aarav",
+    name: "Aarav Mehta",
     role: "Co-founder",
     status: "Co-founder",
     badge: "Co-founder",
@@ -49,7 +49,7 @@ const founders = [
     primary: false,
   },
   {
-    name: "Vihan Patange",
+    name: "Vihaan Patange",
     role: "Co-founder",
     status: "Co-founder",
     badge: "Co-founder",
@@ -97,7 +97,7 @@ const aboutJsonLd = [
     url: `${SITE_URL}/about`,
     name: "About QBlink — Founders, Mumbai Pilots & IIT Gandhinagar Incubation",
     description:
-      "Meet QBlink founder Devansh Doshi and co-founders Mithil, Aarav, and Vihan Patange. Incubated at Inventure, IIT Gandhinagar and validated across real Mumbai pilots.",
+      "Meet QBlink founder Devansh Doshi and co-founders Mithil Shah, Aarav Mehta, and Vihaan Patange. Incubated at Inventure, IIT Gandhinagar and validated across real Mumbai pilots.",
     breadcrumb: {
       "@type": "BreadcrumbList",
       itemListElement: [
@@ -119,7 +119,7 @@ const aboutJsonLd = [
         alternateName: "Devansh Doshi",
         jobTitle: "Founder & Creator",
         description: "Devansh started Qblink to eliminate chaotic waiting lines with a browser-native customer flow intelligence platform.",
-        sameAs: "mailto:devanshdoshi8@gmail.com",
+        sameAs: "mailto:teamqblink@gmail.com",
       },
       founders: [
         {
@@ -131,19 +131,19 @@ const aboutJsonLd = [
         {
           "@type": "Person",
           "@id": `${SITE_URL}/#cofounder-mithil`,
-          name: "Mithil",
+          name: "Mithil Shah",
           jobTitle: "Co-founder",
         },
         {
           "@type": "Person",
           "@id": `${SITE_URL}/#cofounder-aarav`,
-          name: "Aarav",
+          name: "Aarav Mehta",
           jobTitle: "Co-founder",
         },
         {
           "@type": "Person",
           "@id": `${SITE_URL}/#cofounder-vihan`,
-          name: "Vihan Patange",
+          name: "Vihaan Patange",
           jobTitle: "Co-founder",
         },
       ],
@@ -168,7 +168,7 @@ const aboutJsonLd = [
     "@context": "https://schema.org",
     "@type": "Person",
     "@id": `${SITE_URL}/#cofounder-mithil`,
-    name: "Mithil",
+    name: "Mithil Shah",
     jobTitle: "Co-founder",
     worksFor: {
       "@type": "Organization",
@@ -181,7 +181,7 @@ const aboutJsonLd = [
     "@context": "https://schema.org",
     "@type": "Person",
     "@id": `${SITE_URL}/#cofounder-aarav`,
-    name: "Aarav",
+    name: "Aarav Mehta",
     jobTitle: "Co-founder",
     worksFor: {
       "@type": "Organization",
@@ -194,7 +194,7 @@ const aboutJsonLd = [
     "@context": "https://schema.org",
     "@type": "Person",
     "@id": `${SITE_URL}/#cofounder-vihan`,
-    name: "Vihan Patange",
+    name: "Vihaan Patange",
     jobTitle: "Co-founder",
     worksFor: {
       "@type": "Organization",
@@ -210,9 +210,9 @@ const AboutUs = () => {
     <div className="min-h-screen bg-background text-foreground">
       <SEO
         title="About QBlink — Founders, Mumbai Pilots & IIT Gandhinagar Incubation"
-        description="Meet QBlink founder Devansh Doshi and co-founders Mithil, Aarav & Vihan Patange. Backed by Inventure at IIT Gandhinagar and Mumbai clinic pilots."
+        description="Meet QBlink founder Devansh Doshi and co-founders Mithil Shah, Aarav Mehta & Vihaan Patange. Backed by Inventure at IIT Gandhinagar and Mumbai clinic pilots."
         path="/about"
-        keywords="QBlink, Qblink, Q-blink, Qblink founders, Devansh, Devansh Doshi, Mithil, Aarav, Vihan Patange, Inventure, IIT Gandhinagar, customer flow intelligence, virtual queue, hardware-free waiting"
+        keywords="QBlink, Qblink, Q-blink, Qblink founders, Devansh, Devansh Doshi, Mithil Shah, Aarav Mehta, Vihaan Patange, Inventure, IIT Gandhinagar, customer flow intelligence, virtual queue, hardware-free waiting"
         jsonLd={aboutJsonLd}
       />
 
@@ -231,7 +231,7 @@ const AboutUs = () => {
           </h1>
 
           <p className="text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            Started by <strong>Devansh</strong> to banish the chaos of physical queues, and joined by co-founders <strong>Mithil</strong>, <strong>Aarav</strong>, and <strong>Vihan Patange</strong> to bring hardware-free customer flow intelligence to walk-in businesses everywhere.
+            Started by <strong>Devansh</strong> to banish the chaos of physical queues, and joined by co-founders <strong>Mithil Shah</strong>, <strong>Aarav Mehta</strong>, and <strong>Vihaan Patange</strong> to bring hardware-free customer flow intelligence to walk-in businesses everywhere.
           </p>
         </section>
 
@@ -257,7 +257,7 @@ const AboutUs = () => {
                 <strong className="text-foreground">Devansh conceived and started Qblink</strong> from a direct realization: physical waiting rooms are broken not because waiting is inevitable, but because existing queue solutions relied on ₹50,000+ hardware kiosks, proprietary apps, and thermal paper tickets. Devansh set out to engineer a solution with two non-negotiable principles: <strong>zero hardware</strong> and <strong>zero app downloads</strong>.
               </p>
               <p>
-                As the platform took shape and early pilots demonstrated dramatic reductions in crowding, Devansh brought together co-founders <strong className="text-foreground">Mithil</strong>, <strong className="text-foreground">Aarav</strong>, and <strong className="text-foreground">Vihan Patange</strong>. Together, they expanded Qblink from a simple digital token system into a comprehensive <strong>Customer Flow Intelligence Platform</strong>.
+                As the platform took shape and early pilots demonstrated dramatic reductions in crowding, Devansh brought together co-founders <strong className="text-foreground">Mithil</strong>, <strong className="text-foreground">Aarav</strong>, and <strong className="text-foreground">Vihaan Patange</strong>. Together, they expanded Qblink from a simple digital token system into a comprehensive <strong>Customer Flow Intelligence Platform</strong>.
               </p>
             </div>
 

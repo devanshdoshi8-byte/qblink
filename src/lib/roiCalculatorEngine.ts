@@ -116,10 +116,15 @@ export interface RoiCalculatorOutputs {
   annualCustomersRetained: number;
   monthlyOpportunityAddressed: number;
   annualOpportunityAddressed: number;
+  annualPlatformCost: number;
+  netAnnualOpportunity: number;
 
   // Formatting helpers
   currencySymbol: string;
 }
+
+export const INR_PER_USD = 84;
+export const QBLINK_MONTHLY_INR = 799;
 
 /**
  * Validates and sanitizes raw input numbers to prevent NaN, Infinity, or negative values.
@@ -167,6 +172,10 @@ export function calculateBusinessRoi(rawInputs: Partial<RoiCalculatorInputs>): R
 
   const monthlyOpportunityAddressed = Math.round(inputs.dailyVisitors * inputs.avgCustomerValue * rateReductionDecimal * inputs.operatingDaysPerMonth);
   const annualOpportunityAddressed = Math.round(monthlyOpportunityAddressed * 12);
+  const annualPlatformCost = inputs.currency === "USD"
+    ? Math.round((QBLINK_MONTHLY_INR * 12) / INR_PER_USD)
+    : QBLINK_MONTHLY_INR * 12;
+  const netAnnualOpportunity = Math.max(0, annualOpportunityAddressed - annualPlatformCost);
 
   const currencySymbol = inputs.currency === "USD" ? "$" : "₹";
 
@@ -183,6 +192,8 @@ export function calculateBusinessRoi(rawInputs: Partial<RoiCalculatorInputs>): R
     annualCustomersRetained,
     monthlyOpportunityAddressed,
     annualOpportunityAddressed,
+    annualPlatformCost,
+    netAnnualOpportunity,
 
     currencySymbol,
   };

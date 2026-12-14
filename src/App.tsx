@@ -1,7 +1,8 @@
-import { Suspense, lazy, type ComponentType } from "react";
-import { Loader2 } from "lucide-react";
+import { Suspense, lazy, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { Loader2, Wrench } from "lucide-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -109,9 +110,6 @@ const GlobalBackButton = () => {
     pathname === "/calculator" ||
     pathname === "/chaos-to-clarity" ||
     pathname === "/industries" ||
-    pathname.startsWith("/affiliate") ||
-    pathname.startsWith("/about") ||
-    pathname.startsWith("/compare") ||
     pathname.startsWith("/display/") ||
     pathname.startsWith("/customer-dashboard") ||
     pathname.startsWith("/dashboard") ||
@@ -128,6 +126,42 @@ const GlobalBackButton = () => {
   return <BackButton />;
 };
 
+const MaintenanceGate = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation();
+  const [maintenance, setMaintenance] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from("system_settings")
+      .select("value")
+      .eq("key", "platform_defaults")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!active || !data?.value || typeof data.value !== "object") return;
+        setMaintenance(Boolean((data.value as Record<string, unknown>).maintenance));
+      });
+    return () => { active = false; };
+  }, [pathname]);
+
+  if (maintenance && !pathname.startsWith("/admin") && !pathname.startsWith("/auth")) {
+    return (
+      <div className="min-h-dvh bg-background text-foreground flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-card border border-border rounded-2xl p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+            <Wrench className="w-6 h-6" />
+          </div>
+          <h1 className="text-2xl font-bold">Qblink is under maintenance</h1>
+          <p className="text-sm text-muted-foreground">
+            We are performing scheduled maintenance to keep queues fast and reliable. Please check back shortly.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return <>{children}</>;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
@@ -137,6 +171,7 @@ const App = () => (
           <Sonner />
           <ErrorBoundary>
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <MaintenanceGate>
             <GlobalBackButton />
             <ActiveTokenBanner />
             <StageDemoSwitcher />
@@ -172,6 +207,7 @@ const App = () => (
             <Route path="/pickup/track/:orderId" element={<PickupTrack />} />
             <Route path="/affiliate" element={<AffiliatePage />} />
             <Route path="/about" element={<AboutUs />} />
+            <Route path="/devansh-doshi" element={<Navigate to="/about" replace />} />
           <Route path="/compare" element={<Compare />} />
             <Route path="/privacy" element={<LegalPage type="privacy" />} />
             <Route path="/terms" element={<LegalPage type="terms" />} />
@@ -201,6 +237,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
             </Routes>
             </Suspense>
+            </MaintenanceGate>
           </BrowserRouter>
           </ErrorBoundary>
         </TooltipProvider>

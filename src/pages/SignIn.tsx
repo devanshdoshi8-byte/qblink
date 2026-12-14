@@ -71,7 +71,7 @@ const SignIn = () => {
       const saved = getSavedCustomerDetails();
       if (saved.phone) setPhone(saved.phone);
       if (saved.email) setEmail(saved.email);
-    } catch { /* ignore */ }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -116,7 +116,7 @@ const SignIn = () => {
     try {
       try {
         localStorage.removeItem("qblink:require_role_choice");
-      } catch { /* ignore */ }
+      } catch {}
       if (chosen === "admin") {
         if (!isAdmin) {
           toast.error("Admin access is not available for this account.");
@@ -221,7 +221,7 @@ const SignIn = () => {
             phone: mode === "phone" ? phone.trim() : undefined,
             email: mode === "email" ? email.trim() : undefined,
           });
-        } catch { /* ignore */ }
+        } catch {}
         toast.success("Welcome back!");
         if (selectedRole && !shouldChoosePanel) {
           setLastActiveMode(selectedRole);
@@ -382,7 +382,7 @@ const SignIn = () => {
               }}
               className={`py-2 min-h-[38px] rounded-lg text-xs font-semibold transition ${
                 selectedRole === "customer"
-                  ? "bg-primary text-primary-foreground shadow-sm"
+                  ? "bg-primary/15 text-primary border border-primary/30 shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -396,7 +396,7 @@ const SignIn = () => {
               }}
               className={`py-2 min-h-[38px] rounded-lg text-xs font-semibold transition ${
                 selectedRole === "business"
-                  ? "bg-primary text-primary-foreground shadow-sm"
+                  ? "bg-primary/15 text-primary border border-primary/30 shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >

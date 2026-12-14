@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { MagicBento } from "@/components/reactbits";
 import {
   computeActiveAvgWaitMinutes,
@@ -41,6 +42,7 @@ const AdminQueues = () => {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [overallAvgWait, setOverallAvgWait] = useState(0);
   const [qrQueue, setQrQueue] = useState<LiveQueue | null>(null);
+  const [confirmDeleteQueue, setConfirmDeleteQueue] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
     fetchQueues();
@@ -52,14 +54,13 @@ const AdminQueues = () => {
   }, []);
 
   const fetchQueues = async () => {
-    try {
-      const [{ data: qs }, { data: bizs }, { data: visitors }, { data: recent }, { data: servedRows }] = await Promise.all([
-        supabase.from("queues").select("id, name, status, current_token, business_id, estimated_service_time, updated_at").limit(10000),
-        supabase.from("businesses").select("id, name").limit(10000),
-        supabase.from("queue_visitors").select("queue_id, status").eq("status", "waiting").limit(10000),
-        supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at, token_number").order("joined_at", { ascending: false }).limit(40),
-        supabase.from("queue_visitors").select("queue_id, joined_at, served_at").eq("status", "served").not("served_at", "is", null).limit(10000),
-      ]);
+    const [{ data: qs }, { data: bizs }, { data: visitors }, { data: recent }, { data: servedRows }] = await Promise.all([
+      supabase.from("queues").select("id, name, status, current_token, business_id, estimated_service_time, updated_at"),
+      supabase.from("businesses").select("id, name"),
+      supabase.from("queue_visitors").select("queue_id, status").eq("status", "waiting"),
+      supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at, token_number").order("joined_at", { ascending: false }).limit(40),
+      supabase.from("queue_visitors").select("queue_id, joined_at, served_at").eq("status", "served").not("served_at", "is", null),
+    ]);
 
     const bizMap = new Map((bizs || []).map(b => [b.id, b.name]));
     const qNameMap = new Map((qs || []).map(q => [q.id, q.name]));
@@ -109,9 +110,6 @@ const AdminQueues = () => {
     });
     ev.sort((a, b) => b.ts - a.ts);
     setEvents(ev.slice(0, 20));
-    } catch {
-      // Keep prior queues and events on transient error.
-    }
   };
 
   const action = async (id: string, label: string, status?: string) => {
@@ -126,8 +124,14 @@ const AdminQueues = () => {
     fetchQueues();
   };
 
-  const deleteQueue = async (id: string, name: string) => {
-    if (!confirm(`Permanently delete "${name}"? This removes the queue and its visitor history.`)) return;
+  const deleteQueue = (id: string, name: string) => {
+    setConfirmDeleteQueue({ id, name });
+  };
+
+  const confirmDeleteQueueAction = async () => {
+    if (!confirmDeleteQueue) return;
+    const { id, name } = confirmDeleteQueue;
+    setConfirmDeleteQueue(null);
     const { error: visitorsError } = await supabase.from("queue_visitors").delete().eq("queue_id", id);
     if (visitorsError) { toast.error(visitorsError.message); return; }
     const { error } = await supabase.from("queues").delete().eq("id", id);
@@ -240,6 +244,12 @@ const AdminQueues = () => {
           onClose={() => setQrQueue(null)}
         />
       )}
+      <AdminConfirmDialog
+        open={Boolean(confirmDeleteQueue)}
+        onOpenChange={(open) => { if (!open) setConfirmDeleteQueue(null); }}
+        description={`Permanently delete "${confirmDeleteQueue?.name}"? This removes the queue and its visitor history.`}
+        onConfirm={confirmDeleteQueueAction}
+      />
     </AdminLayout>
   );
 };

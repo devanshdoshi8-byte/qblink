@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import { MagicBento, ProgressMetricCard } from "@/components/reactbits";
@@ -24,25 +25,25 @@ const AdminAnalytics = () => {
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    setLoading(true);
-    try {
-      const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
-      const since = startOfDay(subDays(new Date(), days)).toISOString();
-      const [v, b, q, c] = await Promise.all([
-        supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, visitor_name, phone").gte("joined_at", since).limit(10000),
-        supabase.from("businesses").select("id, name, category, created_at").limit(10000),
-        supabase.from("queues").select("id, business_id, status, updated_at").limit(10000),
-        supabase.from("customer_profiles").select("user_id, created_at").limit(10000),
-      ]);
-      setVisitors(v.data || []);
-      setBusinesses(b.data || []);
-      setQueues(q.data || []);
-      setCustomers(c.data || []);
-    } catch {
-      // Keep prior state if network fails; never trap page on loading spinner.
-    } finally {
+    const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
+    const since = startOfDay(subDays(new Date(), days)).toISOString();
+    const [v, b, q, c] = await Promise.all([
+      supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, visitor_name, phone").gte("joined_at", since).limit(2000),
+      supabase.from("businesses").select("id, name, category, created_at").limit(1000),
+      supabase.from("queues").select("id, business_id, status, updated_at").limit(1000),
+      supabase.from("customer_profiles").select("user_id, created_at").limit(2000),
+    ]);
+    const err = v.error || b.error || q.error || c.error;
+    if (err) {
+      toast.error("Failed to load analytics: " + err.message);
       setLoading(false);
+      return;
     }
+    setVisitors(v.data || []);
+    setBusinesses(b.data || []);
+    setQueues(q.data || []);
+    setCustomers(c.data || []);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -90,15 +91,13 @@ const AdminAnalytics = () => {
   const uniques = Object.keys(counts).length;
   const repeatPct = uniques ? Math.round((repeaters / uniques) * 100) : 0;
 
-  // Growth: contiguous time buckets across the exact fetched window [since, now]
+  // Growth: weekly buckets across the selected range
   const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
   const buckets = range === "7d" ? 7 : range === "30d" ? 4 : 12;
-  const sinceMs = startOfDay(subDays(new Date(), days)).getTime();
-  const nowMs = Date.now();
-  const bucketMs = (nowMs - sinceMs) / buckets;
+  const bucketDays = days / buckets;
   const growth = Array.from({ length: buckets }, (_, i) => {
-    const start = sinceMs + i * bucketMs;
-    const end = i === buckets - 1 ? nowMs : sinceMs + (i + 1) * bucketMs;
+    const start = subDays(new Date(), days - i * bucketDays).getTime();
+    const end = subDays(new Date(), days - (i + 1) * bucketDays).getTime();
     return {
       week: `W${i + 1}`,
       customers: customers.filter(c => new Date(c.created_at).getTime() < end).length,
@@ -125,29 +124,27 @@ const AdminAnalytics = () => {
   });
   const dailyActivity = Object.entries(dailyMap).map(([day, x]) => ({ day, queues: x.queues.size, served: x.served }));
 
-  // Hourly (baseline 8..21 plus any active hours in scoped data)
+  // Hourly
   const hourMap: Record<number, number> = {};
-  for (let h = 8; h <= 21; h++) hourMap[h] = 0;
+  for (let h = 9; h <= 20; h++) hourMap[h] = 0;
   scoped.forEach(v => {
     const h = new Date(v.joined_at).getHours();
-    hourMap[h] = (hourMap[h] || 0) + 1;
+    if (hourMap[h] !== undefined) hourMap[h]++;
   });
-  const hourly = Object.entries(hourMap)
-    .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([hour, visitorsCount]) => ({ hour: `${hour}:00`, visitors: visitorsCount }));
+  const hourly = Object.entries(hourMap).map(([hour, visitors]) => ({ hour, visitors }));
 
   // Categories share
   const catMap: Record<string, number> = {};
   businesses.forEach(b => { catMap[b.category || "Other"] = (catMap[b.category || "Other"] || 0) + 1; });
   const categories = Object.entries(catMap).map(([name, value]) => ({ name, value }));
 
-  // Retention (unique repeat phone/names per bucket across full range)
-  const retention = Array.from({ length: buckets }, (_, i) => {
-    const start = sinceMs + i * bucketMs;
-    const end = i === buckets - 1 ? nowMs : sinceMs + (i + 1) * bucketMs;
+  // Retention (week over week unique repeat phone/names)
+  const retention = Array.from({ length: Math.min(7, buckets) }, (_, i) => {
+    const start = subDays(new Date(), days - i * bucketDays).getTime();
+    const end = subDays(new Date(), days - (i + 1) * bucketDays).getTime();
     const slice = scoped.filter(v => {
       const t = new Date(v.joined_at).getTime();
-      return t >= start && (i === buckets - 1 ? t <= end : t < end);
+      return t >= start && t < end;
     });
     const cMap: Record<string, number> = {};
     slice.forEach(v => {
@@ -242,15 +239,6 @@ const AdminAnalytics = () => {
             title="Customer Flow"
             total={scoped.length.toLocaleString()}
             deltaLabel="last bucket"
-            period={range === "7d" ? "Past 7 days" : range === "30d" ? "Past 30 days" : "Past 90 days"}
-            periodOptions={[
-              { label: "Past 7 days" },
-              { label: "Past 30 days" },
-              { label: "Past 90 days" },
-            ]}
-            onPeriodChange={(opt) => {
-              setRange(opt.label.includes("7") ? "7d" : opt.label.includes("30") ? "30d" : "90d");
-            }}
             size="sm"
             accent="teal"
             data={growth.map((g) => ({ date: g.week, value: g.visitors }))}
@@ -268,34 +256,21 @@ const AdminAnalytics = () => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={12} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
-              />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Area type="monotone" dataKey="customers" stroke={CHART_COLORS.primary} fill="url(#ag1)" strokeWidth={2} />
-              <Area type="monotone" dataKey="businesses" stroke={CHART_COLORS.secondary} fill="transparent" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </Card>
 
         <Card title="Served vs Waiting" subtitle="Today">
-          {servedToday + waitingToday === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-12">No visits recorded today yet</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie data={servedVsWaiting} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={4}>
-                  {servedVsWaiting.map((_, i) => <Cell key={i} fill={COLORS[i]} />)}
-                </Pie>
-                <Tooltip
-                  contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                  labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                  itemStyle={{ color: "hsl(var(--foreground))" }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
+          <ResponsiveContainer width="100%" height={200}>
+            <PieChart>
+              <Pie data={servedVsWaiting} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={4}>
+                {servedVsWaiting.map((_, i) => <Cell key={i} fill={COLORS[i]} />)}
+              </Pie>
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+            </PieChart>
+          </ResponsiveContainer>
           <div className="space-y-1.5 mt-3 text-xs">
             {servedVsWaiting.map((s, i) => (
               <div key={s.name} className="flex items-center justify-between">
@@ -314,11 +289,7 @@ const AdminAnalytics = () => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
-              />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Bar dataKey="queues" fill={CHART_COLORS.secondary} radius={[8, 8, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -330,11 +301,7 @@ const AdminAnalytics = () => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" fontSize={12} minTickGap={16} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
-              />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Bar dataKey="visitors" fill={CHART_COLORS.primary} radius={[8, 8, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -343,22 +310,14 @@ const AdminAnalytics = () => {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <Card title="Business Categories" subtitle="Distribution across the platform">
-          {categories.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-12">No business categories yet</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={240}>
-              <PieChart>
-                <Pie data={categories} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={3}>
-                  {categories.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                </Pie>
-                <Tooltip
-                  contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                  labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                  itemStyle={{ color: "hsl(var(--foreground))" }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
+          <ResponsiveContainer width="100%" height={240}>
+            <PieChart>
+              <Pie data={categories} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={3}>
+                {categories.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+              </Pie>
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
+            </PieChart>
+          </ResponsiveContainer>
         </Card>
 
         <Card title="Customer Retention" subtitle="Returning customer rate">
@@ -367,11 +326,7 @@ const AdminAnalytics = () => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={12} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
-              />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Line type="monotone" dataKey="rate" stroke={CHART_COLORS.positive} strokeWidth={2.5} dot={{ r: 4 }} />
             </LineChart>
           </ResponsiveContainer>

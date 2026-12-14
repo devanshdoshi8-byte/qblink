@@ -140,25 +140,27 @@ const RoleSelection = () => {
               {legalModal === "terms" ? (
                 <>
                   <p>
-                    <strong>1. Acceptance:</strong> By joining Qblink queues or registering a business account, you agree to use the service in accordance with fair queueing practices.
+                    <strong>1. Service Scope:</strong> QBlink provides browser-based queue management, live position tracking, and flow analytics for walk-in businesses. Wait-time estimates are dynamic projections based on recent service velocity.
                   </p>
                   <p>
-                    <strong>2. Hardware-Free Service:</strong> Qblink operates in real-time over web and mobile browsers without requiring physical hardware installation.
+                    <strong>2. Acceptable Use:</strong> Operators are responsible for accurate counter management and respectful handling of visitor contact details. Automated abuse, spam token creation, or unauthorized access attempts are prohibited.
                   </p>
                   <p>
-                    <strong>3. Acceptable Use:</strong> Spamming queue slots, abusing notifications, or attempting unauthorized access is strictly prohibited.
+                    <strong>3. Contact:</strong> Questions about these terms can be sent to teamqblink@gmail.com.{" "}
+                    <Link to="/terms" className="text-primary font-semibold hover:underline">Read full Terms of Service →</Link>
                   </p>
                 </>
               ) : (
                 <>
                   <p>
-                    <strong>1. Data Protection:</strong> We do not sell your personal information to third parties. Customer queue visits are scoped solely to the businesses you interact with.
+                    <strong>1. Information We Collect:</strong> When a visitor joins a queue via QR code or link, QBlink stores only the token number, optional display name or contact number needed for turn notifications, and queue timestamps.
                   </p>
                   <p>
-                    <strong>2. Phone & Email Privacy:</strong> Contact information is used strictly for queue alerts, SMS updates, and authenticated access.
+                    <strong>2. How Data Is Used:</strong> Queue data is used strictly to calculate live wait estimates, deliver turn alerts, and provide operational flow analytics to the business managing that queue. We do not sell visitor data to third parties.
                   </p>
                   <p>
-                    <strong>3. Real-Time Signals:</strong> Live queue updates utilize privacy-safe identifiers so your identity is never exposed on public kiosk displays.
+                    <strong>3. Contact:</strong> For privacy questions or data deletion requests, reach the team at teamqblink@gmail.com.{" "}
+                    <Link to="/privacy" className="text-primary font-semibold hover:underline">Read full Privacy Policy →</Link>
                   </p>
                 </>
               )}

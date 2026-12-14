@@ -25,16 +25,12 @@ const AdminContent = () => {
   useEffect(() => { fetchAll(); }, []);
   const fetchAll = async () => {
     setLoading(true);
-    try {
-      const { data } = await supabase.from("site_content").select("*");
-      const map: Record<string, any> = {};
-      (data || []).forEach((r: any) => (map[r.key] = r.value));
-      setRows(map);
-    } catch {
-      // Keep prior content map on transient failure.
-    } finally {
-      setLoading(false);
-    }
+    const { data, error } = await supabase.from("site_content").select("*").limit(200);
+    if (error) toast.error(error.message);
+    const map: Record<string, any> = {};
+    (data || []).forEach((r: any) => (map[r.key] = r.value));
+    setRows(map);
+    setLoading(false);
   };
 
   const save = async (key: string, value: any) => {

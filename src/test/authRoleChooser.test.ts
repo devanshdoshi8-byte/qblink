@@ -4,7 +4,6 @@ import { resolveUserDashboard, setLastActiveMode } from "@/lib/auth/roles";
 describe("resolveUserDashboard", () => {
   beforeEach(() => {
     localStorage.clear();
-    sessionStorage.clear();
   });
 
   it("routes admins directly to /admin", () => {
@@ -15,7 +14,7 @@ describe("resolveUserDashboard", () => {
   it("routes single-role users to their dashboard", () => {
     expect(resolveUserDashboard(["business"], false)).toBe("/dashboard");
     expect(resolveUserDashboard(["customer"], false)).toBe("/customer-dashboard");
-    expect(resolveUserDashboard([], false)).toBe("/auth");
+    expect(resolveUserDashboard([], false)).toBe("/role-selection");
   });
 
   it("respects last active mode for dual-role users", () => {

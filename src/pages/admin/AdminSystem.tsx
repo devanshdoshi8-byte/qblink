@@ -13,7 +13,7 @@ const GROUPS = [
 ];
 const AdminSystem = () => {
   const [rows, setRows] = useState<Record<string, any>>({});
-  useEffect(() => { (async () => { const { data } = await supabase.from("system_settings").select("*"); const m: any = {}; (data || []).forEach((r: any) => m[r.key] = r.value); setRows(m); })(); }, []);
+  useEffect(() => { (async () => { const { data, error } = await supabase.from("system_settings").select("*").limit(200); if (error) toast.error(error.message); const m: any = {}; (data || []).forEach((r: any) => m[r.key] = r.value); setRows(m); })(); }, []);
   const save = async (key: string, value: any) => {
     const { error } = await supabase.from("system_settings").upsert({ key, value });
     if (error) toast.error(error.message); else { toast.success("Saved"); setRows((r) => ({ ...r, [key]: value })); }

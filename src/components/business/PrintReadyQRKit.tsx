@@ -187,7 +187,7 @@ export const PrintReadyQRKit = ({
             {/* Footer */}
             <div className="w-full border-t border-border/50 pt-3 mt-3 flex items-center justify-between text-[9px] text-muted-foreground">
               <span>{copy.footer}</span>
-              <span className="font-semibold text-primary">qblink.com</span>
+              <span className="font-semibold text-primary">qblink.tech</span>
             </div>
           </div>
         </div>

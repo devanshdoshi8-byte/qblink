@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -10,10 +11,12 @@ const empty = { code: "", description: "", discount_type: "percent", discount_va
 const AdminMarketing = () => {
   const [rows, setRows] = useState<any[]>([]);
   const [form, setForm] = useState<any>(empty);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   useEffect(() => { fetchAll(); }, []);
   const fetchAll = async () => {
-    const { data } = await supabase.from("coupons").select("*").order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("coupons").select("*").order("created_at", { ascending: false }).limit(500);
+    if (error) return toast.error(error.message);
     setRows(data || []);
   };
 
@@ -23,8 +26,18 @@ const AdminMarketing = () => {
     const { error } = await supabase.from("coupons").insert(payload);
     if (error) toast.error(error.message); else { toast.success("Coupon created"); setForm(empty); fetchAll(); }
   };
-  const toggle = async (id: string, is_active: boolean) => { await supabase.from("coupons").update({ is_active: !is_active }).eq("id", id); fetchAll(); };
-  const remove = async (id: string) => { if (!confirm("Delete coupon?")) return; await supabase.from("coupons").delete().eq("id", id); fetchAll(); };
+  const toggle = async (id: string, is_active: boolean) => {
+    const { error } = await supabase.from("coupons").update({ is_active: !is_active }).eq("id", id);
+    if (error) toast.error(error.message); else fetchAll();
+  };
+  const remove = (id: string) => setDeleteId(id);
+  const confirmRemove = async () => {
+    if (!deleteId) return;
+    const id = deleteId;
+    setDeleteId(null);
+    const { error } = await supabase.from("coupons").delete().eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Coupon deleted"); fetchAll(); }
+  };
 
   return (
     <AdminLayout>
@@ -76,6 +89,12 @@ const AdminMarketing = () => {
           )}
         </div>
       </div>
+      <AdminConfirmDialog
+        open={Boolean(deleteId)}
+        onOpenChange={(open) => { if (!open) setDeleteId(null); }}
+        description="Delete this coupon permanently?"
+        onConfirm={confirmRemove}
+      />
       <style>{`.input{width:100%;padding:0.5rem 0.75rem;border-radius:0.75rem;background:hsl(var(--background));border:1px solid hsl(var(--border));font-size:0.875rem}`}</style>
     </AdminLayout>
   );

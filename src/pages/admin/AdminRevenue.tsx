@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { toast } from "sonner";
 import { CHART_COLORS } from "@/lib/chartPalette";
 import { supabase } from "@/integrations/supabase/client";
 import { SkeletonPageHeader, SkeletonStatGrid, SkeletonChartCard } from "@/components/skeletons/DashboardSkeletons";
@@ -18,14 +19,10 @@ const AdminRevenue = () => {
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    try {
-      const { data } = await supabase.from("businesses").select("id, name, created_at").limit(10000);
-      setBusinesses(data || []);
-    } catch {
-      // Keep prior state on transient failure.
-    } finally {
-      setLoading(false);
-    }
+    const { data, error } = await supabase.from("businesses").select("id, name, created_at").limit(1000);
+    if (error) toast.error("Failed to load revenue metrics: " + error.message);
+    setBusinesses(data || []);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -55,10 +52,8 @@ const AdminRevenue = () => {
   });
 
   const plans = [
-    { plan: "Free", value: 0, count: free },
-    { plan: "Starter", value: 0, count: 0 },
-    { plan: "Pro", value: 0, count: 0 },
-    { plan: "Enterprise", value: 0, count: 0 },
+    { plan: "1-Month Free Trial", value: 0, count: free },
+    { plan: "Full Access (₹799/mo)", value: 0, count: 0 },
   ];
 
   if (loading) {
@@ -109,11 +104,7 @@ const AdminRevenue = () => {
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="m" stroke="hsl(var(--muted-foreground))" fontSize={12} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={32} />
-              <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
-              />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
               <Area type="monotone" dataKey="businesses" stroke={CHART_COLORS.positive} fill="url(#rev)" strokeWidth={2.5} />
             </AreaChart>
           </ResponsiveContainer>
@@ -123,17 +114,13 @@ const AdminRevenue = () => {
           <ResponsiveContainer width="100%" height={200}>
             <PieChart>
               <Pie
-                data={[{ name: "Free", value: free }, { name: "Paid", value: paid }]}
+                data={[{ name: "Free", value: free }, { name: "Paid", value: paid || 0.0001 }]}
                 dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={4}
               >
                 <Cell fill={CHART_COLORS.slate} />
                 <Cell fill={CHART_COLORS.primary} />
               </Pie>
-              <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
-              />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }} />
             </PieChart>
           </ResponsiveContainer>
           <div className="text-xs space-y-1.5 mt-3">
@@ -151,9 +138,7 @@ const AdminRevenue = () => {
               <XAxis dataKey="plan" stroke="hsl(var(--muted-foreground))" fontSize={12} />
               <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} width={40} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
               <Tooltip
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--foreground))" }}
-                labelStyle={{ color: "hsl(var(--foreground))", fontWeight: 600 }}
-                itemStyle={{ color: "hsl(var(--foreground))" }}
+                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem" }}
                 formatter={(v: any) => fmt(v)}
               />
               <Bar dataKey="value" radius={[8, 8, 0, 0]}>
