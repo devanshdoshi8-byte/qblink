@@ -127,7 +127,22 @@ const JoinQueue = () => {
   const [loading, setLoading] = useState(true);
   const isOnline = useOnlineStatus();
   const [joining, setJoining] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+
+  const handleGoogleSignIn = async () => {
+    setJoinError(null);
+    setGoogleLoading(true);
+    const redirectTo = `${window.location.origin}/join/${queueId || ""}`;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo },
+    });
+    if (error) {
+      setGoogleLoading(false);
+      setJoinError(error.message || "Could not start Google sign-in.");
+    }
+  };
   const [showJoinSuccess, setShowJoinSuccess] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -1358,6 +1373,35 @@ const JoinQueue = () => {
                         <li>You'll be alerted when it's your turn.</li>
                       </ol>
                     </div>
+                    {!user && (
+                      <div className="mb-4 space-y-3">
+                        <button
+                          type="button"
+                          onClick={handleGoogleSignIn}
+                          disabled={joining || googleLoading}
+                          className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-background border border-border hover:bg-muted/60 text-foreground text-sm font-semibold flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50"
+                        >
+                          {googleLoading ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                              <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.23 1.16-3.25 0-6.01-2.2-7-5.15H1.01v3.14C3.03 21.15 7.21 24 12 24Z" />
+                              <path fill="#FBBC05" d="M5 14c-.25-.73-.39-1.51-.39-2.32 0-.81.14-1.59.39-2.32V6.22H1.01C.37 7.5 0 8.95 0 10.5v2.36c0 1.55.37 3 .99 4.28L5 14Z" />
+                              <path fill="#EA4335" d="M12 4.85c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.03 2.85 1.01 6.86l3.99 3.14c.99-2.95 3.75-5.15 7-5.15Z" />
+                            </svg>
+                          )}
+                          <span>{googleLoading ? "Redirecting to Google..." : "Sign in with Google to join"}</span>
+                        </button>
+                        <div className="relative flex items-center py-0.5">
+                          <div className="flex-grow border-t border-border" />
+                          <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                            or join with name &amp; phone
+                          </span>
+                          <div className="flex-grow border-t border-border" />
+                        </div>
+                      </div>
+                    )}
                     <div className="space-y-3 mb-4">
                       <PrefillNotice
                         visible={prefilled}
