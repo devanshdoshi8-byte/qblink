@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import { Activity, TrendingUp, TrendingDown, Lightbulb } from "lucide-react";
@@ -65,12 +66,21 @@ const Content = ({ businessId, businessName }: { businessId: string; businessNam
       // Trigger snapshot
       await supabase.rpc("snapshot_queue_health", { p_business_id: businessId });
 
-      const [{ data: bData }, { data: hData }, { data: qList }, { data: branchData }] = await Promise.all([
+      const [
+        { data: bData, error: e1 },
+        { data: hData, error: e2 },
+        { data: qList, error: e3 },
+        { data: branchData, error: e4 },
+      ] = await Promise.all([
         supabase.rpc("get_business_health", { p_business_id: businessId, p_days: 7 }),
         supabase.from("queue_health_daily").select("*").eq("business_id", businessId).is("queue_id", null).order("day", { ascending: true }).limit(30),
-        supabase.from("queues").select("id, name").eq("business_id", businessId),
+        supabase.from("queues").select("id, name").eq("business_id", businessId).limit(200),
         supabase.rpc("get_owner_health_branches", { p_days: 7 }),
       ]);
+      const err = e1 || e2 || e3 || e4;
+      if (err) {
+        toast.error("Failed to load queue health: " + err.message);
+      }
 
       setBiz(Array.isArray(bData) ? bData[0] : bData);
       setHistory((hData as any) || []);

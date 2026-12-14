@@ -187,12 +187,12 @@ export function getActiveWaitMinutes(
     : rows;
 
   return activeRows
-    .filter((v) => v.status === "served" && v.served_at && v.joined_at)
+    .filter((v) => v.status === "served" && (v.called_at || v.served_at) && v.joined_at)
     .map((v) => {
       const joined = parseTimestampMs(v.joined_at);
-      const served = parseTimestampMs(v.served_at);
-      if (joined === null || served === null) return NaN;
-      return (served - joined) / 60000;
+      const waitEnd = parseTimestampMs(v.called_at) ?? parseTimestampMs(v.served_at);
+      if (joined === null || waitEnd === null) return NaN;
+      return (waitEnd - joined) / 60000;
     })
     .filter((mins) => Number.isFinite(mins) && mins >= 0 && mins <= maxWaitMinutes);
 }

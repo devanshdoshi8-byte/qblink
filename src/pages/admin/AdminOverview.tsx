@@ -226,6 +226,15 @@ const AdminOverview = () => {
         </span>
       </div>
 
+      {loadError && (
+        <div role="alert" className="mb-6 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-sm text-destructive font-medium">Failed to load overview metrics: {loadError}</p>
+          <button type="button" onClick={load} className="px-3 py-1.5 rounded-xl bg-card border border-border text-xs font-semibold hover:bg-muted">
+            Retry
+          </button>
+        </div>
+      )}
+
       <AdminOnboardingChecklist />
 
       <MagicBento
