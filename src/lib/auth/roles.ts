@@ -1,4 +1,4 @@
-import { getChosenPortalRole, setChosenPortalRole, type PortalRole } from "./authService";
+﻿import { getChosenPortalRole, setChosenPortalRole, type PortalRole } from "./authService";
 
 const LAST_MODE_KEY = "qblink:last_active_mode";
 

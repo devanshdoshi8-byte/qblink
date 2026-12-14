@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { ArrowRight, Award, CheckCircle2, Cpu, Globe2, HelpCircle, ShieldCheck, Sparkles, Timer } from "lucide-react";
 import SEO from "@/components/SEO";
 import { TopNav } from "@/components/qb/TopNav";
@@ -213,6 +213,9 @@ const Compare = () => {
             </span>
           </div>
 
+          <p className="sm:hidden text-xs text-muted-foreground mb-2 text-right">
+            Swipe horizontally to compare →
+          </p>
           <div className="rounded-2xl border border-border bg-card overflow-x-auto shadow-sm">
             <table className="w-full min-w-[820px] text-left border-collapse">
               <thead>

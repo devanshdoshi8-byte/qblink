@@ -1481,6 +1481,8 @@ const JoinQueue = () => {
                         const { error } = await (supabase as any).rpc("check_in_visitor", { p_visitor_id: myVisitorId });
                         if (error) return toast.error(error.message || "Check-in failed");
                         toast.success("Checked in — the counter has been notified");
+                        if (queueId) clearActiveToken(queueId);
+                        navigate("/");
                       }}
                       className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
                       aria-label="Confirm arrival and check in"
@@ -1497,12 +1499,32 @@ const JoinQueue = () => {
                       <CheckCircle className="w-8 h-8 text-success" />
                     </div>
                     <h2 className="text-xl font-bold text-foreground mb-2">You've Been Served</h2>
-                    <p className="text-sm text-muted-foreground">Thank you for visiting!</p>
+                    <p className="text-sm text-muted-foreground mb-4">Thank you for visiting!</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (queueId) clearActiveToken(queueId);
+                        navigate("/");
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
+                    >
+                      Back to Home
+                    </button>
                   </>
                 ) : (
                   <>
                     <h2 className="text-xl font-bold text-warning mb-2">Skipped</h2>
-                    <p className="text-sm text-muted-foreground">You were skipped. Please check with the counter.</p>
+                    <p className="text-sm text-muted-foreground mb-4">You were skipped. Please check with the counter.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (queueId) clearActiveToken(queueId);
+                        navigate("/");
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm font-semibold hover:bg-muted"
+                    >
+                      Back to Home
+                    </button>
                   </>
                 )}
               </div>

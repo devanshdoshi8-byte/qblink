@@ -51,12 +51,14 @@ const MenuBoard = ({ businessId, businessName }: { businessId: string; businessN
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("menu_items")
       .select("*")
       .eq("business_id", businessId)
       .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .limit(200);
+    if (error) toast.error("Failed to load menu items: " + error.message);
     setItems((data ?? []) as MenuItem[]);
     setLoading(false);
   };

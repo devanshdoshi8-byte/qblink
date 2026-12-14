@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import { MagicBento } from "@/components/reactbits";
@@ -65,10 +66,12 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
 
       const qIds = (qs || []).map((q) => q.id);
       if (qIds.length > 0) {
-        const { data: vs } = await supabase
+        const { data: vs, error: vsErr } = await supabase
           .from("queue_visitors")
           .select("queue_id, session_id, status, joined_at, served_at")
-          .in("queue_id", qIds);
+          .in("queue_id", qIds)
+          .limit(2000);
+        if (vsErr) toast.error("Failed to load session history: " + vsErr.message);
         setSessionVisitors((vs as SessionVisitor[]) || []);
       } else {
         setSessionVisitors([]);

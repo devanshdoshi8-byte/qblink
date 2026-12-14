@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import { MagicBento } from "@/components/reactbits";
@@ -62,19 +63,26 @@ const InsightsContent = ({
   const [refreshedAt, setRefreshedAt] = useState<Date>(new Date());
 
   const fetchAll = useCallback(async () => {
-    const { data: queues } = await supabase
-      .from("queues").select("id").eq("business_id", businessId);
+    const { data: queues, error: qErr } = await supabase
+      .from("queues").select("id").eq("business_id", businessId).limit(200);
+    if (qErr) {
+      toast.error("Failed to load insights: " + qErr.message);
+      setLoading(false);
+      return;
+    }
     const queueIds = (queues || []).map((q: any) => q.id);
     if (queueIds.length === 0) {
       setVisitors([]); setHealth(null); setLoading(false); return;
     }
     const since = subDays(new Date(), 30).toISOString();
-    const { data: v } = await supabase
+    const { data: v, error: vErr } = await supabase
       .from("queue_visitors")
       .select("id,queue_id,status,joined_at,called_at,served_at,phone,checked_in_at")
       .in("queue_id", queueIds)
       .gte("joined_at", since)
-      .order("joined_at", { ascending: false });
+      .order("joined_at", { ascending: false })
+      .limit(2000);
+    if (vErr) toast.error("Failed to load visitor insights: " + vErr.message);
     setVisitors((v || []) as Visitor[]);
 
     const { data: ev } = await (supabase as any)

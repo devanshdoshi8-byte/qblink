@@ -289,20 +289,37 @@ const CustomerDashboard = () => {
   }, [queuesByBiz, pickerBiz]);
 
   const fetchData = async () => {
-    const { data: bizRaw } = await supabase
-      .from("businesses")
-      .select("*")
-      .order("is_sponsored" as any, { ascending: false })
-      .order("is_featured" as any, { ascending: false })
-      .order("is_recommended", { ascending: false })
-      .order("display_rank" as any, { ascending: false })
-      .order("created_at", { ascending: false });
+    const [
+      { data: bizRaw, error: bizErr },
+      { data: queues, error: qErr },
+      { data: visitors, error: visErr },
+    ] = await Promise.all([
+      supabase
+        .from("businesses")
+        .select("*")
+        .order("is_sponsored" as any, { ascending: false })
+        .order("is_featured" as any, { ascending: false })
+        .order("is_recommended", { ascending: false })
+        .order("display_rank" as any, { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(500),
+      supabase
+        .from("queues")
+        .select("id, business_id, name, status, estimated_service_time, parent_queue_id, queue_type, table_size" as any)
+        .limit(1000),
+      (supabase as any)
+        .from("queue_visitors_public")
+        .select("queue_id, status")
+        .eq("status", "waiting")
+        .limit(2000),
+    ]);
+    const err = bizErr || qErr || visErr;
+    if (err) {
+      toast.error("Failed to load live venues: " + err.message);
+      return;
+    }
     // Respect Customer Discovery: hide businesses that have opted out.
     const biz = (bizRaw || []).filter((b: any) => b.discovery_enabled !== false);
-    const { data: queues } = await supabase
-      .from("queues")
-      .select("id, business_id, name, status, estimated_service_time, parent_queue_id, queue_type, table_size" as any);
-    const { data: visitors } = await (supabase as any).from("queue_visitors_public").select("queue_id, status").eq("status", "waiting");
 
     const map: Record<string, QueueInfo> = {};
     const byBiz: Record<string, QueueOption[]> = {};

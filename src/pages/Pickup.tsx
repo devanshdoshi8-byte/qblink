@@ -38,12 +38,14 @@ const PickupBoard = ({ businessId, businessName }: { businessId: string; busines
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("pickup_orders")
       .select("*")
       .eq("business_id", businessId)
       .neq("status", "picked_up")
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .limit(200);
+    if (error) toast.error("Failed to load pickup orders: " + error.message);
     setOrders((data ?? []) as unknown as Order[]);
     setLoading(false);
   };

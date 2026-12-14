@@ -1,4 +1,4 @@
-import { useEffect, useRef, type HTMLAttributes } from "react";
+﻿import { useEffect, useRef, type HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 export interface AsciiRippleProps extends HTMLAttributes<HTMLDivElement> {

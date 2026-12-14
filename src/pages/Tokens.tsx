@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import { Search, Download, Clock, CheckCircle, Phone, SkipForward } from "lucide-react";
@@ -40,11 +41,17 @@ const TokensContent = ({ businessId }: { businessId: string }) => {
   }, [businessId]);
 
   const fetchTokens = async () => {
-    const { data: queues } = await supabase.from("queues").select("id").eq("business_id", businessId);
+    const { data: queues, error: qErr } = await supabase.from("queues").select("id").eq("business_id", businessId).limit(200);
+    if (qErr) {
+      toast.error("Failed to load queues: " + qErr.message);
+      setLoading(false);
+      return;
+    }
     const ids = queues?.map(q => q.id) || [];
     let data: any[] = [];
     if (ids.length > 0) {
-      const res = await supabase.from("queue_visitors").select("*").in("queue_id", ids).order("joined_at", { ascending: false });
+      const res = await supabase.from("queue_visitors").select("*").in("queue_id", ids).order("joined_at", { ascending: false }).limit(1000);
+      if (res.error) toast.error("Failed to load tokens: " + res.error.message);
       data = res.data || [];
     }
     setTokens(data);

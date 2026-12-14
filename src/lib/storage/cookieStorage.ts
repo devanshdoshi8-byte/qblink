@@ -1,4 +1,4 @@
-export interface SavedCustomerDetails {
+﻿export interface SavedCustomerDetails {
   name?: string;
   phone?: string;
   email?: string;

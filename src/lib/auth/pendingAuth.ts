@@ -1,4 +1,4 @@
-const PREFIX = "qblink:pending:";
+﻿const PREFIX = "qblink:pending:";
 
 export function setPending(key: string, value: string): void {
   try {

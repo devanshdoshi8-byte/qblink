@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+﻿import { describe, it, expect } from "vitest";
 import { evaluateAiFirewall, sanitizeChatMessages } from "@/lib/aiFirewall";
 
 describe("Qblink AI Firewall", () => {

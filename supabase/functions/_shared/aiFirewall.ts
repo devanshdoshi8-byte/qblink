@@ -1,4 +1,4 @@
-export interface FirewallVerdict {
+﻿export interface FirewallVerdict {
   allowed: boolean;
   reason?: "prompt_injection" | "off_topic_code" | "off_topic_general" | "invalid_input";
   refusalMessage?: string;

@@ -99,6 +99,8 @@ const OperatingHoursCard = ({ businessId }: { businessId: string }) => {
                 </span>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={!d.closed}
                   onClick={() => setDay(i, { closed: !d.closed })}
                   aria-label={`Toggle ${DAY_LABELS[i]} ${d.closed ? "open" : "closed"}`}
                   className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${!d.closed ? "bg-primary" : "bg-muted"}`}

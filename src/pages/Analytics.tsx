@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import BusinessLayout from "@/components/business/BusinessLayout";
 import AIInsights from "@/components/AIInsights";
@@ -40,11 +41,17 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
     const days = range === "week" ? 7 : range === "month" ? 30 : 90;
     const since = startOfDay(subDays(new Date(), days)).toISOString();
 
-    const { data: queues } = await supabase.from("queues").select("id, name").eq("business_id", businessId);
+    const { data: queues, error: qErr } = await supabase.from("queues").select("id, name").eq("business_id", businessId).limit(200);
+    if (qErr) {
+      toast.error("Failed to load analytics: " + qErr.message);
+      setLoading(false);
+      return;
+    }
     const queueIds = queues?.map(q => q.id) || [];
 
-    const { data: reviews } = await supabase
-      .from("business_reviews").select("rating").eq("business_id", businessId);
+    const { data: reviews, error: revErr } = await supabase
+      .from("business_reviews").select("rating").eq("business_id", businessId).limit(500);
+    if (revErr) toast.error("Failed to load reviews: " + revErr.message);
     const rs = (reviews || []).map((r: any) => Number(r.rating)).filter((n) => !Number.isNaN(n));
     setRating({
       avg: rs.length ? Math.round((rs.reduce((a, b) => a + b, 0) / rs.length) * 10) / 10 : 0,
@@ -58,8 +65,13 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
       return;
     }
 
-    const { data: visitors } = await supabase
-      .from("queue_visitors").select("*").in("queue_id", queueIds).gte("joined_at", since);
+    const { data: visitors, error: visErr } = await supabase
+      .from("queue_visitors").select("*").in("queue_id", queueIds).gte("joined_at", since).limit(2000);
+    if (visErr) {
+      toast.error("Failed to load visitor analytics: " + visErr.message);
+      setLoading(false);
+      return;
+    }
 
     const all = visitors || [];
     setRawVisitors(all.map((v: any) => ({ queue_id: v.queue_id, joined_at: v.joined_at, status: v.status, served_at: v.served_at })));

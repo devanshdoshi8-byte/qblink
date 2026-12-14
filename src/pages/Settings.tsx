@@ -447,7 +447,14 @@ const Toggle = ({ label, desc, value, onChange }: { label: string; desc: string;
       <p className="text-sm font-medium text-foreground">{label}</p>
       <p className="text-xs text-muted-foreground">{desc}</p>
     </div>
-    <button onClick={() => onChange(!value)} className={`relative w-11 h-6 rounded-full transition-colors ${value ? "bg-primary" : "bg-muted"}`}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={value}
+      aria-label={label}
+      onClick={() => onChange(!value)}
+      className={`relative w-11 h-6 rounded-full transition-colors ${value ? "bg-primary" : "bg-muted"}`}
+    >
       <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-background rounded-full shadow transition-transform ${value ? "translate-x-5" : ""}`} />
     </button>
   </div>
@@ -483,6 +490,9 @@ const VisibilityRow = ({
         </span>
       </div>
       <button
+        type="button"
+        role="switch"
+        aria-checked={value}
         onClick={() => onChange(!value)}
         aria-label={`Toggle ${label}`}
         className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${value ? "bg-primary" : "bg-muted"}`}
