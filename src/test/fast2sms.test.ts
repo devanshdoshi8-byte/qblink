@@ -158,7 +158,16 @@ describe("Fast2SMS Integration Suite", () => {
   });
 
   describe("SMSAdapter Integration", () => {
-    it("rejects non-OTP queue milestones from SMS to protect SMS credits", async () => {
+    it("dispatches queue milestone alerts via Fast2SMS provider", async () => {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          return: true,
+          request_id: "req_adapter_queue_alert_test",
+          message: ["SMS sent"],
+        }),
+      });
+
       const result = await SMSAdapter.send({
         toPhone: "9876543210",
         businessName: "Aroma Cafe",
@@ -168,10 +177,11 @@ describe("Fast2SMS Integration Suite", () => {
         bodyText: "Aroma Cafe is now serving ticket #5 at Counter 1.",
       });
 
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
       expect(result.channel).toBe("sms");
-      expect(result.mode).toBe("disabled");
-      expect(result.error).toContain("restricted strictly to OTP verification");
+      expect(result.provider).toBe("fast2sms");
+      expect(result.mode).toBe("production");
+      expect(result.messageId).toBe("req_adapter_queue_alert_test");
     });
 
     it("allows and dispatches OTP verification via Fast2SMS provider", async () => {

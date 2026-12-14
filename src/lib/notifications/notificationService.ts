@@ -12,7 +12,7 @@
  */
 
 import { WebPushProvider, NotificationPermissionState } from "./providers/webPushProvider";
-import { WhatsAppAdapter, ExternalDispatchResult } from "./providers/externalAdapters";
+import { WhatsAppAdapter, SMSAdapter, ExternalDispatchResult } from "./providers/externalAdapters";
 
 export type NotificationChannel = "push" | "whatsapp" | "sms" | "in_app";
 
@@ -173,12 +173,8 @@ class NotificationService {
       waitMinutes,
     });
 
-    // SMS is strictly restricted to OTP verification only to protect the SMS credit quota.
-    // Queue milestones are delivered via browser Web Push and in-app alerts.
-    const defaultChannels: NotificationChannel[] = ["push"];
-    const enabledChannels = (preferences?.enabledChannels || defaultChannels).filter(
-      (ch) => ch !== "sms"
-    );
+    const defaultChannels: NotificationChannel[] = ["push", "sms"];
+    const enabledChannels = preferences?.enabledChannels || defaultChannels;
     const channelsDispatched: NotificationChannel[] = [];
 
     // 1. Browser Web Push / Web Notification API
@@ -206,7 +202,19 @@ class NotificationService {
       if (res.success) channelsDispatched.push("whatsapp");
     }
 
-    // SMS is strictly restricted to OTP verification only (filtered above).
+    // 3. SMS (Fast2SMS)
+    if (enabledChannels.includes("sms") && (phone || preferences?.phone)) {
+      const targetPhone = (phone || preferences?.phone)!;
+      const res: ExternalDispatchResult = await SMSAdapter.send({
+        toPhone: targetPhone,
+        businessName,
+        queueName,
+        tokenNumber,
+        messageType: eventType as any,
+        bodyText: body,
+      });
+      if (res.success) channelsDispatched.push("sms");
+    }
 
     // Mark as dispatched in session cache
     this.dispatchedCache.add(dedupKey);
