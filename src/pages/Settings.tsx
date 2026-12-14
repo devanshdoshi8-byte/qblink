@@ -8,6 +8,7 @@ import InfoHint from "@/components/InfoHint";
 import OperatingHoursCard from "@/components/business/OperatingHoursCard";
 import GlideSelect from "@/components/reactbits/GlideSelect";
 import WakeSlider from "@/components/reactbits/WakeSlider";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import {
   DEFAULT_INACTIVITY_MINUTES,
   MAX_INACTIVITY_MINUTES,
@@ -56,11 +57,22 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
     readStoredInactivityMinutes(businessId)
   );
   const [savingInactivity, setSavingInactivity] = useState(false);
+  const [previewServiceTime, setPreviewServiceTime] = useState<number>(5);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
 
   useEffect(() => { fetchBiz(); }, [businessId]);
 
   const fetchBiz = async () => {
-    const { data } = await supabase.from("businesses").select("*").eq("id", businessId).maybeSingle();
+    const [{ data }, { data: qData }] = await Promise.all([
+      supabase.from("businesses").select("*").eq("id", businessId).maybeSingle(),
+      supabase.from("queues").select("estimated_service_time").eq("business_id", businessId).limit(50),
+    ]);
+    if (qData && qData.length > 0) {
+      const avg = Math.round(
+        qData.reduce((sum, q) => sum + (Number(q.estimated_service_time) || 5), 0) / qData.length
+      );
+      if (avg > 0) setPreviewServiceTime(avg);
+    }
     if (data) {
       // Real record only — never seed the owner's form with sample content.
       setBiz({
@@ -152,8 +164,12 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
     if (error) toast.error(error.message); else { toast.success("Password updated"); setNewPass(""); }
   };
 
-  const deleteAccount = async () => {
-    if (!confirm("Are you sure? This will delete your business and all queue data permanently.")) return;
+  const deleteAccount = () => {
+    setConfirmDeleteAccount(true);
+  };
+
+  const confirmDeleteAccountAction = async () => {
+    setConfirmDeleteAccount(false);
     await supabase.from("businesses").delete().eq("id", businessId);
     await signOut();
     toast.success("Account deleted");
@@ -374,7 +390,7 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
             benefits={["Builds trust", "Reduces uncertainty", "Helps customers choose the best time to visit"]}
           />
 
-          <VisibilityPreview visibility={visibility} businessName={biz.name || "Your business"} />
+          <VisibilityPreview visibility={visibility} businessName={biz.name || "Your business"} serviceMinutes={previewServiceTime} />
         </Card>
 
         {/* Security */}
@@ -393,6 +409,15 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
           </button>
         </Card>
       </div>
+
+      <AdminConfirmDialog
+        open={confirmDeleteAccount}
+        onOpenChange={setConfirmDeleteAccount}
+        title="Delete business account?"
+        description="Are you sure? This will delete your business and all queue data permanently."
+        confirmLabel="Delete Account"
+        onConfirm={confirmDeleteAccountAction}
+      />
 
       <style>{`.input{width:100%;padding:0.625rem 0.875rem;border-radius:0.75rem;background:hsl(var(--background));border:1px solid hsl(var(--border));color:hsl(var(--foreground));font-size:0.875rem}.input:focus{outline:none;box-shadow:0 0 0 2px hsl(var(--primary)/0.3)}`}</style>
     </div>
@@ -476,11 +501,15 @@ const VisibilityRow = ({
 const VisibilityPreview = ({
   visibility,
   businessName,
+  serviceMinutes,
 }: {
   visibility: { discovery_enabled: boolean; remote_joining_enabled: boolean; show_live_queue_info: boolean };
   businessName: string;
+  serviceMinutes: number;
 }) => {
   const { discovery_enabled, remote_joining_enabled, show_live_queue_info } = visibility;
+  const sampleWaiting = 7;
+  const estimatedWait = Math.max(1, sampleWaiting * serviceMinutes);
 
   return (
     <div className="mt-2 rounded-2xl border border-primary/20 bg-primary/5 p-4">
@@ -504,7 +533,7 @@ const VisibilityPreview = ({
                 <div className="flex items-center gap-1 text-[10px] uppercase text-muted-foreground tracking-wider">
                   <Clock className="w-3 h-3" /> Waiting time
                 </div>
-                <p className="text-lg font-bold text-foreground mt-0.5">~12 min</p>
+                <p className="text-lg font-bold text-foreground mt-0.5">~{estimatedWait} min</p>
               </div>
               <div className="rounded-lg bg-muted/50 p-2.5">
                 <div className="flex items-center gap-1 text-[10px] uppercase text-muted-foreground tracking-wider">

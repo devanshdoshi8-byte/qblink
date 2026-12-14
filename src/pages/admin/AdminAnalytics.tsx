@@ -76,20 +76,8 @@ const AdminAnalytics = () => {
   const completion = scoped.length ? Math.round((served.length / scoped.length) * 100) : 0;
   const dropOff = scoped.length ? +((dropped.length / scoped.length) * 100).toFixed(1) : 0;
 
-  // Daily active sets
+  // Daily active businesses set
   const todayBiz = new Set(vToday.map(v => queueBiz.get(v.queue_id)).filter(Boolean));
-  const phoneSet = new Set(vToday.map(v => (v.phone || v.visitor_name)).filter(Boolean));
-
-  // Repeat usage: customers with 2+ visits in range, by phone/name
-  const counts: Record<string, number> = {};
-  scoped.forEach(v => {
-    const k = v.phone || v.visitor_name;
-    if (!k) return;
-    counts[k] = (counts[k] || 0) + 1;
-  });
-  const repeaters = Object.values(counts).filter(n => n > 1).length;
-  const uniques = Object.keys(counts).length;
-  const repeatPct = uniques ? Math.round((repeaters / uniques) * 100) : 0;
 
   // Growth: weekly buckets across the selected range
   const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
@@ -169,7 +157,7 @@ const AdminAnalytics = () => {
     return (
       <AdminLayout>
         <SkeletonPageHeader />
-        <SkeletonStatGrid count={8} className="mb-6 md:grid-cols-4" />
+        <SkeletonStatGrid count={6} className="mb-6 md:grid-cols-3" />
         <div className="grid lg:grid-cols-3 gap-4 mb-6">
           <SkeletonChartCard wide />
           <SkeletonChartCard height={260} />
@@ -215,7 +203,7 @@ const AdminAnalytics = () => {
 
       <div className="mb-6">
         <MagicBento
-          columns={4}
+          columns={3}
           gap={12}
           enableSpotlight
           enableBorderGlow
@@ -225,10 +213,8 @@ const AdminAnalytics = () => {
             { id: "served", label: "Total served", title: `${completion}% completion`, value: served.length.toLocaleString(), description: "Visitors marked served." },
             { id: "avg-wait", label: "Avg wait time", title: "Across served", value: `${avgWait}m`, description: "Active average wait excluding >60m outliers." },
             { id: "active-biz", label: "Daily active businesses", title: "Today", value: todayBiz.size.toString(), description: "Businesses serving customers today." },
-            { id: "active-cust", label: "Daily active customers", title: "Today", value: phoneSet.size.toString(), description: "Unique customer phone numbers today." },
             { id: "completion", label: "Queue completion rate", title: "Served / total", value: `${completion}%`, description: "Percentage of joined visitors served." },
             { id: "drop-off", label: "Drop-off rate", title: "Skipped / removed", value: `${dropOff}%`, description: "Visitors who left before service." },
-            { id: "repeat", label: "Repeat usage", title: `${repeaters} of ${uniques} unique`, value: `${repeatPct}%`, description: "Returning phone numbers across visits." },
           ]}
         />
       </div>

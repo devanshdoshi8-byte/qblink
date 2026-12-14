@@ -6,6 +6,7 @@ import { Plus, Trash2, Pencil, Loader2, UtensilsCrossed, Save, X, Clock, IndianR
 import EmptyState from "@/components/EmptyState";
 import { supportsPickup } from "@/lib/categories";
 import { Link } from "react-router-dom";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 
 interface MenuItem {
   id: string;
@@ -97,8 +98,16 @@ const MenuBoard = ({ businessId, businessName }: { businessId: string; businessN
     });
   };
 
-  const remove = async (it: MenuItem) => {
-    if (!confirm(`Remove "${it.name}" from the menu?`)) return;
+  const [confirmRemoveItem, setConfirmRemoveItem] = useState<MenuItem | null>(null);
+
+  const remove = (it: MenuItem) => {
+    setConfirmRemoveItem(it);
+  };
+
+  const confirmRemoveAction = async () => {
+    if (!confirmRemoveItem) return;
+    const it = confirmRemoveItem;
+    setConfirmRemoveItem(null);
     const { error } = await supabase.from("menu_items").delete().eq("id", it.id);
     if (error) { toast.error("Could not delete"); return; }
     toast.success("Removed");
@@ -209,6 +218,14 @@ const MenuBoard = ({ businessId, businessName }: { businessId: string; businessN
           </ul>
         )}
       </div>
+      <AdminConfirmDialog
+        open={Boolean(confirmRemoveItem)}
+        onOpenChange={(open) => { if (!open) setConfirmRemoveItem(null); }}
+        title="Remove menu item?"
+        description={`Remove "${confirmRemoveItem?.name}" from the menu?`}
+        confirmLabel="Remove"
+        onConfirm={confirmRemoveAction}
+      />
     </div>
   );
 };

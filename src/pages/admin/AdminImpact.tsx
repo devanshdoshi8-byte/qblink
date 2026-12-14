@@ -2,36 +2,60 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { getActiveWaitMinutes } from "@/lib/queueInactivity";
 import { HeartPulse, Clock, Users, Building2, Activity, Stethoscope, Landmark } from "lucide-react";
 
+const PAGE_SIZE = 1000;
+const MAX_VALID_WAIT_MINS = 180;
+
 const AdminImpact = () => {
-  const [m, setM] = useState({ totalHours: 0, totalServed: 0, businesses: 0, customers: 0, queues: 0, healthcare: 0, government: 0 });
+  const [m, setM] = useState({ totalHours: 0, totalServed: 0, businesses: 0, queues: 0, healthcare: 0, government: 0 });
 
   useEffect(() => {
     (async () => {
-      const [v, b, c, q, hc, gov] = await Promise.all([
-        supabase.from("queue_visitors").select("queue_id, status, joined_at, served_at, called_at", { count: "exact" }).eq("status", "served").not("served_at", "is", null).limit(2000),
+      const [servedCountRes, b, q, hc, gov] = await Promise.all([
+        supabase.from("queue_visitors").select("id", { count: "exact", head: true }).eq("status", "served"),
         supabase.from("businesses").select("id", { count: "exact", head: true }),
-        supabase.from("customer_profiles").select("id", { count: "exact", head: true }),
-        supabase.from("queues").select("id", { count: "exact", head: true }),
-        supabase.from("businesses").select("id", { count: "exact", head: true }).ilike("category", "%clinic%"),
-        supabase.from("businesses").select("id", { count: "exact", head: true }).ilike("category", "%government%"),
+        supabase.from("queues").select("id", { count: "exact", head: true }).eq("status", "active"),
+        supabase.from("queues").select("id, businesses!inner(category)", { count: "exact", head: true }).ilike("businesses.category", "%clinic%"),
+        supabase.from("queues").select("id, businesses!inner(category)", { count: "exact", head: true }).ilike("businesses.category", "%government%"),
       ]);
-      const err = v.error || b.error || c.error || q.error || hc.error || gov.error;
+      const err = servedCountRes.error || b.error || q.error || hc.error || gov.error;
       if (err) {
         toast.error("Failed to load impact metrics: " + err.message);
         return;
       }
-      const visitors = v.data || [];
-      const activeWaits = getActiveWaitMinutes(visitors);
-      const totalMinutes = activeWaits.reduce((sum, mins) => sum + mins, 0);
-      const physicalEstimate = totalMinutes * 0.6; // assume 60% would have been physical wait
+
+      // Paginate through all remote/QR served visits (entry_source = "app") to avoid PostgREST's 1,000-row cap
+      let totalWaitMinutes = 0;
+      let from = 0;
+      while (true) {
+        const { data: page, error: pageErr } = await supabase
+          .from("queue_visitors")
+          .select("joined_at, called_at")
+          .eq("status", "served")
+          .eq("entry_source", "app")
+          .not("called_at", "is", null)
+          .range(from, from + PAGE_SIZE - 1);
+        if (pageErr) {
+          toast.error("Failed to load remote wait metrics: " + pageErr.message);
+          return;
+        }
+        if (!page?.length) break;
+        for (const row of page) {
+          if (!row.joined_at || !row.called_at) continue;
+          const mins = (new Date(row.called_at).getTime() - new Date(row.joined_at).getTime()) / 60000;
+          if (mins >= 0 && mins <= MAX_VALID_WAIT_MINS) {
+            totalWaitMinutes += mins;
+          }
+        }
+        if (page.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+      }
+
       setM({
-        totalHours: Math.round(physicalEstimate / 60),
-        totalServed: v.count || 0,
+        totalHours: Math.round(totalWaitMinutes / 60),
+        totalServed: servedCountRes.count || 0,
         businesses: b.count || 0,
-        customers: c.count || 0,
         queues: q.count || 0,
         healthcare: hc.count || 0,
         government: gov.count || 0,

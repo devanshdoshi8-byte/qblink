@@ -44,18 +44,12 @@ export class WhatsAppAdapter {
     }
 
     if (!this.isConfigured()) {
-      // Demo / Developer mode
-      console.log("[Qblink WhatsApp Demo Dispatch]", {
-        to: payload.toPhone,
-        messageType: payload.messageType,
-        text: payload.bodyText,
-      });
       return {
-        success: true,
+        success: false,
         channel: "whatsapp",
-        provider: "qblink-simulated-meta",
-        messageId: `wa_demo_${Date.now()}`,
-        mode: "demo",
+        provider: "meta-cloud",
+        mode: "disabled",
+        error: "WhatsApp integration is not configured",
       };
     }
 
