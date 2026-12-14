@@ -26,6 +26,7 @@ interface VisitorRow {
   queue_id: string;
   status: string;
   joined_at: string;
+  called_at: string | null;
   served_at: string | null;
 }
 
@@ -49,9 +50,10 @@ const CustomerAnalyticsBento = ({ userId }: CustomerAnalyticsBentoProps) => {
 
     const { data: visitors } = await (supabase as any)
       .from("queue_visitors")
-      .select("queue_id, status, joined_at, served_at")
+      .select("queue_id, status, joined_at, called_at, served_at")
       .eq("customer_user_id", userId)
-      .gte("joined_at", since);
+      .gte("joined_at", since)
+      .limit(2000);
 
     const all = (visitors || []) as VisitorRow[];
     if (all.length === 0) {
@@ -71,7 +73,13 @@ const CustomerAnalyticsBento = ({ userId }: CustomerAnalyticsBentoProps) => {
     const queueToBiz = new Map((queues || []).map((q) => [q.id, q.business_id]));
     const served = all.filter((v) => v.status === "served");
     const activeNow = all.filter((v) => v.status === "waiting" || v.status === "called").length;
-    const avgWait = computeActiveAvgWaitMinutes(served);
+    const waitDurations = served
+      .filter((v) => v.called_at && v.joined_at)
+      .map((v) => (new Date(v.called_at!).getTime() - new Date(v.joined_at).getTime()) / 60000)
+      .filter((m) => m >= 0 && m <= 180);
+    const avgWait = waitDurations.length > 0
+      ? Math.round(waitDurations.reduce((a, b) => a + b, 0) / waitDurations.length)
+      : computeActiveAvgWaitMinutes(served);
 
     const visitedBizIds = new Set(
       all.map((v) => queueToBiz.get(v.queue_id)).filter((id): id is string => Boolean(id))
@@ -119,7 +127,11 @@ const CustomerAnalyticsBento = ({ userId }: CustomerAnalyticsBentoProps) => {
     fetchCustomerAnalytics();
     const ch = supabase
       .channel(`customer-analytics-${userId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, fetchCustomerAnalytics)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "queue_visitors", filter: `customer_user_id=eq.${userId}` },
+        fetchCustomerAnalytics
+      )
       .subscribe();
     return () => {
       supabase.removeChannel(ch);

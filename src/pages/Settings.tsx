@@ -42,6 +42,7 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
   const [biz, setBiz] = useState({ name: "", category: "Restaurant", description: "", address: "" });
   const [notif, setNotif] = useState({ email: true, push: true, sms: false });
   const [newPass, setNewPass] = useState("");
+  const [confirmPass, setConfirmPass] = useState("");
   const [saving, setSaving] = useState(false);
   const [alerts, setAlerts] = useState<string[]>([]);
   const [industry, setIndustry] = useState<string>("");
@@ -159,9 +160,10 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
   };
 
   const changePassword = async () => {
-    if (newPass.length < 6) { toast.error("Password must be at least 6 characters"); return; }
+    if (newPass.length < 8) { toast.error("Password must be at least 8 characters"); return; }
+    if (newPass !== confirmPass) { toast.error("Passwords do not match"); return; }
     const { error } = await supabase.auth.updateUser({ password: newPass });
-    if (error) toast.error(error.message); else { toast.success("Password updated"); setNewPass(""); }
+    if (error) toast.error(error.message); else { toast.success("Password updated"); setNewPass(""); setConfirmPass(""); }
   };
 
   const deleteAccount = () => {
@@ -170,9 +172,16 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
 
   const confirmDeleteAccountAction = async () => {
     setConfirmDeleteAccount(false);
-    await supabase.from("businesses").delete().eq("id", businessId);
+    const { error } = await supabase.from("businesses").delete().eq("id", businessId);
+    if (error) {
+      toast.error("Failed to delete business: " + error.message);
+      return;
+    }
+    if (user?.id) {
+      await supabase.from("user_roles").delete().eq("user_id", user.id).eq("role", "business");
+    }
     await signOut();
-    toast.success("Account deleted");
+    toast.success("Business account deleted");
   };
 
   return (
@@ -395,8 +404,9 @@ const SettingsContent = ({ businessId }: { businessId: string }) => {
 
         {/* Security */}
         <Card icon={<Lock className="w-5 h-5 text-primary" />} title="Security">
-          <Input label="New Password" type="password" value={newPass} onChange={setNewPass} placeholder="At least 6 characters" />
-          <button onClick={changePassword} className="bg-card border border-border text-foreground py-2.5 rounded-xl text-sm font-semibold hover:bg-muted transition-colors">
+          <Input label="New Password" type="password" value={newPass} onChange={setNewPass} placeholder="At least 8 characters" />
+          <Input label="Confirm New Password" type="password" value={confirmPass} onChange={setConfirmPass} placeholder="Re-enter new password" />
+          <button type="button" onClick={changePassword} className="bg-card border border-border text-foreground py-2.5 rounded-xl text-sm font-semibold hover:bg-muted transition-colors">
             Update Password
           </button>
         </Card>

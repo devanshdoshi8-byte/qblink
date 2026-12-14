@@ -77,11 +77,15 @@ const BusinessSignUp = () => {
       let activeUser = user;
       let hasSession = Boolean(user);
 
+      const draftPayload = { name: businessName.trim(), category, description, address, default_settings: overrides };
       if (!activeUser) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth/business`,
+            data: { pending_business: draftPayload, role: "business" },
+          },
         });
         if (error) throw error;
         activeUser = data.user;
@@ -94,10 +98,10 @@ const BusinessSignUp = () => {
 
       if (!hasSession) {
         // Email confirmation is required before RLS allows inserting into businesses.
-        sessionStorage.setItem(
-          "qblink.pendingBusiness",
-          JSON.stringify({ name: businessName, category, description, address, default_settings: overrides }),
-        );
+        // Stored in both user_metadata (cross-tab/device) and localStorage.
+        try {
+          localStorage.setItem("qblink.pendingBusiness", JSON.stringify(draftPayload));
+        } catch {}
         toast.success("Account created! Please verify your email, then sign in to finish setup.");
         navigate("/auth/signin");
         return;
@@ -131,11 +135,13 @@ const BusinessSignUp = () => {
     }
     setGoogleBusy(true);
     try {
-      // Stash the draft so it can be created once a real session exists.
-      sessionStorage.setItem(
-        "qblink.pendingBusiness",
-        JSON.stringify({ name: businessName, category, description, address, default_settings: overrides }),
-      );
+      // Stash the draft in localStorage so it survives OAuth redirects cleanly.
+      try {
+        localStorage.setItem(
+          "qblink.pendingBusiness",
+          JSON.stringify({ name: businessName.trim(), category, description, address, default_settings: overrides }),
+        );
+      } catch {}
       await signInWithGoogle("business");
       await ensureRoleAndProfile();
       await createPendingBusiness();
@@ -148,33 +154,40 @@ const BusinessSignUp = () => {
 
   /** Creates the stashed business draft for the signed-in owner, if any. */
   const createPendingBusiness = async () => {
-    const raw = sessionStorage.getItem("qblink.pendingBusiness");
-    if (!raw) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) return;
     let draft: any = null;
-    try {
-      draft = JSON.parse(raw);
-    } catch {
-      sessionStorage.removeItem("qblink.pendingBusiness");
-      return;
+    const raw = localStorage.getItem("qblink.pendingBusiness") || sessionStorage.getItem("qblink.pendingBusiness");
+    if (raw) {
+      try {
+        draft = JSON.parse(raw);
+      } catch {
+        draft = null;
+      }
     }
+    if (!draft && data.user.user_metadata?.pending_business) {
+      draft = data.user.user_metadata.pending_business;
+    }
+    if (!draft?.name) return;
+
     const { data: existing } = await supabase
       .from("businesses").select("id").eq("owner_id", data.user.id).limit(1);
     if (!existing || existing.length === 0) {
       await ensureRoleAndProfile("business");
       const { error: bizErr } = await supabase.from("businesses").insert({
         owner_id: data.user.id,
-        name: draft.name,
-        category: draft.category,
+        name: String(draft.name).trim(),
+        category: draft.category || "Other",
         description: draft.description || null,
         address: draft.address || null,
         default_settings: draft.default_settings as any,
       });
       if (bizErr) throw bizErr;
     }
+    localStorage.removeItem("qblink.pendingBusiness");
     sessionStorage.removeItem("qblink.pendingBusiness");
     toast.success("Business account ready");
+    navigate("/dashboard", { replace: true });
   };
 
   // Finish the Google flow when the browser returns from the provider.

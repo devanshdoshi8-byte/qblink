@@ -200,12 +200,23 @@ const CustomerDashboard = () => {
 
   useEffect(() => {
     fetchData();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        fetchData();
+      }, 1500);
+    };
     const channel = supabase
       .channel("customer-businesses")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, fetchData)
-      .on("postgres_changes", { event: "*", schema: "public", table: "queues" }, fetchData)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "queue_live_signals" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "queues" }, scheduleRefresh)
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      if (timer) clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   useEffect(() => {

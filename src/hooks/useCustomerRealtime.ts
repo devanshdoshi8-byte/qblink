@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -64,13 +65,22 @@ export const useCustomerNotifications = () => {
     if (!unread.length) return;
     const now = new Date().toISOString();
     setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at || now })));
-    await supabase.from("customer_notifications").update({ read_at: now }).in("id", unread);
-  }, [notifications, user?.id]);
+    const { error } = await supabase.from("customer_notifications").update({ read_at: now }).in("id", unread);
+    if (error) {
+      toast.error("Could not mark notifications read: " + error.message);
+      refresh();
+    }
+  }, [notifications, user?.id, refresh]);
 
   const dismiss = useCallback(async (id: string) => {
+    const previous = notifications;
     setNotifications((prev) => prev.filter((n) => n.id !== id));
-    await supabase.from("customer_notifications").delete().eq("id", id);
-  }, []);
+    const { error } = await supabase.from("customer_notifications").delete().eq("id", id);
+    if (error) {
+      setNotifications(previous);
+      toast.error("Could not dismiss notification: " + error.message);
+    }
+  }, [notifications]);
 
   return {
     notifications,
@@ -117,10 +127,16 @@ export const useCustomerAppointments = () => {
   }, [user?.id, refresh]);
 
   const cancel = useCallback(async (id: string) => {
+    const previous = appointments;
     setAppointments((prev) => prev.filter((a) => a.id !== id));
-    await supabase.from("appointments").update({ status: "cancelled" }).eq("id", id);
+    const { error } = await supabase.from("appointments").update({ status: "cancelled" }).eq("id", id);
+    if (error) {
+      setAppointments(previous);
+      toast.error("Could not cancel appointment: " + error.message);
+      return;
+    }
     refresh();
-  }, [refresh]);
+  }, [appointments, refresh]);
 
   return { appointments, loading, refresh, cancel };
 };

@@ -65,7 +65,8 @@ const PickupBoard = ({ businessId, businessName }: { businessId: string; busines
     if (next === "picked_up") patch.picked_up_at = new Date().toISOString();
     const { error } = await supabase.from("pickup_orders").update(patch).eq("id", o.id);
     if (error) { toast.error("Could not update"); return; }
-    await supabase.from("pickup_status_events").insert({ order_id: o.id, status: next });
+    const { error: evErr } = await supabase.from("pickup_status_events").insert({ order_id: o.id, status: next });
+    if (evErr) toast.error("Order updated, but status log failed: " + evErr.message);
     toast.success(`${o.token} → ${next.replace("_", " ")}`);
   };
 

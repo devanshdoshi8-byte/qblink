@@ -37,7 +37,7 @@ const PickupOrder = () => {
   const [notes, setNotes] = useState("");
   const [qty, setQty] = useState<Record<string, number>>({});
   const [activeOrders, setActiveOrders] = useState(0);
-  const [menu, setMenu] = useState<MenuRow[]>(SAMPLE_MENU);
+  const [menu, setMenu] = useState<MenuRow[]>([]);
   const [pickupBlocked, setPickupBlocked] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
 
@@ -56,18 +56,19 @@ const PickupOrder = () => {
         const { data: activeCount } = await (supabase as any).rpc("get_active_pickup_count", { p_business_id: businessId });
         setActiveOrders(typeof activeCount === "number" ? activeCount : 0);
 
-        const { data: rows } = await supabase
+        const { data: rows, error: menuErr } = await supabase
           .from("menu_items")
           .select("id,name,price,prep_minutes,description,is_available,sort_order")
           .eq("business_id", businessId)
           .eq("is_available", true)
-          .order("sort_order", { ascending: true });
-        if (rows && rows.length > 0) {
-          setMenu(rows.map(r => ({ id: r.id, name: r.name, price: Number(r.price), prep: r.prep_minutes, description: r.description })));
-        }
+          .order("sort_order", { ascending: true })
+          .limit(200);
+        if (menuErr) toast.error("Failed to load menu: " + menuErr.message);
+        setMenu((rows || []).map(r => ({ id: r.id, name: r.name, price: Number(r.price), prep: r.prep_minutes, description: r.description })));
       } else {
         // Demo business — synthesise a friendly state.
         setBusiness({ id: businessId, name: "Demo Restaurant", category: "Restaurant", address: "Sample address" });
+        setMenu(SAMPLE_MENU);
         setActiveOrders(3);
       }
       setLoading(false);
@@ -197,7 +198,11 @@ const PickupOrder = () => {
             <UtensilsCrossed className="w-4 h-4 text-primary" /> Menu
           </p>
           <div className="divide-y divide-border">
-            {menu.map(m => {
+            {menu.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No menu items are currently available for pickup at this business.
+              </p>
+            ) : menu.map(m => {
               const q = qty[m.id] ?? 0;
               return (
                 <div key={m.id} className="flex items-center justify-between py-3">

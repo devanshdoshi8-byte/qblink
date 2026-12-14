@@ -78,7 +78,13 @@ const AnalyticsContent = ({ businessId }: { businessId: string }) => {
     const served = all.filter(v => v.status === "served");
     const skipped = all.filter(v => v.status === "skipped");
 
-    const avgWait = computeActiveAvgWaitMinutes(served);
+    const waitDurations = served
+      .filter((v: any) => v.called_at && v.joined_at)
+      .map((v: any) => (new Date(v.called_at).getTime() - new Date(v.joined_at).getTime()) / 60000)
+      .filter((m: number) => m >= 0 && m <= 180);
+    const avgWait = waitDurations.length > 0
+      ? Math.round(waitDurations.reduce((a: number, b: number) => a + b, 0) / waitDurations.length)
+      : computeActiveAvgWaitMinutes(served);
 
     setStats({ total: all.length, served: served.length, avgWait });
 
