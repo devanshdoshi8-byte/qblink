@@ -190,7 +190,7 @@ const BentoTile: React.FC<BentoTileProps> = ({
         style={{
           borderRadius: `${Math.max(0, radius - 1.5)}px`,
         }}
-        className={`relative flex h-full w-full min-w-0 flex-col justify-between overflow-visible md:overflow-hidden p-5 ${
+        className={`relative flex h-full w-full min-w-0 flex-col justify-between overflow-visible md:overflow-hidden p-3.5 sm:p-5 ${
           card.accent ? "bg-primary/15 backdrop-blur-xl" : "liquid-glass"
         }`}
       >
@@ -219,7 +219,7 @@ const BentoTile: React.FC<BentoTileProps> = ({
         ))}
 
         <div className="relative z-10 flex items-center justify-between gap-2">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground min-w-0 truncate">
             {card.label ?? card.title}
           </span>
           {card.icon && (
@@ -293,11 +293,11 @@ export const MagicBento: React.FC<MagicBentoProps> = ({
     <div
       style={
         {
-          gap: `${Math.max(16, gap)}px`,
+          gap: `${Math.max(12, gap)}px`,
           "--mb-cols": Math.max(1, columns),
         } as CSSProperties
       }
-      className={`grid grid-cols-1 sm:grid-cols-2 lg:[grid-template-columns:repeat(var(--mb-cols),minmax(0,1fr))] ${className}`}
+      className={`grid ${columns === 1 ? "grid-cols-1" : "grid-cols-2"} sm:grid-cols-2 lg:[grid-template-columns:repeat(var(--mb-cols),minmax(0,1fr))] ${className}`}
     >
       {cards.map((card, index) => (
         <BentoTile

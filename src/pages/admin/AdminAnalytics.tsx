@@ -76,6 +76,11 @@ const AdminAnalytics = () => {
   const completion = scoped.length ? Math.round((served.length / scoped.length) * 100) : 0;
   const dropOff = scoped.length ? +((dropped.length / scoped.length) * 100).toFixed(1) : 0;
 
+  const activeQueuesCount = useMemo(
+    () => queues.filter((q) => q.status === "active").length,
+    [queues]
+  );
+
   // Daily active businesses set
   const todayBiz = new Set(vToday.map(v => queueBiz.get(v.queue_id)).filter(Boolean));
 
@@ -157,7 +162,7 @@ const AdminAnalytics = () => {
     return (
       <AdminLayout>
         <SkeletonPageHeader />
-        <SkeletonStatGrid count={6} className="mb-6 md:grid-cols-3" />
+        <SkeletonStatGrid count={8} className="mb-6 md:grid-cols-4" />
         <div className="grid lg:grid-cols-3 gap-4 mb-6">
           <SkeletonChartCard wide />
           <SkeletonChartCard height={260} />
@@ -203,7 +208,7 @@ const AdminAnalytics = () => {
 
       <div className="mb-6">
         <MagicBento
-          columns={3}
+          columns={4}
           gap={12}
           enableSpotlight
           enableBorderGlow
@@ -213,6 +218,8 @@ const AdminAnalytics = () => {
             { id: "served", label: "Total served", title: `${completion}% completion`, value: served.length.toLocaleString(), description: "Visitors marked served." },
             { id: "avg-wait", label: "Avg wait time", title: "Across served", value: `${avgWait}m`, description: "Active average wait excluding >60m outliers." },
             { id: "active-biz", label: "Daily active businesses", title: "Today", value: todayBiz.size.toString(), description: "Businesses serving customers today." },
+            { id: "active-queues", label: "Active queues", title: "Live right now", value: activeQueuesCount.toString(), description: "Queues currently accepting tokens." },
+            { id: "onboarded-biz", label: "Registered businesses", title: "Total directory", value: businesses.length.toLocaleString(), description: "Businesses onboarded on Qblink." },
             { id: "completion", label: "Queue completion rate", title: "Served / total", value: `${completion}%`, description: "Percentage of joined visitors served." },
             { id: "drop-off", label: "Drop-off rate", title: "Skipped / removed", value: `${dropOff}%`, description: "Visitors who left before service." },
           ]}
