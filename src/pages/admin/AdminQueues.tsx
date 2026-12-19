@@ -57,7 +57,7 @@ const AdminQueues = () => {
     const [{ data: qs }, { data: bizs }, { data: visitors }, { data: recent }, { data: servedRows }] = await Promise.all([
       supabase.from("queues").select("id, name, status, current_token, business_id, estimated_service_time, updated_at"),
       supabase.from("businesses").select("id, name"),
-      supabase.from("queue_visitors").select("queue_id, status").eq("status", "waiting"),
+      supabase.from("queue_visitors").select("queue_id, status").in("status", ["waiting", "checked_in"]),
       supabase.from("queue_visitors").select("queue_id, status, joined_at, called_at, served_at, token_number").order("joined_at", { ascending: false }).limit(40),
       supabase.from("queue_visitors").select("queue_id, joined_at, served_at").eq("status", "served").not("served_at", "is", null),
     ]);

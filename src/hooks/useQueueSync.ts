@@ -91,7 +91,7 @@ const buildStats = (
   const rows = detailRows.length ? detailRows : publicRows;
   const cancelAvgWait = shouldCancelAvgWait(queue, detailRows, Date.now(), thresholdMs);
   return {
-    waiting: publicRows.filter((v) => v.status === "waiting").length,
+    waiting: publicRows.filter((v) => v.status === "waiting" || v.status === "checked_in").length,
     called: rows.filter((v) => v.status === "called").length,
     served: rows.filter((v) => v.status === "served").length,
     skipped: rows.filter((v) => v.status === "skipped").length,
@@ -174,8 +174,8 @@ export const useQueueSync = ({
       const warnings: string[] = [];
       if (includeDetails) {
         ids.forEach((id) => {
-          const publicWaiting = publicRows.filter((v) => v.queue_id === id && v.status === "waiting").length;
-          const detailWaiting = detailRows.filter((v) => v.queue_id === id && v.status === "waiting").length;
+          const publicWaiting = publicRows.filter((v) => v.queue_id === id && (v.status === "waiting" || v.status === "checked_in")).length;
+          const detailWaiting = detailRows.filter((v) => v.queue_id === id && (v.status === "waiting" || v.status === "checked_in")).length;
           if (publicWaiting !== detailWaiting) {
             warnings.push(`${source}: queue ${id} public waiting=${publicWaiting}, detail waiting=${detailWaiting}`);
           }

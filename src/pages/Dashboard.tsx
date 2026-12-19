@@ -155,7 +155,19 @@ const QueueManager = ({
     consistencyWarnings,
   } = useQueueSync({ businessId, includeDetails: true, source: "business-dashboard" });
 
-  const selectedQueue = queues.find((q) => q.id === selectedQueueId) || queues[0] || null;
+  const selectedQueue =
+    queues.find((q) => q.id === selectedQueueId) ||
+    [...queues]
+      .filter((q: any) => !q.parent_queue_id)
+      .sort((a, b) => {
+        const wDiff = getQueueStats(b.id).waiting - getQueueStats(a.id).waiting;
+        if (wDiff !== 0) return wDiff;
+        if (a.status === "active" && b.status !== "active") return -1;
+        if (b.status === "active" && a.status !== "active") return 1;
+        return 0;
+      })[0] ||
+    queues[0] ||
+    null;
   const visitors: Visitor[] = getDetailVisitors(selectedQueue?.id);
   const syncedStats = getQueueStats(selectedQueue?.id);
   const showDebug = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("qdebug") === "1";
@@ -204,7 +216,7 @@ const QueueManager = ({
     };
   }, [business, businessId, queues, getDetailVisitors, refresh]);
 
-  const waiting = visitors.filter((v) => v.status === "waiting");
+  const waiting = visitors.filter((v) => v.status === "waiting" || v.status === "checked_in");
   const called = visitors.filter((v) => v.status === "called");
   const served = visitors.filter((v) => v.status === "served");
 
@@ -657,18 +669,30 @@ const QueueManager = ({
           const nodes: any[] = [];
           parents.forEach((q: any) => {
             const stats = getQueueStats(q.id);
+            const qStats = getQueueStats(q.id);
             nodes.push(
               <button
                 key={q.id}
                 onClick={() => setSelectedQueueId(q.id)}
-                className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
+                className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all inline-flex items-center gap-1.5 ${
                   selectedQueue?.id === q.id
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-card text-muted-foreground hover:bg-muted card-shadow"
                 }`}
               >
-                {q.name}
-                {q.queue_type === "restaurant" && <span className="ml-1.5 text-xs opacity-70">· share link</span>}
+                <span>{q.name}</span>
+                {qStats.waiting > 0 && (
+                  <span
+                    className={`text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-full ${
+                      selectedQueue?.id === q.id
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-primary/15 text-primary"
+                    }`}
+                  >
+                    {qStats.waiting}
+                  </span>
+                )}
+                {q.queue_type === "restaurant" && <span className="ml-0.5 text-xs opacity-70">· share link</span>}
               </button>
             );
             const children = queues
@@ -983,7 +1007,14 @@ const QueueManager = ({
                         #{v.token_number}
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-foreground">{v.visitor_name || "Guest"}</p>
+                        <p className="text-sm font-semibold text-foreground flex items-center gap-2 flex-wrap">
+                          <span>{v.visitor_name || "Guest"}</span>
+                          {v.status === "checked_in" && (
+                            <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-full bg-success-soft text-success">
+                              Checked in
+                            </span>
+                          )}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {v.phone || "Walk-in"}
                           {v.party_size ? ` · Party of ${v.party_size}` : ""}
