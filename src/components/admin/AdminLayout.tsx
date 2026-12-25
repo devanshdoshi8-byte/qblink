@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Building2, Users, Activity, BarChart3, DollarSign, Settings, Inbox, Compass,
   LogOut, Menu, X, ShieldCheck, FileText, Megaphone, Tag, LayoutTemplate, Sparkles, Bell,
-  HeartPulse, Download, MessageSquare, ChevronDown,
+  HeartPulse, Download, MessageSquare, ChevronDown, CalendarDays,
 } from "lucide-react";
 import logo from "@/assets/qblink-logo.png";
 import MobileBottomNav from "@/components/MobileBottomNav";
@@ -20,6 +20,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
       { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+      { to: "/admin/daily-analytics", label: "Daily by Business", icon: CalendarDays },
       { to: "/admin/impact", label: "Impact", icon: HeartPulse },
       { to: "/admin/revenue", label: "Revenue", icon: DollarSign },
     ],

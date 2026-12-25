@@ -63,6 +63,7 @@ const AdminBusinesses = lazy(() => import("./pages/admin/AdminBusinesses.tsx"));
 const AdminCustomers = lazy(() => import("./pages/admin/AdminCustomers.tsx"));
 const AdminQueues = lazy(() => import("./pages/admin/AdminQueues.tsx"));
 const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics.tsx"));
+const AdminDailyAnalytics = lazy(() => import("./pages/admin/AdminDailyAnalytics.tsx"));
 const AdminRevenue = lazy(() => import("./pages/admin/AdminRevenue.tsx"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings.tsx"));
 const AdminLeads = lazy(() => import("./pages/admin/AdminLeads.tsx"));
@@ -220,6 +221,7 @@ const App = () => (
             <Route path="/admin/customers" element={<AdminRoute><AdminCustomers /></AdminRoute>} />
             <Route path="/admin/queues" element={<AdminRoute><AdminQueues /></AdminRoute>} />
             <Route path="/admin/analytics" element={<AdminRoute><AdminAnalytics /></AdminRoute>} />
+            <Route path="/admin/daily-analytics" element={<AdminRoute><AdminDailyAnalytics /></AdminRoute>} />
             <Route path="/admin/revenue" element={<AdminRoute><AdminRevenue /></AdminRoute>} />
             <Route path="/admin/leads" element={<AdminRoute><AdminLeads /></AdminRoute>} />
             <Route path="/admin/discovery" element={<AdminRoute><AdminDiscovery /></AdminRoute>} />
