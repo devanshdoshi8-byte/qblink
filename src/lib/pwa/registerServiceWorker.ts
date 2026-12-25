@@ -36,23 +36,32 @@ const isPreviewContext = (): boolean => {
 const killSwitchRequested = (): boolean =>
   new URLSearchParams(window.location.search).get("sw") === "off";
 
-/** Unregister every SW under our scope and drop its caches. */
+/** Unregister every SW under our scope and drop ALL Qblink caches. */
 export const unregisterServiceWorkers = async (): Promise<void> => {
-  if (!("serviceWorker" in navigator)) return;
   try {
-    const regs = await navigator.serviceWorker.getRegistrations();
-    await Promise.allSettled(regs.map((r) => r.unregister()));
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.allSettled(regs.map((r) => r.unregister()));
+    }
     if ("caches" in window) {
       const names = await caches.keys();
-      await Promise.allSettled(
-        names
-          .filter((n) => /(^|-)precache-v\d+-|(^|-)runtime-|^(html|assets|images|api)$/.test(n))
-          .map((n) => caches.delete(n))
-      );
+      await Promise.allSettled(names.map((n) => caches.delete(n)));
     }
   } catch {
     /* best effort */
   }
+};
+
+/** Clear Service Workers & caches (without wiping Supabase auth) and hard-reload. */
+export const clearAppCachesAndReload = async (): Promise<void> => {
+  try {
+    sessionStorage.removeItem(RELOAD_FLAG);
+    sessionStorage.removeItem("qblink.chunkReload");
+  } catch {
+    /* ignore */
+  }
+  await unregisterServiceWorkers();
+  window.location.reload();
 };
 
 /**

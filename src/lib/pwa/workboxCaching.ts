@@ -78,19 +78,6 @@ export const runtimeCaching: RuntimeCacheRule[] = [
       expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
     },
   },
-  {
-    // GET API responses (Supabase REST) stay available offline but always
-    // revalidate from the network when online.
-    urlPattern: ({ url, request }) =>
-      request.method === "GET" && /\/rest\/v1\//.test(url.pathname),
-    handler: "NetworkFirst",
-    options: {
-      cacheName: "api",
-      networkTimeoutSeconds: 4,
-      expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 },
-      cacheableResponse: { statuses: [0, 200] },
-    },
-  },
 ];
 
 /** Resolve which handler the SW would use for a request. */
