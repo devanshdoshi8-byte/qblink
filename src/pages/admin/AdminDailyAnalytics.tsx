@@ -605,7 +605,7 @@ const AdminDailyAnalytics = () => {
             />
             <Legend wrapperStyle={{ fontSize: 12 }} />
             <Bar dataKey="joined" name="Joined" fill={CHART_COLORS.primary} radius={[4, 4, 0, 0]} />
-            <Bar dataKey="served" name="Served" fill={CHART_COLORS.success} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="served" name="Served" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
