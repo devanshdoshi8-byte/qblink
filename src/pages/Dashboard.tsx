@@ -29,7 +29,11 @@ import {
   Sparkles,
   ExternalLink,
   ChevronDown,
+  TriangleAlert,
 } from "lucide-react";
+import { EmergencyModeNotice } from "@/components/EmergencyModeNotice";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
+import { EMERGENCY_COPY, formatEmergencyStartTime, isEmergencyEligible } from "@/lib/emergencyMode";
 import { publicUrl } from "@/lib/publicUrl";
 import { ShowQr } from "@/components/ShowQr";
 import BusinessLayout from "@/components/business/BusinessLayout";
@@ -140,6 +144,13 @@ const QueueManager = ({
   const [showDailySummary, setShowDailySummary] = useState(false);
   const [showServiceConfig, setShowServiceConfig] = useState(false);
   const [callingNext, setCallingNext] = useState(false);
+  const [emergencyMap, setEmergencyMap] = useState<Record<string, string>>(() => {
+    const raw = (business as any)?.default_settings?.emergency_queues;
+    return raw && typeof raw === "object" ? { ...raw } : {};
+  });
+  const [emergencyModal, setEmergencyModal] = useState<{ targetActive: boolean } | null>(null);
+  const [emergencySubmitting, setEmergencySubmitting] = useState(false);
+  const [emergencyError, setEmergencyError] = useState<string | null>(null);
 
   const quickHubRef = useRef<HTMLDivElement>(null);
 
@@ -180,6 +191,87 @@ const QueueManager = ({
     onDayReset: refresh,
   });
 
+  // Keep Emergency Mode state synced across staff tabs via businesses.default_settings
+  useEffect(() => {
+    const raw = (business as any)?.default_settings?.emergency_queues;
+    if (raw && typeof raw === "object") {
+      setEmergencyMap({ ...raw });
+    }
+  }, [business]);
+
+  useEffect(() => {
+    if (!businessId) return;
+    let disposed = false;
+    const ch = supabase
+      .channel(`qblink-emergency-${businessId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "businesses", filter: `id=eq.${businessId}` },
+        (payload: any) => {
+          if (disposed) return;
+          const next = payload?.new?.default_settings?.emergency_queues;
+          setEmergencyMap(next && typeof next === "object" ? { ...next } : {});
+        }
+      )
+      .subscribe();
+    return () => {
+      disposed = true;
+      supabase.removeChannel(ch);
+    };
+  }, [businessId]);
+
+  const emergencyEligible = isEmergencyEligible(business?.category);
+  const emergencyStartedAt = emergencyEligible && selectedQueue ? emergencyMap[selectedQueue.id] || null : null;
+  const isEmergencyActive = Boolean(emergencyEligible && emergencyStartedAt);
+
+  useEffect(() => {
+    setEmergencyModal(null);
+    setEmergencyError(null);
+  }, [selectedQueue?.id]);
+
+  const submitEmergencyMode = async (targetActive: boolean) => {
+    if (!selectedQueue || emergencySubmitting) return;
+    setEmergencySubmitting(true);
+    setEmergencyError(null);
+    try {
+      const { data: bizRow, error: readErr } = await supabase
+        .from("businesses")
+        .select("default_settings")
+        .eq("id", businessId)
+        .maybeSingle();
+      if (readErr) throw readErr;
+      const currentSettings: Record<string, any> =
+        bizRow?.default_settings && typeof bizRow.default_settings === "object"
+          ? { ...(bizRow.default_settings as Record<string, any>) }
+          : {};
+      const currentMap: Record<string, string> =
+        currentSettings.emergency_queues && typeof currentSettings.emergency_queues === "object"
+          ? { ...currentSettings.emergency_queues }
+          : {};
+      if (targetActive) {
+        currentMap[selectedQueue.id] = new Date().toISOString();
+      } else {
+        delete currentMap[selectedQueue.id];
+      }
+      currentSettings.emergency_queues = currentMap;
+
+      const { error: updateErr } = await supabase
+        .from("businesses")
+        .update({ default_settings: currentSettings } as any)
+        .eq("id", businessId);
+      if (updateErr) throw updateErr;
+
+      setEmergencyMap(currentMap);
+      setEmergencyModal(null);
+      toast.success(targetActive ? EMERGENCY_COPY.label : "Emergency Mode ended");
+    } catch {
+      setEmergencyError(EMERGENCY_COPY.staffErrorChecking);
+      await refresh();
+    } finally {
+      setEmergencySubmitting(false);
+    }
+  };
+
   // Auto-pause any active queue inactive for longer than the business threshold
   useEffect(() => {
     if (!queues.length) return;
@@ -191,6 +283,7 @@ const QueueManager = ({
     const checkInactivity = async () => {
       const nowMs = Date.now();
       const stale = queues.filter((q) =>
+        !(emergencyEligible && emergencyMap[q.id]) &&
         isQueueInactiveForPause(q, getDetailVisitors(q.id), nowMs, thresholdMs)
       );
       if (!stale.length || cancelled) return;
@@ -214,20 +307,27 @@ const QueueManager = ({
       cancelled = true;
       clearInterval(timer);
     };
-  }, [business, businessId, queues, getDetailVisitors, refresh]);
+  }, [business, businessId, emergencyMap, queues, getDetailVisitors, refresh]);
 
   const waiting = visitors.filter((v) => v.status === "waiting" || v.status === "checked_in");
   const called = visitors.filter((v) => v.status === "called");
   const served = visitors.filter((v) => v.status === "served");
 
-  // Track new arrivals for chime
+  // Track new arrivals for chime (reset baseline when switching queues)
   const prevWaitingCountRef = useRef<number>(waiting.length);
+  const prevQueueIdRef = useRef<string | null>(selectedQueue?.id ?? null);
   useEffect(() => {
+    const qid = selectedQueue?.id ?? null;
+    if (qid !== prevQueueIdRef.current) {
+      prevQueueIdRef.current = qid;
+      prevWaitingCountRef.current = waiting.length;
+      return;
+    }
     if (waiting.length > prevWaitingCountRef.current && prevWaitingCountRef.current !== 0) {
       playArrivalChime();
     }
     prevWaitingCountRef.current = waiting.length;
-  }, [waiting.length]);
+  }, [selectedQueue?.id, waiting.length]);
 
   const handleToggleAudio = () => {
     const next = !audioEnabled;
@@ -439,7 +539,17 @@ const QueueManager = ({
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        tag === "BUTTON" ||
+        tag === "A" ||
+        target?.isContentEditable ||
+        target?.closest('[role="button"], [role="dialog"], [role="alertdialog"]')
+      ) {
+        return;
+      }
 
       if (e.key === "?" || (e.shiftKey && e.key === "/")) {
         e.preventDefault();
@@ -447,7 +557,7 @@ const QueueManager = ({
         return;
       }
 
-      if (showAddWalkin || showHotkeysModal) return;
+      if (showCreate || showAddWalkin || showHotkeysModal || showPrintKit || showDailySummary || showServiceConfig || emergencyModal) return;
 
       if (e.code === "Space" || e.key === "n" || e.key === "N") {
         e.preventDefault();
@@ -693,6 +803,9 @@ const QueueManager = ({
                   </span>
                 )}
                 {q.queue_type === "restaurant" && <span className="ml-0.5 text-xs opacity-70">· share link</span>}
+                {emergencyEligible && emergencyMap[q.id] && (
+                  <EmergencyModeNotice variant="compact" className="ml-1" />
+                )}
               </button>
             );
             const children = queues
@@ -804,6 +917,25 @@ const QueueManager = ({
                 </>
               )}
             </button>
+
+            {emergencyEligible && selectedQueue.status !== "closed" && (
+              <button
+                type="button"
+                disabled={emergencySubmitting}
+                onClick={() => {
+                  setEmergencyError(null);
+                  setEmergencyModal({ targetActive: !isEmergencyActive });
+                }}
+                className={`min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50 ${
+                  isEmergencyActive
+                    ? "bg-destructive text-destructive-foreground hover:opacity-90"
+                    : "bg-card border border-destructive/60 text-destructive hover:bg-destructive/10"
+                }`}
+              >
+                <TriangleAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{isEmergencyActive ? EMERGENCY_COPY.endAction : EMERGENCY_COPY.startAction}</span>
+              </button>
+            )}
 
             {(selectedQueue as any).queue_type === "restaurant" ? (
               <div className="flex items-center gap-2 flex-wrap">
@@ -1224,7 +1356,69 @@ const QueueManager = ({
         />
       )}
 
-      <style>{`.input{width:100%;padding:0.75rem 1rem;border-radius:0.75rem;background:hsl(var(--background));border:1px solid hsl(var(--border));color:hsl(var(--foreground));font-size:0.875rem}.input:focus{outline:none;box-shadow:0 0 0 2px hsl(var(--primary)/0.3)}`}</style>
+          {isEmergencyActive && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-6 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex flex-wrap items-center gap-2.5">
+                <EmergencyModeNotice variant="compact" />
+                <span className="text-sm text-foreground font-medium">
+                  {selectedQueue.status === "paused"
+                    ? EMERGENCY_COPY.staffActivePaused
+                    : EMERGENCY_COPY.staffActiveRunning}
+                </span>
+              </div>
+              {emergencyStartedAt && (
+                <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                  Started {formatEmergencyStartTime(emergencyStartedAt)}
+                </span>
+              )}
+            </div>
+          )}
+
+          {emergencyError && (
+            <div
+              role="alert"
+              className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+            >
+              <span className="text-sm text-foreground">{emergencyError}</span>
+              <button
+                type="button"
+                disabled={emergencySubmitting}
+                onClick={() => void submitEmergencyMode(!isEmergencyActive)}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-destructive/50 text-xs font-semibold text-destructive hover:bg-destructive/10"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          <style>{`.input{width:100%;padding:0.75rem 1rem;border-radius:0.75rem;background:hsl(var(--background));border:1px solid hsl(var(--border));color:hsl(var(--foreground));font-size:0.875rem}.input:focus{outline:none;box-shadow:0 0 0 2px hsl(var(--primary)/0.3)}`}</style>
+
+          {emergencyModal && selectedQueue && (
+            <AdminConfirmDialog
+              open={true}
+              onOpenChange={(open) => { if (!open) setEmergencyModal(null); }}
+              title={
+                emergencyModal.targetActive
+                  ? EMERGENCY_COPY.staffStartTitle(selectedQueue.name)
+                  : EMERGENCY_COPY.staffEndTitle(selectedQueue.name)
+              }
+              description={
+                emergencyModal.targetActive
+                  ? EMERGENCY_COPY.staffStartBody
+                  : EMERGENCY_COPY.staffEndBody
+              }
+              confirmLabel={
+                emergencyModal.targetActive
+                  ? EMERGENCY_COPY.staffStartConfirm
+                  : EMERGENCY_COPY.staffEndConfirm
+              }
+              onConfirm={() => void submitEmergencyMode(emergencyModal.targetActive)}
+            />
+          )}
     </div>
   );
 };

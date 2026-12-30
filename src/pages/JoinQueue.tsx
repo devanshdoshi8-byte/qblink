@@ -10,6 +10,8 @@ import TrustPrivacyCard from "@/components/TrustPrivacyCard";
 import FounderContact from "@/components/FounderContact";
 import PrefillNotice from "@/components/PrefillNotice";
 import SEO from "@/components/SEO";
+import { EmergencyModeNotice } from "@/components/EmergencyModeNotice";
+import { EMERGENCY_COPY, isEmergencyEligible } from "@/lib/emergencyMode";
 import LiveWaitingExperience from "@/components/LiveWaitingExperience";
 import BusinessStatusBanner from "@/components/BusinessStatusBanner";
 import DynamicWelcomeHeader from "@/components/queue/DynamicWelcomeHeader";
@@ -163,6 +165,8 @@ const JoinQueue = () => {
   });
   const [bizAddress, setBizAddress] = useState<string | null>(null);
   const [bizHours, setBizHours] = useState<unknown>(null);
+  const [bizCategory, setBizCategory] = useState<string | null>(null);
+  const [emergencyActive, setEmergencyActive] = useState(false);
   const openState = getOpenState(bizHours);
 
   // Parse QR/link query params for frictionless prefill
@@ -565,19 +569,59 @@ const JoinQueue = () => {
       logEngagement((queueData as any).business_id, queueData.id, "page_view", null, 60000);
       const { data: biz } = await supabase
         .from("businesses")
-        .select("remote_joining_enabled, show_live_queue_info, address, operating_hours")
+        .select("remote_joining_enabled, show_live_queue_info, address, operating_hours, category, default_settings")
         .eq("id", (queueData as any).business_id)
         .maybeSingle();
       if (biz) {
+        const cat = (biz as any).category ?? null;
         setBizFlags({
           remote_joining_enabled: (biz as any).remote_joining_enabled ?? true,
           show_live_queue_info: (biz as any).show_live_queue_info ?? true,
         });
         setBizAddress((biz as any).address ?? null);
         setBizHours((biz as any).operating_hours ?? null);
+        setBizCategory(cat);
+        const eq = (biz as any).default_settings?.emergency_queues;
+        const targetId = activeQueueId ?? queueData.id;
+        setEmergencyActive(
+          isEmergencyEligible(cat) &&
+          Boolean(eq && typeof eq === "object" && (eq[targetId] || eq[queueData.id]))
+        );
       }
     }
   };
+
+  // Keep Emergency Mode synced live on the customer page
+  useEffect(() => {
+    const bizId = (queue as any)?.business_id as string | undefined;
+    if (!bizId || isDemo) return;
+    let disposed = false;
+    const ch = supabase
+      .channel(`join-emergency-${bizId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "businesses", filter: `id=eq.${bizId}` },
+        (payload: any) => {
+          if (disposed) return;
+          const cat = payload?.new?.category ?? bizCategory;
+          if (typeof payload?.new?.category === "string") setBizCategory(payload.new.category);
+          const eq = payload?.new?.default_settings?.emergency_queues;
+          setEmergencyActive(
+            isEmergencyEligible(cat) &&
+            Boolean(
+              eq &&
+              typeof eq === "object" &&
+              ((activeQueueId && eq[activeQueueId]) || (queueId && eq[queueId]))
+            )
+          );
+        }
+      )
+      .subscribe();
+    return () => {
+      disposed = true;
+      supabase.removeChannel(ch);
+    };
+  }, [(queue as any)?.business_id, activeQueueId, bizCategory, queueId, isDemo]);
 
   const fetchWaitingCount = async () => {
     if (isDemo) {
@@ -1247,6 +1291,9 @@ const JoinQueue = () => {
                   </div>
                 </div>
 
+                {emergencyActive && (
+                  <EmergencyModeNotice variant="full" context="prejoin" className="mb-4" />
+                )}
                 {bizFlags.show_live_queue_info ? (
                   <div className="grid grid-cols-2 gap-3 mb-6">
                     <div className="rounded-2xl border border-border/70 bg-background/70 p-4 text-center">
@@ -1262,13 +1309,19 @@ const JoinQueue = () => {
                         <Clock className="w-3.5 h-3.5 text-primary" /> Est. wait
                       </div>
                       <div className="flex justify-center text-foreground">
-                        <Counter
-                          value={waitingCount * (queue.estimated_service_time || 5)}
-                          suffix="m"
-                          fontSize={28}
-                          fontWeight={700}
-                          tabular
-                        />
+                        {emergencyActive ? (
+                          <span className="text-sm font-semibold text-foreground leading-snug pt-1">
+                            {EMERGENCY_COPY.estimateFallback}
+                          </span>
+                        ) : (
+                          <Counter
+                            value={waitingCount * (queue.estimated_service_time || 5)}
+                            suffix="m"
+                            fontSize={28}
+                            fontWeight={700}
+                            tabular
+                          />
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1535,6 +1588,9 @@ const JoinQueue = () => {
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                       <div className="lg:col-span-7 space-y-5 min-w-0 lg:sticky lg:top-6">
+                        {emergencyActive && (
+                          <EmergencyModeNotice variant="full" context="waiting" />
+                        )}
                         <LiveWaitingExperience
                           ahead={d.ahead}
                           waitMinutes={d.waitMinutes}

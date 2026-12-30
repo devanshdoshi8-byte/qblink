@@ -112,14 +112,21 @@ const AdminBusinesses = () => {
   });
 
   const exportCSV = () => {
+    const csvCell = (val: unknown) => {
+      const s = String(val ?? "");
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const head = ["Business", "Category", "Status", "Queues", "Served", "Avg Wait (min)", "Created"];
     const headFull = [...head, "Health Score", "Health Band"];
     const csv = [headFull, ...filtered.map(r => [r.name, r.category, r.status, r.queues, r.served, r.avgWait, new Date(r.createdAt).toISOString().slice(0, 10), r.healthScore ?? "", r.healthBand ?? ""])]
-      .map(row => row.map(c => `"${c}"`).join(",")).join("\n");
+      .map(row => row.map(csvCell).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.href = url;
     a.download = `qblink-businesses-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const updateAllQueues = async (bizId: string, status: string) => {

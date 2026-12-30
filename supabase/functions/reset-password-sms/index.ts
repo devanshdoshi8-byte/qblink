@@ -35,6 +35,15 @@ async function sha256Hex(input: string): Promise<string> {
     .join("");
 }
 
+function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 function generateOtp6(): string {
   const arr = new Uint32Array(1);
   crypto.getRandomValues(arr);
@@ -95,9 +104,10 @@ Deno.serve(async (req) => {
       return jsonResp(500, { success: false, error: "Could not look up account." });
     }
     if (!userId) {
-      return jsonResp(404, {
-        success: false,
-        error: "No account found with this mobile number.",
+      // Return generic response to prevent phone-number enumeration
+      return jsonResp(200, {
+        success: true,
+        message: "If an account exists with this mobile number, we've sent a 6-digit code.",
       });
     }
 
@@ -166,7 +176,7 @@ Deno.serve(async (req) => {
 
     return jsonResp(200, {
       success: true,
-      message: `Verification code sent to +91 ${cleanPhone}.`,
+      message: "If an account exists with this mobile number, we've sent a 6-digit code.",
     });
   }
 
@@ -215,7 +225,7 @@ Deno.serve(async (req) => {
     }
 
     const expectedHash = await sha256Hex(`${cleanPhone}:${otp}`);
-    if (expectedHash !== row.otp_hash) {
+    if (!timingSafeEqualStr(expectedHash, String(row.otp_hash || ""))) {
       await admin
         .from("sms_password_resets")
         .update({ attempts: row.attempts + 1 })

@@ -10,7 +10,7 @@ import {
   readStoredInactivityMinutes,
 } from "@/lib/queueInactivity";
 import { Calendar, Users, CheckCircle, Clock, TrendingUp, AlertCircle, History as HistoryIcon } from "lucide-react";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import EmptyState from "@/components/EmptyState";
 
 interface Session {
@@ -128,7 +128,7 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
   // Busiest day across history
   const dayTotals: Record<string, number> = {};
   sessions.forEach(s => {
-    const d = format(new Date(s.session_date), "EEE");
+    const d = format(parseISO(s.session_date), "EEE");
     dayTotals[d] = (dayTotals[d] || 0) + s.total_joined;
   });
   const busiestDay = Object.entries(dayTotals).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
@@ -197,7 +197,7 @@ const HistoryContent = ({ businessId }: { businessId: string }) => {
                   const sessionAvgWait = getSessionActiveAvgWait(s);
                   return (
                   <tr key={s.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-medium text-foreground">{format(new Date(s.session_date), "MMM d, yyyy")}</td>
+                    <td className="px-4 py-3 font-medium text-foreground">{format(parseISO(s.session_date), "MMM d, yyyy")}</td>
                     <td className="px-4 py-3 text-muted-foreground">{queues[s.queue_id] || "—"}</td>
                     <td className="px-4 py-3 text-right">{s.total_joined}</td>
                     <td className="px-4 py-3 text-right text-success font-medium">

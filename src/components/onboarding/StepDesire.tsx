@@ -107,7 +107,7 @@ const PEOPLE = [
   { token: "#3", icon: GraduationCap, label: "Student", tint: "bg-info-soft text-info" },
   { token: "#7", icon: Heart, label: "Parent", tint: "bg-danger-soft text-danger" },
   { token: "#11", icon: Stethoscope, label: "Patient", tint: "bg-success-soft text-success" },
-  { token: "#18", icon: Briefcase, label: "Worker", tint: "bg-primary text-primary" },
+  { token: "#18", icon: Briefcase, label: "Worker", tint: "bg-primary/10 text-primary" },
 ];
 
 const CustomerScreen1 = ({ onNext, name }: { onNext: () => void; name: string }) => {

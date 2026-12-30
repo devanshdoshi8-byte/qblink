@@ -15,6 +15,18 @@ type OAuthApi = {
 
 const oauthApi = () => (supabase.auth as unknown as { oauth: OAuthApi }).oauth;
 
+function isSafeRedirectUrl(raw: string): boolean {
+  if (!raw || typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 export default function OAuthConsent() {
   const [params] = useSearchParams();
   const authorizationId = params.get("authorization_id") ?? "";
@@ -37,6 +49,7 @@ export default function OAuthConsent() {
       if (error) return setError(error.message);
       const immediate = data?.redirect_url ?? data?.redirect_to;
       if (immediate && !data?.client) {
+        if (!isSafeRedirectUrl(immediate)) return setError("Unsafe redirect URL rejected.");
         window.location.href = immediate;
         return;
       }
@@ -61,6 +74,10 @@ export default function OAuthConsent() {
     if (!target) {
       setBusy(false);
       return setError("No redirect returned by the authorization server.");
+    }
+    if (!isSafeRedirectUrl(target)) {
+      setBusy(false);
+      return setError("Unsafe redirect URL rejected.");
     }
     window.location.href = target;
   };

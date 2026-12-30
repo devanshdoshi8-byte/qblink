@@ -127,7 +127,7 @@ const Index = () => {
         description="QBlink is an AI-enabled, zero-hardware virtual queue system in India incubated at Inventure · IIT Gandhinagar. QR joins, live wait ETAs & turn alerts."
         path="/"
       />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <TopNav />
       <main className="relative z-10">
         <Hero />

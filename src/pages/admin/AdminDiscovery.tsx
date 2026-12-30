@@ -193,7 +193,7 @@ const AdminDiscovery = () => {
                           {savingId === r.id && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
                         </div>
                         <div className="flex gap-1 mt-1 flex-wrap">
-                          {r.is_sponsored && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary text-primary font-medium flex items-center gap-1"><Megaphone className="w-2.5 h-2.5" />Sponsored</span>}
+                          {r.is_sponsored && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground font-medium flex items-center gap-1"><Megaphone className="w-2.5 h-2.5" />Sponsored</span>}
                           {r.is_featured && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-info-soft text-info font-medium flex items-center gap-1"><Sparkles className="w-2.5 h-2.5" />Featured</span>}
                           {r.is_recommended && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warning-soft text-warning font-medium flex items-center gap-1"><Star className="w-2.5 h-2.5 fill-current" />Top Pick</span>}
                         </div>

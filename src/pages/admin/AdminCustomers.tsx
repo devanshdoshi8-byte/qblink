@@ -67,13 +67,20 @@ const AdminCustomers = () => {
   });
 
   const exportCSV = () => {
-    const head = ["Name", "Email", "Last Active", "Queues Joined", "Visits", "Status"];
+    const csvCell = (val: unknown) => {
+      const s = String(val ?? "");
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const head = ["Name", "Phone", "Last Active", "Queues Joined", "Visits", "Status"];
     const csv = [head, ...filtered.map(r => [r.name, r.email, r.lastActive, r.joined, r.visits, r.status])]
-      .map(row => row.map(c => `"${c}"`).join(",")).join("\n");
+      .map(row => row.map(csvCell).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.href = url;
     a.download = `qblink-customers-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
@@ -109,7 +116,7 @@ const AdminCustomers = () => {
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 text-left">Customer</th>
-                <th className="px-4 py-3 text-left hidden md:table-cell">Email</th>
+                <th className="px-4 py-3 text-left hidden md:table-cell">Phone</th>
                 <th className="px-4 py-3 text-left hidden sm:table-cell">Last Active</th>
                 <th className="px-4 py-3 text-left hidden lg:table-cell">Joined</th>
                 <th className="px-4 py-3 text-left">Visits</th>
@@ -122,7 +129,7 @@ const AdminCustomers = () => {
                 <tr key={r.id} className="hover:bg-muted/30">
                   <td className="px-4 py-3 font-medium text-foreground">
                     <div className="flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">{r.name[0]}</span>
+                      <span className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">{r.name?.[0] || "C"}</span>
                       {r.name}
                     </div>
                   </td>
@@ -134,7 +141,16 @@ const AdminCustomers = () => {
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
                       <button title="View" aria-label="View" onClick={() => setSelected(r)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><Eye className="w-3.5 h-3.5" /></button>
-                      <button title="Ban" aria-label="Ban" onClick={() => toast.success(`${r.name} ban toggled`)} className="p-1.5 rounded-lg hover:bg-danger-soft text-danger"><Ban className="w-3.5 h-3.5" /></button>
+                      <button
+                        type="button"
+                        title="Ban unavailable"
+                        aria-label="Ban unavailable"
+                        aria-disabled="true"
+                        onClick={() => toast.info("Customer banning is not yet enabled on the backend.")}
+                        className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground/60"
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </td>
                 </tr>

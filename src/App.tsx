@@ -127,6 +127,63 @@ const GlobalBackButton = () => {
   return <BackButton />;
 };
 
+const ROUTE_TITLES: Array<[RegExp, string]> = [
+  [/^\/dashboard\/analytics\/?$/, "Analytics — Qblink"],
+  [/^\/dashboard\/insights\/?$/, "Insights — Qblink"],
+  [/^\/dashboard\/queue-health\/?$/, "Queue Health — Qblink"],
+  [/^\/dashboard\/tokens\/?$/, "Tokens — Qblink"],
+  [/^\/dashboard\/settings\/?$/, "Settings — Qblink"],
+  [/^\/dashboard\/history\/?$/, "Queue History — Qblink"],
+  [/^\/dashboard\/pickup\/?$/, "Pickup Orders — Qblink"],
+  [/^\/dashboard\/menu\/?$/, "Menu — Qblink"],
+  [/^\/dashboard\/?$/, "Queue Manager — Qblink"],
+  [/^\/customer-dashboard\/?$/, "Discover Queues — Qblink"],
+  [/^\/admin\/businesses\/?$/, "Admin Businesses — Qblink"],
+  [/^\/admin\/customers\/?$/, "Admin Customers — Qblink"],
+  [/^\/admin\/queues\/?$/, "Admin Queues — Qblink"],
+  [/^\/admin\/analytics\/?$/, "Admin Analytics — Qblink"],
+  [/^\/admin\/revenue\/?$/, "Admin Revenue — Qblink"],
+  [/^\/admin\/leads\/?$/, "Admin Leads — Qblink"],
+  [/^\/admin\/discovery\/?$/, "Admin Discovery — Qblink"],
+  [/^\/admin\/settings\/?$/, "Admin Settings — Qblink"],
+  [/^\/admin\/content\/?$/, "Admin Content — Qblink"],
+  [/^\/admin\/announcements\/?$/, "Admin Announcements — Qblink"],
+  [/^\/admin\/marketing\/?$/, "Admin Marketing — Qblink"],
+  [/^\/admin\/queue-templates\/?$/, "Admin Templates — Qblink"],
+  [/^\/admin\/support\/?$/, "Admin Support — Qblink"],
+  [/^\/admin\/impact\/?$/, "Admin Impact — Qblink"],
+  [/^\/admin\/ai\/?$/, "Admin AI — Qblink"],
+  [/^\/admin\/notifications\/?$/, "Admin Notifications — Qblink"],
+  [/^\/admin\/system\/?$/, "Admin System — Qblink"],
+  [/^\/admin\/exports\/?$/, "Admin Exports — Qblink"],
+  [/^\/admin\/?$/, "Admin Overview — Qblink"],
+  [/^\/join\//, "Live Queue — Qblink"],
+  [/^\/display\//, "Public Display — Qblink"],
+  [/^\/pickup\/track\//, "Track Pickup Order — Qblink"],
+  [/^\/pickup\//, "Order Pickup — Qblink"],
+  [/^\/auth\/signin\/?$/, "Sign In — Qblink"],
+  [/^\/auth\/forgot-password\/?$/, "Reset Password — Qblink"],
+  [/^\/auth\/customer\/?$/, "Customer Sign Up — Qblink"],
+  [/^\/auth\/business\/?$/, "Business Sign Up — Qblink"],
+  [/^\/auth\/?$/, "Choose Account Type — Qblink"],
+  [/^\/privacy\/?$/, "Privacy Policy — Qblink"],
+  [/^\/terms\/?$/, "Terms of Service — Qblink"],
+  [/^\/install\/?$/, "Install Qblink — Qblink"],
+  [/^\/pwa-status\/?$/, "App Status — Qblink"],
+  [/^\/cache-diagnostics\/?$/, "Cache Diagnostics — Qblink"],
+  [/^\/$/, "Qblink — Customer Flow Intelligence Platform"],
+];
+
+/** Keeps the browser tab title accurate across client-side route transitions. */
+const RouteTitleSync = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const match = ROUTE_TITLES.find(([re]) => re.test(pathname));
+    document.title = match ? match[1] : "Qblink — Customer Flow Intelligence Platform";
+  }, [pathname]);
+  return null;
+};
+
 const MaintenanceGate = ({ children }: { children: ReactNode }) => {
   const { pathname } = useLocation();
   const [maintenance, setMaintenance] = useState(false);
@@ -173,6 +230,7 @@ const App = () => (
           <ErrorBoundary>
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <MaintenanceGate>
+            <RouteTitleSync />
             <GlobalBackButton />
             <ActiveTokenBanner />
             <StageDemoSwitcher />

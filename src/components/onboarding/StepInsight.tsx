@@ -58,7 +58,7 @@ interface Persona {
 const CUSTOMER_PERSONAS: Persona[] = [
   { icon: Utensils, label: "At a restaurant", tint: "bg-danger-soft text-danger" },
   { icon: Stethoscope, label: "At a clinic", tint: "bg-info-soft text-info" },
-  { icon: Scissors, label: "At a salon", tint: "bg-primary text-primary" },
+  { icon: Scissors, label: "At a salon", tint: "bg-primary/10 text-primary" },
   { icon: Microscope, label: "At a diagnostic centre", tint: "bg-success-soft text-success" },
   { icon: Landmark, label: "At a bank", tint: "bg-warning-soft text-warning" },
 ];
@@ -66,7 +66,7 @@ const CUSTOMER_PERSONAS: Persona[] = [
 const BUSINESS_PERSONAS: Persona[] = [
   { icon: Utensils, label: "Restaurant owners", tint: "bg-danger-soft text-danger" },
   { icon: Stethoscope, label: "Clinic managers", tint: "bg-info-soft text-info" },
-  { icon: Scissors, label: "Salon owners", tint: "bg-primary text-primary" },
+  { icon: Scissors, label: "Salon owners", tint: "bg-primary/10 text-primary" },
   { icon: Store, label: "Retail operators", tint: "bg-warning-soft text-warning" },
   { icon: Briefcase, label: "Diagnostic managers", tint: "bg-success-soft text-success" },
 ];
@@ -568,7 +568,7 @@ const BUSINESS_RIPPLES = [
   { icon: AlertCircle, label: "Complaints", tint: "bg-danger-soft text-danger" },
   { icon: Users, label: "Staff interruptions", tint: "bg-warning-soft text-warning" },
   { icon: Frown, label: "Customer frustration", tint: "bg-warning-soft text-warning" },
-  { icon: DoorOpen, label: "Walk-outs", tint: "bg-primary text-primary" },
+  { icon: DoorOpen, label: "Walk-outs", tint: "bg-primary/10 text-primary" },
   { icon: Star, label: "Negative reviews", tint: "bg-warning-soft text-warning" },
 ];
 

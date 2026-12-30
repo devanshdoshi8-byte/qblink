@@ -124,8 +124,11 @@ export const useQueueSync = ({
   const retryCountRef = useRef(0);
   const queueIdsRef = useRef<string[]>([]);
 
+  const refreshSeqRef = useRef(0);
+
   const refresh = useCallback(async () => {
     if (!enabled) return;
+    const seq = ++refreshSeqRef.current;
     setRefreshing(true);
     setSyncError(null);
     try {
@@ -182,6 +185,7 @@ export const useQueueSync = ({
         });
       }
 
+      if (seq !== refreshSeqRef.current) return;
       if (warnings.length) console.warn("Qblink queue sync consistency warning", warnings);
       setConsistencyWarnings(warnings);
       setQueues(queueRows);
@@ -189,12 +193,15 @@ export const useQueueSync = ({
       setDetailVisitors(detailRows);
       setLastRefreshAt(new Date().toISOString());
     } catch (error) {
+      if (seq !== refreshSeqRef.current) return;
       const message = error instanceof Error ? error.message : "Queue sync failed";
       console.error("Qblink queue sync error", { source, message });
       setSyncError(message);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (seq === refreshSeqRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [allQueues, businessId, enabled, includeDetails, queueId, source]);
 
@@ -205,16 +212,18 @@ export const useQueueSync = ({
   useEffect(() => {
     if (!enabled || (!allQueues && !businessId && !queueId)) return;
     setRealtimeStatus("connecting");
+    let disposed = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const refetchFromRealtime = (payload: any) => {
+      if (disposed) return;
       const touchedQueueId = payload?.new?.queue_id || payload?.old?.queue_id || payload?.new?.id || payload?.old?.id;
       if (allQueues || !touchedQueueId || queueIdsRef.current.includes(touchedQueueId)) {
         setLastRealtimeEventAt(new Date().toISOString());
         if (debounceTimer) clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
           debounceTimer = null;
-          refresh();
+          if (!disposed) refresh();
         }, 250);
       }
     };
@@ -235,6 +244,7 @@ export const useQueueSync = ({
     }
 
     channel.subscribe((status) => {
+      if (disposed) return;
       if (status === "SUBSCRIBED") {
         retryCountRef.current = 0;
         setRealtimeStatus("connected");
@@ -243,12 +253,17 @@ export const useQueueSync = ({
         setRealtimeStatus(mapped);
         const delay = Math.min(30000, 1000 * 2 ** retryCountRef.current);
         retryCountRef.current += 1;
-        retryTimer = setTimeout(() => setSubscriptionVersion((v) => v + 1), delay);
+        retryTimer = setTimeout(() => {
+          if (!disposed) setSubscriptionVersion((v) => v + 1);
+        }, delay);
       }
     });
 
-    const poll = setInterval(refresh, 15000);
+    const poll = setInterval(() => {
+      if (!disposed) refresh();
+    }, 15000);
     return () => {
+      disposed = true;
       if (retryTimer) clearTimeout(retryTimer);
       if (debounceTimer) clearTimeout(debounceTimer);
       clearInterval(poll);
